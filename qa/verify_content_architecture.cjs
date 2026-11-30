@@ -352,8 +352,8 @@ assert(integrationStyles.includes("home-gifting-waves.webp"), "homepage partners
 assert(integrationStyles.includes(".lux-reader-image-button") && integrationStyles.includes("position: sticky"), "reader media or sticky contents styling is missing");
 assert(integrationStyles.includes("align-items: center") && integrationStyles.includes(".lux-recent-events-head > span"), "events and news heading copy is not vertically centered");
 for (const locale of ["zh", "en"]) {
-  assert(read(`${locale}/index.html`).includes("lux-home-why-orbit"), `${locale} homepage partnership circle is missing`);
   const home = read(`${locale}/index.html`);
+  assert(home.includes("lux-home-why-head") && home.includes("lux-home-partnership-videos") && !home.includes("lux-home-why-orbit"), `${locale} homepage partnership layout is incomplete`);
   assert(/data-lux-autoplay[^>]*class="lux-hero-video"[^>]*\bpreload="none"/.test(home), `${locale} homepage hero video does not defer transfer`);
   assert(home.includes("data-lux-deferred-scripts") && !home.includes('defer src="../assets/data/products.js'), `${locale} homepage noncritical scripts still block DOMContentLoaded`);
 }

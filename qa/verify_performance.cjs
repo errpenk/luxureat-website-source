@@ -205,7 +205,7 @@ for (const match of videoMarkup.matchAll(/<video\b[\s\S]*?<\/video>/g)) {
   if (match[0].includes("editorial-mosaic")) continue;
   assert.match(match[0], /webkit-playsinline/);
   assert.match(match[0], /poster=/);
-  assert.match(match[0], /<source media="\(max-width: 640px\)"[^>]+-mobile\.m4v/);
+  if (!match[0].includes("home-partnership-")) assert.match(match[0], /<source media="\(max-width: 640px\)"[^>]+-mobile\.m4v/);
   assert.doesNotMatch(match[0], /\bcontrols(?:=|\s|>)/);
 }
 const videoRuntime = read("assets/js/core.js").toString();

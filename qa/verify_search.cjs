@@ -5,6 +5,9 @@ const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const academySource = fs.readFileSync(path.join(root, "assets/data/academy-index.js"), "utf8");
 const slugs = JSON.parse(academySource.match(/"order":(\[[^\]]+\])/)[1]);
+assert.match(fs.readFileSync(path.join(root, "assets/js/search.js"), "utf8"), /sortDate: published \|\| item\.date/, "search must use the published time");
+assert.match(fs.readFileSync(path.join(root, "assets/js/academy.js"), "utf8"), /\.sort\(\(a, b\) => \(b\.date \|\| ""\)\.localeCompare\(a\.date \|\| ""\)\)/, "blog articles must sort newest first");
+assert.match(fs.readFileSync(path.join(root, "scripts/build-luxureat-theme.mjs"), "utf8"), /get_the_date\('Y-m-d H:i:s', \$post\)/, "WordPress must provide the full published time");
 for (const lang of ["zh", "en"]) {
   const directory = path.join(root, lang);
   const items = JSON.parse(fs.readFileSync(path.join(root, `assets/data/search-index-${lang}.json`), "utf8"));
