@@ -119,7 +119,8 @@ const typographyCss = ["integration.css", ...fs.readdirSync(path.join(root, "ass
   .map((name) => `assets/css/${name}`)].map(read).join("\n");
 const allowedFontFamilies = new Set([
   "inherit", '"Material Symbols Outlined"', '"Nyght Serif"', '"Spectral"', '"Lux Catalogue Latin"', '"Lux Catalogue Latin", serif',
-  '"KingHwa Old Song Site"', '"LuxurEat ZhiSong Site"', '"KingHwa Search"', '"ZhiSong Search"', '"LuxChinaMedia"',
+  '"KingHwa Old Song Site"', '"LuxurEat ZhiSong Site"', '"LuxChinaMedia"',
+  '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
 ]);
 const unapprovedFontFamilies = [...typographyCss.matchAll(/font-family\s*:\s*([^;}]+)/g)]
   .map((match) => match[1].replace(/\s*!important\s*$/, "").trim())
