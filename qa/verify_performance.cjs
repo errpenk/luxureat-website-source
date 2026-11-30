@@ -46,7 +46,7 @@ assert.ok(size("assets/fonts/NyghtSerif-home-critical.woff2") <= 16 * 1024, "Eng
 assert.ok(size("assets/fonts/Spectral-home-critical.woff2") <= 32 * 1024, "English home body subset exceeds 32 KB");
 assert.ok(size("assets/fonts/LuxurEatZhiSong-hero-critical.woff2") <= 64 * 1024, "Chinese home hero font exceeds 64 KB");
 assert.ok(size("assets/fonts/KingHwaOldSong-hero-critical.woff2") <= 16 * 1024, "Chinese home hero headline font exceeds 16 KB");
-assert.ok(size("assets/fonts/KingHwaOldSong-home-complete.woff2") <= 524 * 1024, "Chinese home headline font exceeds 524 KB including Elixir copy");
+assert.ok(size("assets/fonts/KingHwaOldSong-home-complete.woff2") <= 528 * 1024, "Chinese home headline font exceeds 528 KB including all current copy");
 assert.ok(size("assets/fonts/LuxurEatZhiSong-home-complete.woff2") <= 160 * 1024, "Chinese home body font exceeds 160 KB");
 assert.ok(size("assets/fonts/KingHwaOldSong-market-hero-critical.woff2") <= 6 * 1024, "Chinese market hero headline font exceeds 6 KB");
 assert.ok(size("assets/fonts/LuxurEatZhiSong-market-critical.woff2") <= 76 * 1024, "Chinese market first-view body font exceeds 76 KB");
@@ -69,7 +69,7 @@ for (const file of [
   "contact-global-footprint-mobile.m4v",
 ]) assert.ok(size(`assets/media/brand/${file}`) <= 520 * 1024, `${file} exceeds 520 KB`);
 assert.ok(size("assets/media/events/exhibition-atlas-globe-mobile.m4v") <= 180 * 1024, "mobile event atlas video exceeds 180 KB");
-assert.ok(gzipSize("integration.css") <= 66 * 1024, "shared CSS exceeds the 66 KB compressed budget");
+assert.ok(gzipSize("integration.css") <= 67 * 1024, "shared CSS exceeds the 67 KB compressed budget");
 assert.ok(gzipSize("assets/js/core.js") <= 16 * 1024, "critical shared JavaScript including deferred media loading exceeds its 16 KB compressed budget");
 assert.ok(gzipSize("assets/js/chat.js") <= 4 * 1024, "deferred chat interface exceeds 4 KB compressed");
 assert.ok(gzipSize("assets/js/engagement.js") <= 17 * 1024, "optional newsletter, footer and legal JavaScript exceeds 17 KB compressed");
@@ -93,7 +93,7 @@ assert.match(chat, /document\.referrer[\s\S]*?navigationType === "navigate"/, "a
 assert.match(core, /luxureat-logo-64\.webp/, "cookie banner does not use the delivery-sized logo");
 assert.match(read("assets/js/core.js").toString(), /luxIsMobile \? 15000 : 1000/, "mobile analytics still competes with first-screen content");
 assert.equal(size("assets/fonts/MaterialSymbolsOutlined-subset.ttf") <= 12 * 1024, true, "material icon subset exceeds 12 KB");
-assert.doesNotMatch(css, /src:\s*url\(["']?assets\/fonts\/(?!MaterialSymbols)/, "shared CSS still contains an unversioned text-font URL");
+assert.doesNotMatch(css, /src:\s*url\(["']?assets\/fonts\/(?!MaterialSymbols|KingHwaOldSong-site\.woff2\?v=search-font1|LuxurEatZhiSong-site\.woff2\?v=search-font1)/, "shared CSS contains an unapproved text-font URL");
 assert.match(core, /new IntersectionObserver\(\(\[entry\]\) =>[\s\S]*?\.observe\(sentinel\)/, "back-to-top visibility still relies on scroll-time layout reads");
 assert.match(core, /const activeScroller = \(\) => document\.querySelector\("\.lux-product-detail:not\(\[hidden\]\) \.lux-product-body, \.lux-reader:not\(\[hidden\]\) \.lux-reader-body, \.lux-footer-modal:not\(\[hidden\]\) \.lux-footer-modal-body\.is-legal"\)[\s\S]*?const scrollPosition = \(\) => activeScroller\(\)/, "back-to-top does not target the active page or modal scroller");
 assert.match(core, /document\.addEventListener\("scroll", update, \{ capture: true, passive: true \}\)/, "back-to-top visibility does not track scrolling inside modal panes");

@@ -63,7 +63,7 @@ const page = (lang, slug, key, scripts, indexable = true) => ({
   route: slug === "index" ? lang : `${lang}/${slug}`,
   seo: { title: seo[lang][key][0], description: seo[lang][key][1] },
   indexable,
-  scripts: ["image-variants", "core", "chat", ...scripts],
+  scripts: ["image-variants", "core", "search", "chat", ...scripts],
 });
 
 export const pages = [
@@ -108,6 +108,7 @@ export const scripts = {
   "academy-index": { src: "assets/data/academy-index.js", dependencies: [] },
   "brand-data": { src: "assets/data/brand.js", dependencies: [] },
   core: { src: "assets/js/core.js", dependencies: ["image-variants"] },
+  search: { src: "assets/js/search.js", dependencies: [] },
   chat: { src: "assets/js/chat.js", dependencies: ["core"] },
   "home-interactions": { src: "assets/js/home-interactions.js", dependencies: [] },
   "new-arrivals": { src: "assets/js/new-arrivals.js", dependencies: [] },

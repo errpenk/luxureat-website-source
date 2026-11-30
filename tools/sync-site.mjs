@@ -4,6 +4,7 @@ import process from "node:process";
 import vm from "node:vm";
 import sharp from "sharp";
 import { assetVersion, contact, footer, navigation, pages, scripts } from "../site.config.mjs";
+import { searchIndexes } from "./search-index.mjs";
 
 const rootArg = process.argv.slice(2).find((argument) => !argument.startsWith("--"));
 const root = path.resolve(rootArg || process.cwd());
@@ -34,6 +35,7 @@ function headerFor(page) {
   <a class="lux-brand" href="index.html"><img width="64" height="64" loading="eager" fetchpriority="high" decoding="async" src="../assets/media/brand/luxureat-logo-64.webp" srcset="../assets/media/brand/luxureat-logo-64.webp 64w, ../assets/media/brand/luxureat-logo-96.webp 96w" sizes="(max-width: 1080px) 96px, 64px" alt="LuxurEat"></a>
   <nav class="lux-nav" aria-label="${labels.nav}">${nav}</nav>
   <div class="lux-actions">
+    <button class="lux-icon-action lux-global-search-trigger" type="button" data-global-search-open aria-label="${lang === "zh" ? "全站搜索" : "Search site"}" aria-haspopup="dialog"><svg class="lux-lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></button>
     <span class="lux-lang"><a${lang === "zh" ? ' class="active"' : ""} href="${zhLink}">ZH</a><span>/</span><a${lang === "en" ? ' class="active"' : ""} href="${enLink}">EN</a></span>
     <button class="lux-menu" type="button" data-open="${labels.open}" data-closed="${labels.closed}" aria-expanded="false">${labels.menu}</button>
   </div>
@@ -89,10 +91,10 @@ function footerFor(page) {
 }
 
 function scriptsFor(page) {
-  const eager = page.key === "home" ? page.scripts.filter((handle) => ["image-variants", "core", "chat", "home-interactions", "buy-soon"].includes(handle)) : page.scripts;
-  const lazy = page.key === "home" ? page.scripts.filter((handle) => !["image-variants", "core", "chat", "home-interactions", "buy-soon"].includes(handle)) : [];
+  const eager = page.key === "home" ? page.scripts.filter((handle) => ["image-variants", "core", "search", "chat", "home-interactions", "buy-soon"].includes(handle)) : page.scripts;
+  const lazy = page.key === "home" ? page.scripts.filter((handle) => !["image-variants", "core", "search", "chat", "home-interactions", "buy-soon"].includes(handle)) : [];
   const galleryPage = ["gallery", "news"].includes(page.key);
-  const tags = eager.map((handle) => `<script defer src="../${scripts[handle].src}?v=${assetVersion}${handle === "core" ? "-mobile-prefetch2-menu3-metrics1-wechat-contact1-back-to-top-scrollpane1-media2-product-copy7" : handle === "home-interactions" ? "-flavour7" : handle === "journal" ? `-reader-date1-lead1-card-images2${page.key === "rituals" ? "-recipe-videos4" : ""}` : page.key === "rituals" && handle === "journal-data" ? "-recipe-videos4" : page.key === "blog" && handle === "academy" ? "-related-cards3" : handle === "products" ? "-video-refresh2-wechat3-product-quote2-product-copy7" : page.key === "products" && handle === "product-data" ? "-video-refresh3-product-copy7" : handle === "brand" ? "-wechat-contact1" : ["gallery-data"].includes(handle) ? "-gallery21" : galleryPage && ["event-data", "brand-news-data", "journal"].includes(handle) ? "-gallery17" : ""}"></script>`).join("\n");
+  const tags = eager.map((handle) => `<script defer src="../${scripts[handle].src}?v=${assetVersion}${handle === "core" ? "-mobile-prefetch2-menu3-metrics1-wechat-contact1-back-to-top-scrollpane1-media2-product-copy7" : handle === "search" ? "-global-search2" : handle === "home-interactions" ? "-flavour7" : handle === "journal" ? `-reader-date1-lead1-card-images2${page.key === "rituals" ? "-recipe-videos4" : ""}` : page.key === "rituals" && handle === "journal-data" ? "-recipe-videos4" : page.key === "blog" && handle === "academy" ? "-related-cards3" : handle === "products" ? "-video-refresh2-wechat3-product-quote2-product-copy7" : page.key === "products" && handle === "product-data" ? "-video-refresh3-product-copy7" : handle === "brand" ? "-wechat-contact1" : ["gallery-data"].includes(handle) ? "-gallery21" : galleryPage && ["event-data", "brand-news-data", "journal"].includes(handle) ? "-gallery17" : ""}"></script>`).join("\n");
   const deferred = lazy.length
     ? '\n<script type="application/json" data-lux-deferred-scripts></script>'
     : "";
@@ -247,7 +249,7 @@ function fontPreloads(page) {
         ["Spectral-Light.woff2", "Spectral", 300, "normal", false],
         ["Spectral-SemiBold.woff2", "Spectral", 600, "normal", false],
       ];
-  const versionFor = (font) => font === "KingHwaOldSong-gifting-critical.woff2" ? `${assetVersion}-china1` : font === "KingHwaOldSong-home-reader-extra.woff2" ? `${assetVersion}-home-reader1` : ["KingHwaOldSong-site.woff2", "LuxurEatZhiSong-site.woff2"].includes(font) ? `${assetVersion}-site-font7` : ["KingHwaOldSong-home-complete.woff2", "LuxurEatZhiSong-home-complete.woff2"].includes(font) ? `${assetVersion}-home-font6` : ["KingHwaOldSong-home-critical.woff2", "LuxurEatZhiSong-hero-critical.woff2", "KingHwaOldSong-hero-critical.woff2"].includes(font) ? `${assetVersion}-home-font5` : assetVersion;
+  const versionFor = (font) => font === "KingHwaOldSong-gifting-critical.woff2" ? `${assetVersion}-china1` : font === "KingHwaOldSong-home-reader-extra.woff2" ? `${assetVersion}-home-reader1` : ["KingHwaOldSong-site.woff2", "LuxurEatZhiSong-site.woff2"].includes(font) ? `${assetVersion}-site-font7` : ["KingHwaOldSong-home-complete.woff2", "LuxurEatZhiSong-home-complete.woff2"].includes(font) ? `${assetVersion}-home-font7` : ["KingHwaOldSong-home-critical.woff2", "LuxurEatZhiSong-hero-critical.woff2", "KingHwaOldSong-hero-critical.woff2"].includes(font) ? `${assetVersion}-home-font5` : assetVersion;
   const preloadFonts = fonts.filter(([, , , , preload = true]) => preload);
   const links = [
     ...(page.key === "market-insights" ? [
@@ -289,7 +291,7 @@ function render(page, dimensions) {
   html = replaceRegion(html, "scripts", /(?:\s*<script src="\.\.\/assets\/[^\"]+"><\/script>)+(?=\s*<\/body>)/, `\n${scriptsFor(page)}`);
   html = html.replace(/\n+(?=<!-- lux:scripts:start -->)/, "\n");
   const italicPage = page.lang === "zh" && ["journal", "rituals", "gallery", "certification", "market-insights", "contact"].includes(page.key);
-  const integrationVersion = `${page.key === "rituals" ? "-recipe-pagination2-recipe-videos4" : ["gallery", "news"].includes(page.key) ? "-gallery18" : "-desktop-nav3"}-menu-scroll1-reader-lead1-wechat-contact6-gallery-thumbs-center1-product-quote-row2-product-mobile-thumbs-center1-mobile-editorial10-${page.key === "home" ? "stable4" : "stable3"}${italicPage ? "-final-italic1" : ""}`;
+  const integrationVersion = `${page.key === "rituals" ? "-recipe-pagination2-recipe-videos4" : ["gallery", "news"].includes(page.key) ? "-gallery18" : "-desktop-nav3"}-menu-scroll1-reader-lead1-wechat-contact6-gallery-thumbs-center1-product-quote-row2-product-mobile-thumbs-center1-mobile-editorial10-${page.key === "home" ? "stable4" : "stable3"}-search2${italicPage ? "-final-italic1" : ""}`;
   html = html.replace(/(\.\.\/(?:assets\/css\/[^"']+\.css|integration\.css))\?v=[^"']+/g, (_match, asset) => `${asset}?v=${assetVersion}${asset.endsWith("integration.css") ? integrationVersion : asset.endsWith("journal.css") ? "-featured-layout2" : asset.endsWith("import-export-catalogues.css") ? "-brand2" : asset.endsWith("gallery-viewer.css") ? "-gallery21-final-italic1" : asset.endsWith("market-services.css") && page.lang === "zh" && page.key === "market-insights" ? "-final-italic1" : asset.endsWith("rituals.css") ? "-recipe2" : asset.endsWith("home-editorial.css") ? "-ugolini20-topic-layout7" : ""}`);
   if (!html.includes("assets/css/newsletter.css")) {
     html = html.replace(/(<link rel="stylesheet" href="\.\.\/integration\.css\?v=[^"]+">)/, `$1\n<link rel="stylesheet" href="../assets/css/newsletter.css?v=${assetVersion}">`);
@@ -421,6 +423,12 @@ for (const page of pages) {
   performanceFailures.push(...performanceIssues(page.file, output));
   const input = fs.readFileSync(file, "utf8");
   if (input === output) continue;
+  changed.push(path.relative(root, file));
+  if (!check) fs.writeFileSync(file, output);
+}
+for (const [lang, output] of Object.entries(searchIndexes(root, pages, academyData))) {
+  const file = path.join(root, `assets/data/search-index-${lang}.json`);
+  if (fs.existsSync(file) && fs.readFileSync(file, "utf8") === output) continue;
   changed.push(path.relative(root, file));
   if (!check) fs.writeFileSync(file, output);
 }
