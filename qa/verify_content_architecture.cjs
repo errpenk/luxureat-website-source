@@ -354,6 +354,7 @@ assert(integrationStyles.includes("align-items: center") && integrationStyles.in
 for (const locale of ["zh", "en"]) {
   const home = read(`${locale}/index.html`);
   assert(home.includes("lux-home-why-head") && home.includes("lux-home-partnership-videos") && !home.includes("lux-home-why-orbit"), `${locale} homepage partnership layout is incomplete`);
+  assert(!/<div class="lux-home-partnership-videos">[\s\S]*?<figcaption>/.test(home), `${locale} homepage partnership media captions remain`);
   assert(/data-lux-autoplay[^>]*class="lux-hero-video"[^>]*\bpreload="none"/.test(home), `${locale} homepage hero video does not defer transfer`);
   assert(home.includes("data-lux-deferred-scripts") && !home.includes('defer src="../assets/data/products.js'), `${locale} homepage noncritical scripts still block DOMContentLoaded`);
 }
