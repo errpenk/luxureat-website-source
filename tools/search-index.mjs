@@ -16,7 +16,7 @@ const content = (value) => {
   if (typeof value === "string") return /^(?:https?:|file:|assets\/|\.\.\/)/.test(value) || /\.(?:webp|png|jpe?g|svg|mp4)(?:\?|$)/i.test(value) ? "" : clean(value);
   if (Array.isArray(value)) return value.map((item) => content(item)).filter(Boolean).join(" ");
   if (!value || typeof value !== "object") return "";
-  return Object.entries(value).filter(([name]) => !/^(?:image|images|src|poster|media|sectionMedia|gallery|related|relatedSlugs|videoIds|extraVideos|showcaseVideoIds|showcaseVideoRatios|cardImage|thumb|url)$/i.test(name))
+  return Object.entries(value).filter(([name]) => !/^(?:id|slug|lang|image|images|src|poster|media|sectionMedia|gallery|related|relatedSlugs|videoIds|extraVideos|showcaseVideoIds|showcaseVideoRatios|cardImage|thumb|url)$/i.test(name))
     .map(([, item]) => content(item)).filter(Boolean).join(" ");
 };
 

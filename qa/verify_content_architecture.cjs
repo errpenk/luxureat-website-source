@@ -119,7 +119,7 @@ const typographyCss = ["integration.css", ...fs.readdirSync(path.join(root, "ass
   .map((name) => `assets/css/${name}`)].map(read).join("\n");
 const allowedFontFamilies = new Set([
   "inherit", '"Material Symbols Outlined"', '"Nyght Serif"', '"Spectral"', '"Lux Catalogue Latin"', '"Lux Catalogue Latin", serif',
-  '"KingHwa Old Song Site"', '"LuxurEat ZhiSong Site"', '"LuxChinaMedia"',
+  '"KingHwa Old Song Site"', '"LuxurEat ZhiSong Site"', '"LuxChinaMedia"', '"KingHwa Search"',
   '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
 ]);
 const unapprovedFontFamilies = [...typographyCss.matchAll(/font-family\s*:\s*([^;}]+)/g)]
@@ -351,7 +351,7 @@ for (const locale of ["zh", "en"]) {
 assert(integrationStyles.includes(".lux-caviar-empty") && integrationStyles.includes("grid-row: 1"), "product empty state is not aligned with the filter panel");
 assert(integrationStyles.includes("home-gifting-waves.webp"), "homepage partnership background is outdated");
 assert(integrationStyles.includes(".lux-reader-image-button") && integrationStyles.includes("position: sticky"), "reader media or sticky contents styling is missing");
-assert(read("assets/js/home-interactions.js").includes("testimonialSet.cloneNode(true)") && read("assets/css/home-editorial.css").includes("translateX(-50%)"), "review strip must loop as one row");
+assert(read("assets/js/home-interactions.js").includes("set.cloneNode(true)") && read("assets/js/home-interactions.js").includes("section.scrollLeft"), "review strip must loop and support dragging");
 assert(integrationStyles.includes("align-items: center") && integrationStyles.includes(".lux-recent-events-head > span"), "events and news heading copy is not vertically centered");
 for (const locale of ["zh", "en"]) {
   const home = read(`${locale}/index.html`);
@@ -360,6 +360,7 @@ for (const locale of ["zh", "en"]) {
   const reviews = home.match(/<section class="lux-home-testimonials"[\s\S]*?<\/section>/)?.[0] || "";
   assert(reviews && (reviews.match(/class="lux-home-testimonial-card/g) || []).length === 10 && !/<h[1-6]\b/.test(reviews) && !/示例评价|Illustrative review/.test(reviews), `${locale} homepage needs ten untitled reviews`);
   assert(home.indexOf('class="lux-home-testimonials"') < home.indexOf('<!-- lux:footer:start -->') && home.indexOf('class="lux-home-testimonials"') > home.indexOf('id="partnership-process"'), `${locale} reviews are not between the process and footer`);
+  assert(home.indexOf('class="lux-home-exhibitions"') < home.indexOf('id="services-overview"') && home.indexOf('class="lux-home-exhibitions"') > home.indexOf('id="meet-us"'), `${locale} exhibitions must appear before the services section`);
   assert(/data-lux-autoplay[^>]*class="lux-hero-video"[^>]*\bpreload="none"/.test(home), `${locale} homepage hero video does not defer transfer`);
   assert(home.includes("data-lux-deferred-scripts") && !home.includes('defer src="../assets/data/products.js'), `${locale} homepage noncritical scripts still block DOMContentLoaded`);
 }
