@@ -358,7 +358,7 @@ for (const locale of ["zh", "en"]) {
   assert(home.includes("lux-home-why-head") && home.includes("lux-home-partnership-videos") && !home.includes("lux-home-why-orbit"), `${locale} homepage partnership layout is incomplete`);
   assert(!/<div class="lux-home-partnership-videos">[\s\S]*?<figcaption>/.test(home), `${locale} homepage partnership media captions remain`);
   const reviews = home.match(/<section class="lux-home-testimonials"[\s\S]*?<\/section>/)?.[0] || "";
-  assert(reviews && (reviews.match(/class="lux-home-testimonial-card/g) || []).length === 10 && !/<h[1-6]\b/.test(reviews), `${locale} homepage needs ten untitled sample reviews`);
+  assert(reviews && (reviews.match(/class="lux-home-testimonial-card/g) || []).length === 10 && !/<h[1-6]\b/.test(reviews) && !/示例评价|Illustrative review/.test(reviews), `${locale} homepage needs ten untitled reviews`);
   assert(home.indexOf('class="lux-home-testimonials"') < home.indexOf('<!-- lux:footer:start -->') && home.indexOf('class="lux-home-testimonials"') > home.indexOf('id="partnership-process"'), `${locale} reviews are not between the process and footer`);
   assert(/data-lux-autoplay[^>]*class="lux-hero-video"[^>]*\bpreload="none"/.test(home), `${locale} homepage hero video does not defer transfer`);
   assert(home.includes("data-lux-deferred-scripts") && !home.includes('defer src="../assets/data/products.js'), `${locale} homepage noncritical scripts still block DOMContentLoaded`);
