@@ -351,11 +351,15 @@ for (const locale of ["zh", "en"]) {
 assert(integrationStyles.includes(".lux-caviar-empty") && integrationStyles.includes("grid-row: 1"), "product empty state is not aligned with the filter panel");
 assert(integrationStyles.includes("home-gifting-waves.webp"), "homepage partnership background is outdated");
 assert(integrationStyles.includes(".lux-reader-image-button") && integrationStyles.includes("position: sticky"), "reader media or sticky contents styling is missing");
+assert(read("assets/js/home-interactions.js").includes("testimonialSet.cloneNode(true)") && read("assets/css/home-editorial.css").includes("translateX(-50%)"), "review strip must loop as one row");
 assert(integrationStyles.includes("align-items: center") && integrationStyles.includes(".lux-recent-events-head > span"), "events and news heading copy is not vertically centered");
 for (const locale of ["zh", "en"]) {
   const home = read(`${locale}/index.html`);
   assert(home.includes("lux-home-why-head") && home.includes("lux-home-partnership-videos") && !home.includes("lux-home-why-orbit"), `${locale} homepage partnership layout is incomplete`);
   assert(!/<div class="lux-home-partnership-videos">[\s\S]*?<figcaption>/.test(home), `${locale} homepage partnership media captions remain`);
+  const reviews = home.match(/<section class="lux-home-testimonials"[\s\S]*?<\/section>/)?.[0] || "";
+  assert(reviews && (reviews.match(/class="lux-home-testimonial-card/g) || []).length === 10 && !/<h[1-6]\b/.test(reviews), `${locale} homepage needs ten untitled sample reviews`);
+  assert(home.indexOf('class="lux-home-testimonials"') < home.indexOf('<!-- lux:footer:start -->') && home.indexOf('class="lux-home-testimonials"') > home.indexOf('id="partnership-process"'), `${locale} reviews are not between the process and footer`);
   assert(/data-lux-autoplay[^>]*class="lux-hero-video"[^>]*\bpreload="none"/.test(home), `${locale} homepage hero video does not defer transfer`);
   assert(home.includes("data-lux-deferred-scripts") && !home.includes('defer src="../assets/data/products.js'), `${locale} homepage noncritical scripts still block DOMContentLoaded`);
 }
