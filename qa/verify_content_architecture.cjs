@@ -205,7 +205,7 @@ assert(journalRuntime.includes("tile.openstreetmap.org/{z}/{x}/{y}.png"), "OSM C
 assert(journalRuntime.includes("data-map-reset"), "OSM China reset control is missing");
 assert(journalRuntime.includes('marker.on("mouseover"'), "map marker hover previews are missing");
 assert(!/https:\/\/webapi\.amap\.com\//.test(journalRuntime), "legacy AMap loader is still present");
-assert(brandNews.length === 14 && brandNews.every((item) => item.zh && item.en), "bilingual News Centre articles are incomplete");
+assert(brandNews.length === 16 && brandNews.every((item) => item.zh && item.en), "bilingual News Centre articles are incomplete");
 const newFhcNews = brandNews.find((item) => item.id === "fhc-shanghai-2026-new-products");
 assert(newFhcNews?.eventId === "fhc-shanghai-2026" && newFhcNews.cardImage.endsWith("fhc-shanghai-2026-booth.webp") && newFhcNews.zh.sections.length === 4 && newFhcNews.en.sections.length === 4, "new FHC bilingual news is incomplete or uses the wrong image");
 const fhcNews = brandNews.filter((item) => item.eventId === "fhc-shanghai-2026" && item.id !== newFhcNews.id);
@@ -263,7 +263,7 @@ assert(!accountRuntime.includes("luxProtectMaterialIcons"), "static Material Sym
 const integrationStyles = read("integration.css");
 assert(integrationStyles.includes("width: 95vw !important;") && integrationStyles.includes("height: 95dvh !important;") && integrationStyles.includes("width: 100vw !important;") && integrationStyles.includes("height: 100dvh !important;"), "article dialogs do not use one enforced desktop size and full-screen mobile sizing");
 assert(integrationStyles.includes("height: 45dvh;") && integrationStyles.includes("object-fit: contain;") && integrationStyles.includes("width: 75%;"), "Brand News hero or article-sheet proportions are incomplete");
-assert(integrationStyles.includes(".lux-home-process-card-link::after") && integrationStyles.includes('content: "查看详情  →"') && integrationStyles.includes('content: "View Details  →"'), "homepage process cards are missing their visible bilingual detail affordance");
+assert(integrationStyles.includes(".lux-home-process-card-link::after") && integrationStyles.includes('content: "查看详情"') && integrationStyles.includes('content: "View Details"'), "homepage process cards are missing their visible bilingual detail affordance");
 assert(/\.lux-footer-modal-panel\.is-legal \.lux-footer-modal-close\s*\{[^}]*top:\s*12px;[^}]*right:\s*14px;[^}]*border-color:\s*#101010;[^}]*border-width:\s*\.5px;/s.test(integrationStyles), "legal dialog close position or border does not match the blog reader close control");
 assert(/\.lux-reader-close:active,[\s\S]*?\.lux-footer-modal-panel\.is-legal \.lux-footer-modal-close:hover,[\s\S]*?background:\s*#9df5ec;[\s\S]*?box-shadow:\s*inset 0 0 0 1px #101010;[\s\S]*?transform:\s*none;/s.test(integrationStyles), "legal dialog close interaction does not reuse the blog reader close interaction");
 assert(/\.lux-footer-modal-panel\.is-legal \.lux-footer-modal-body\s*\{[^}]*margin-top:\s*0;[^}]*padding-top:\s*72px;/s.test(integrationStyles), "legal dialog scroll viewport does not start at the panel top like the blog reader");
