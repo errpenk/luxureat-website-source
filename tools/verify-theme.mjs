@@ -522,7 +522,7 @@ for (const lang of ['zh', 'en']) {
       continue;
     }
     if (['amur.php', 'beluga.php', 'royal-baerii.php', 'royal-kaluga.php', 'royal-oscetra.php', 'russian-oscetra.php'].includes(file)) {
-      assert(videoCount === 0 && html.includes('caviar/') && html.includes('CITES'), `${lang}/${file} uses the supplied brochure without unrelated videos`);
+      assert(videoCount === 0 && html.includes('caviar/') && html.includes('-cover.png') && html.includes('luxureat-brochure.pdf'), `${lang}/${file} uses the supplied brochure without unrelated videos`);
       continue;
     }
     assert(html.includes('lux-product-showcase-videos') && [5, 7].includes(videoCount), `${lang}/${file} adds related scenes to match description width and retains the original pair`);
