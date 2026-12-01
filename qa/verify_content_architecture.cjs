@@ -355,7 +355,7 @@ assert(read("assets/js/home-interactions.js").includes("set.cloneNode(true)") &&
 assert(integrationStyles.includes("align-items: center") && integrationStyles.includes(".lux-recent-events-head > span"), "events and news heading copy is not vertically centered");
 for (const locale of ["zh", "en"]) {
   const home = read(`${locale}/index.html`);
-  assert(home.includes("lux-home-why-head") && home.includes("lux-home-partnership-videos") && !home.includes("lux-home-why-orbit"), `${locale} homepage partnership layout is incomplete`);
+  assert(home.includes("lux-home-why-head") && home.includes("lux-home-partnership-manufacturing-gallery") && (home.match(/<video data-lux-autoplay/g) || []).length >= 2 && !home.includes("lux-home-why-orbit"), `${locale} homepage partnership layout is incomplete`);
   assert(!/<div class="lux-home-partnership-videos">[\s\S]*?<figcaption>/.test(home), `${locale} homepage partnership media captions remain`);
   const reviews = home.match(/<section class="lux-home-testimonials"[\s\S]*?<\/section>/)?.[0] || "";
   assert(reviews && (reviews.match(/class="lux-home-testimonial-card/g) || []).length === 10 && !/<h[1-6]\b/.test(reviews) && !/示例评价|Illustrative review/.test(reviews), `${locale} homepage needs ten untitled reviews`);

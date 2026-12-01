@@ -1,4 +1,4 @@
-export const assetVersion = "20261201-home-fixes3";
+export const assetVersion = "20261201-home-fixes4";
 
 export const contact = {
   email: "china@luxureat.com",
