@@ -537,7 +537,7 @@ for (const lang of ['zh', 'en']) {
 }
 const zhCertification = read(path.join(themeDir, 'pages/zh/certification.php'));
 const enCertification = read(path.join(themeDir, 'pages/en/certification.php'));
-assert(enCertification.includes('Quality &amp; Certification') && enCertification.includes('Responsible Trade'), 'English certification page mirrors the Chinese certification page');
+assert(enCertification.includes('Quality &amp; Certification') && enCertification.includes('Responsible Sourcing &amp; Global Compliance'), 'English certification page mirrors the Chinese certification page');
 assert(zhCertification.includes('lux-cert-capability') && enCertification.includes('lux-cert-capability'), 'bilingual certification pages include the dark quality capability grid');
 assert(zhCertification.includes('lux-cert-network') && enCertification.includes('lux-cert-network'), 'bilingual certification pages include the global quality network story');
 assert(zhCertification.includes('lux-cert-results') && enCertification.includes('lux-cert-results'), 'bilingual certification pages include the quality results gallery');
