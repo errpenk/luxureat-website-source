@@ -30,6 +30,9 @@ foreach ($manifest as $route => $item) {
 check(luxureat_migration_extract('<!-- lux:header:end --><?php evil(); ?><!-- lux:footer:start -->') instanceof WP_Error, 'Unsupported PHP must fail closed.');
 check(luxureat_migration_extract('<div>No boundaries</div>') instanceof WP_Error, 'Missing boundaries must fail closed.');
 check(luxureat_migration_replace('before<!-- lux:header:end -->old<!-- lux:footer:start -->after', '$1 \\ literal') === 'before<!-- lux:header:end -->$1 \\ literal<!-- lux:footer:start -->after', 'Replacement must preserve literal dollar signs and backslashes.');
+$theme_shop = '<!-- lux:header:end --><a class="lux-core-shop" aria-label="Shop"><svg><path d="M0 0"/></svg></a><!-- lux:footer:start -->';
+$cms_shop = '<a class="lux-core-shop" aria-label="Shop"></a>';
+check(strpos(luxureat_migration_replace($theme_shop, $cms_shop), '<svg>') !== false, 'Shop icons must survive CMS content filtering.');
 $theme_video = '<!-- lux:header:end --><video poster="hero.webp"><source data-src="hero.mp4" type="video/mp4"></video><!-- lux:footer:start -->';
 $cms_video = '<video poster="hero.webp"></video>';
 check(strpos(luxureat_migration_replace($theme_video, $cms_video), '<source data-src="hero.mp4"') !== false, 'Theme video sources must survive CMS content filtering.');

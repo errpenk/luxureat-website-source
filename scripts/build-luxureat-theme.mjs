@@ -683,6 +683,7 @@ function luxureat_cms_recipe_content($content, $source_id, $image) {
     return $content . '<section class="lux-cms-recipe-nutrition">' . $note . $media['video'] . '</section>';
 }
 function luxureat_cms_detail($source_id, $lang, $kind) {
+    if ($kind === 'news' && in_array($source_id, array('truffelixir-sweet-world', 'tincaviar-original-tins', 'fuyuan-sturgeon-caviar-origin'), true)) return false;
     $post = luxureat_cms_post($source_id, $lang, $kind);
     if (!$post) return false;
     if ($kind === 'news') {
