@@ -30,6 +30,9 @@ foreach ($manifest as $route => $item) {
 check(luxureat_migration_extract('<!-- lux:header:end --><?php evil(); ?><!-- lux:footer:start -->') instanceof WP_Error, 'Unsupported PHP must fail closed.');
 check(luxureat_migration_extract('<div>No boundaries</div>') instanceof WP_Error, 'Missing boundaries must fail closed.');
 check(luxureat_migration_replace('before<!-- lux:header:end -->old<!-- lux:footer:start -->after', '$1 \\ literal') === 'before<!-- lux:header:end -->$1 \\ literal<!-- lux:footer:start -->after', 'Replacement must preserve literal dollar signs and backslashes.');
+$theme_video = '<!-- lux:header:end --><video poster="hero.webp"><source data-src="hero.mp4" type="video/mp4"></video><!-- lux:footer:start -->';
+$cms_video = '<video poster="hero.webp"></video>';
+check(strpos(luxureat_migration_replace($theme_video, $cms_video), '<source data-src="hero.mp4"') !== false, 'Theme video sources must survive CMS content filtering.');
 $render = $GLOBALS['migration_test_filters']['template_include'][0];
 foreach (array('draft', 'private', 'pending') as $status) {
     $GLOBALS['migration_test_page'] = (object) array('ID' => 7, 'post_status' => $status, 'post_content' => 'non-public content');
