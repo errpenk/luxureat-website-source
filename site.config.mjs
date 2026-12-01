@@ -44,7 +44,7 @@ export const seo = {
     new: ["New Arrivals | LuxurEat", "Discover new Italian olive oil, pizza and artisan Gelato selections from LuxurEat."],
     products: ["Our Products | LuxurEat", "Browse LuxurEat's selected premium Italian foods, truffle products, caviar and culinary collections."],
     rituals: ["Recipe Art | LuxurEat", "Explore bilingual Italian recipes, regional flavours and practical inspiration for the family table from LuxurEat."],
-    news: ["Brand News | LuxurEat", "Read LuxurEat brand news from Italian food exhibitions and trade events, including product launches, producer stories and partnerships connecting premium Italian gastronomy with China."],
+    news: ["Brand News | LuxurEat（露意膳）", "Read LuxurEat（露意膳） brand news from Italian food exhibitions and trade events, including product launches, producer stories and partnerships connecting premium Italian gastronomy with China."],
     gallery: ["Company Gallery | LuxurEat", "Explore LuxurEat exhibition photos and videos by date, location, event and name."],
     blog: ["Knowledge Blog | LuxurEat", "Explore the Truffle Academy, Italian Food Dictionary, producers and stories of place, caviar, olive oil and Italian craft."],
     certification: ["Quality & Certification | LuxurEat", "Explore LuxurEat's origin records, quality systems, certification documents, responsible trade and partnership projects."],

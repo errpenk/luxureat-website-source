@@ -38,8 +38,10 @@ assert(parisEvent?.startDate === "2026-10-17" && parisEvent.endDate === "2026-10
 assert(gallery.filter((media) => media.eventId === parisEvent.id && media.kind === "video").length === 3 && gallery.filter((media) => media.eventId === parisEvent.id && media.kind === "photo").length === 3, "SIAL Paris gallery must include three videos and three photos");
 assert(fhcEvent && gallery.filter((media) => media.eventId === fhcEvent.id && media.kind === "photo").length === 6, "FHC Shanghai gallery must include six photos");
 for (const media of gallery.filter((item) => item.eventId === fhcEvent.id)) {
-  assert(media.src.startsWith("https://luxureat.cn/wp-content/uploads/2026/11/fhc-shanghai-2026-gallery-"), `FHC full image must be in WordPress media library: ${media.src}`);
-  assert(media.thumb.startsWith("https://i0.wp.com/luxureat.cn/wp-content/uploads/2026/11/fhc-shanghai-2026-gallery-"), `FHC thumbnail must use WordPress media delivery: ${media.thumb}`);
+  for (const source of [media.src, media.thumb]) {
+    const file = path.join(root, "assets", source.split("/assets/")[1]);
+    assert(fs.existsSync(file) && fs.statSync(file).size < 500 * 1024, `FHC gallery image is missing or oversized: ${source}`);
+  }
 }
 for (const media of gallery) {
   assert(media.id && (media.date || collections.has(media.eventId)) && media.zh?.title && media.en?.title && media.width && media.height, "gallery metadata is incomplete");
@@ -158,7 +160,7 @@ assert(!latestEvent.includes("about-us.html#event-${event.id}"), "home latest ev
 assert(journal.includes("data-event-open"), "delegated event article opening is missing");
 assert(journal.includes("#event-"), "event hash opening is missing");
 assert(journal.includes('const eventHref = (id) => `${pageHref("brand")}#event-${encodeURIComponent(id)}`'), "event links do not fall back to the Brand News modal URL");
-assert(romaEvent.zh.articleTitle === "LuxurEat亮相Roma Bar Show。" && romaEvent.en.articleTitle === "LuxurEat(露意膳) at Roma Bar Show", "Roma Bar Show past-event titles are incorrect");
+assert(romaEvent.zh.articleTitle === "LuxurEat（露意膳）亮相Roma Bar Show。" && romaEvent.en.articleTitle === "LuxurEat（露意膳） at Roma Bar Show", "Roma Bar Show past-event titles are incorrect");
 assert(event.en.articleTitle === "Italian flavor meets Changsha", "Changsha English event title has an unwanted period");
 assert(css.includes(".lux-narrative-link"), "shared narrative link styling is missing");
 assert(css.includes(".lux-recent-events"), "recent-events styling is missing");

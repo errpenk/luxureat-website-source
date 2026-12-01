@@ -13,7 +13,7 @@ const zipFile = path.join(outputRoot, 'luxureat-static-theme.zip');
 const leafletDistDir = path.join(sourceDir, 'node_modules', 'leaflet', 'dist');
 const buildIdentifier = String(process.env.GITHUB_SHA || 'local').replace(/[^a-f0-9]/gi, '').slice(0, 40) || 'local';
 const seoTitles = JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/seo-titles.json'), 'utf8'));
-const seoTitle = (title, route) => `${seoTitles[route] || title} | LuxurEat`;
+const seoTitle = (title, route) => `${seoTitles[route] || title} | LuxurEat${/(^|\/)news\//.test(route) ? '（露意膳）' : ''}`;
 
 const pageInputs = pages.map(({ lang, slug, file }) => [lang, slug, file]);
 
