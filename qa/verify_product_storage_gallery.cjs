@@ -33,7 +33,7 @@ for (const lang of ['zh', 'en']) {
   assert.equal(pages.length, 59);
   for (const page of pages) {
     const html = fs.readFileSync(`${directory}/${page}`, 'utf8');
-    const expected = html.includes("caviar/scenes/caviar-gallery-") ? 5 : 4;
+    const expected = 4;
     assert.equal((html.match(/data-storage-image=/g) || []).length, expected, page);
     assert.equal((html.match(/data-storage-index=/g) || []).length, expected, page);
     assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1, page);

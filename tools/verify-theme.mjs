@@ -523,8 +523,11 @@ for (const lang of ['zh', 'en']) {
     }
     if (['amur.php', 'beluga.php', 'royal-baerii.php', 'royal-kaluga.php', 'royal-oscetra.php', 'russian-oscetra.php'].includes(file)) {
       const upperVideos = (html.match(/scenes\/caviar-upper-\d+\.mp4/g) || []).length;
-      const lowerImages = (html.match(/scenes\/caviar-story-\d+\.webp/g) || []).length;
+      const lowerImages = new Set(html.match(/scenes\/caviar-story-\d+\.webp/g) || []).size;
       const galleryVideos = (html.match(/scenes\/caviar-gallery-\d+\.mp4/g) || []).length;
+      const strip = html.match(/<div class="lux-product-showcase-videos[^>]*>(.*?)<\/div>/s)?.[1] || '';
+      const pair = html.match(/<div class="lux-product-videos lux-elixir-story-videos"[^>]*>(.*?)<\/div>/s)?.[1] || '';
+      assert((strip.match(/caviar-gallery-\d+\.mp4/g) || []).length === 5 && (pair.match(/caviar-upper-\d+\.mp4/g) || []).length === 2 && (html.match(/data-storage-image=/g) || []).length === 4, `${lang}/${file} puts the five-video strip, video pair and four-photo gallery in the corrected positions`);
       assert(videoCount === 0 && upperVideos === 2 && lowerImages === 4 && galleryVideos === 5 && html.includes('-cover.png') && html.includes('luxureat-brochure.pdf'), `${lang}/${file} uses the three supplied media folders in their matching sections`);
       continue;
     }
