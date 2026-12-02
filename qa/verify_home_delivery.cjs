@@ -33,12 +33,15 @@ for (const changed of [false, true]) {
   const image = {style: {}, get src() {return attrs.src;}, set src(value) {attrs.src=value;},
     getAttribute: key => attrs[key], hasAttribute: key => key in attrs,
     setAttribute: (key,value) => {attrs[key]=value;}, removeAttribute: key => {delete attrs[key];}};
-  const node = {closest: () => null, matches: () => false, querySelector: selector => selector === 'img' ? image : null, querySelectorAll: () => []};
+  const titleLink = {textContent:'Old title'};
+  const heading = changed ? {querySelector:()=>titleLink,set textContent(value){throw new Error('Article hydration must preserve the title link');}} : {querySelector:()=>null,textContent:'Old title'};
+  const node = {closest: () => null, matches: () => false, querySelector: selector => selector === 'img' ? image : selector === 'h1,h2,h3,h4' ? heading : null, querySelectorAll: () => []};
   const trigger = {dataset: {readerOpen: 'article'}, closest: selector => selector.includes('market-collage') ? null : node};
   const source = changed ? 'https://example.test/new.webp' : 'https://example.test/original.webp?v=current';
   vm.runInNewContext(syncCode, {URL, document: {baseURI: 'https://example.test/', querySelectorAll: () => [trigger]},
     articles: {article: {image: source, title: 'Current title'}}, window: {luxImageSource: (url, thumbnail) => thumbnail ? url.replace('new.webp','new-small.webp') : url}});
   assert.equal(image.alt, 'Current title');
+  assert.equal(changed ? titleLink.textContent : heading.textContent, 'Current title');
   if (changed) {
     assert.equal(attrs.src, 'https://example.test/new-small.webp', 'Changed CMS images must replace stale candidates');
     assert.equal(attrs.srcset, undefined);
