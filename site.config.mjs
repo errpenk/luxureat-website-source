@@ -1,4 +1,4 @@
-export const assetVersion = "20261202-wp-media-tartare8";
+export const assetVersion = "20261202-touch-navigation9";
 
 export const contact = {
   email: "china@luxureat.com",
