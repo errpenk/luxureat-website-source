@@ -91,8 +91,8 @@ function footerFor(page) {
 }
 
 function scriptsFor(page) {
-  const eager = page.key === "home" ? page.scripts.filter((handle) => ["image-variants", "core", "search", "chat", "home-interactions", "buy-soon"].includes(handle)) : page.scripts;
-  const lazy = page.key === "home" ? page.scripts.filter((handle) => !["image-variants", "core", "search", "chat", "home-interactions", "buy-soon"].includes(handle)) : [];
+  const eager = page.key === "home" ? page.scripts.filter((handle) => ["image-variants", "core", "content-links", "search", "chat", "home-interactions", "buy-soon"].includes(handle)) : page.scripts;
+  const lazy = page.key === "home" ? page.scripts.filter((handle) => !["image-variants", "core", "content-links", "search", "chat", "home-interactions", "buy-soon"].includes(handle)) : [];
   const galleryPage = ["gallery", "news"].includes(page.key);
   const tags = eager.map((handle) => `<script defer src="../${scripts[handle].src}?v=${assetVersion}${handle === "core" ? "-mobile-prefetch2-menu3-metrics1-wechat-contact1-back-to-top-scrollpane1-media2-product-copy7-pagination2-hero1" : handle === "search" ? "-global-search7" : handle === "home-interactions" ? "-flavour8-marquee4" : handle === "events" && page.key === "home" ? "-exhibition-strip1" : handle === "journal" ? `-reader-date1-lead1-card-images3${page.key === "rituals" ? "-recipe-videos4" : ""}` : page.key === "rituals" && handle === "journal-data" ? "-recipe-videos4" : handle === "products" ? "-video-refresh2-wechat3-product-quote2-product-copy7-caviar1" : page.key === "products" && handle === "product-data" ? "-video-refresh3-product-copy7-caviar1" : handle === "brand-news-data" ? "-fuyuan-tincaviar-name1" : handle === "brand" ? "-wechat-contact1" : ["gallery-data"].includes(handle) ? "-gallery21" : galleryPage && ["event-data", "brand-news-data", "journal"].includes(handle) ? "-gallery18" : ""}"></script>`).join("\n");
   const deferred = lazy.length

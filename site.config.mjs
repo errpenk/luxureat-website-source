@@ -1,4 +1,4 @@
-export const assetVersion = "20261202-blog-reader-tartare11";
+export const assetVersion = "20261202-editorial-links-products12";
 
 export const contact = {
   email: "china@luxureat.com",
@@ -63,7 +63,7 @@ const page = (lang, slug, key, scripts, indexable = true) => ({
   route: slug === "index" ? lang : `${lang}/${slug}`,
   seo: { title: seo[lang][key][0], description: seo[lang][key][1] },
   indexable,
-  scripts: ["image-variants", "core", "search", "chat", ...new Set(scripts.flatMap((handle) => ["products", "journal", "academy"].includes(handle) ? ["reader-share", handle] : [handle]))],
+  scripts: ["image-variants", "core", "content-links", "search", "chat", ...new Set(scripts.flatMap((handle) => ["products", "journal", "academy"].includes(handle) ? ["reader-share", handle] : [handle]))],
 });
 
 export const pages = [
@@ -108,6 +108,7 @@ export const scripts = {
   "academy-index": { src: "assets/data/academy-index.js", dependencies: [] },
   "brand-data": { src: "assets/data/brand.js", dependencies: [] },
   core: { src: "assets/js/core.js", dependencies: ["image-variants"] },
+  "content-links": { src: "assets/js/content-links.js", dependencies: [] },
   search: { src: "assets/js/search.js", dependencies: [] },
   chat: { src: "assets/js/chat.js", dependencies: ["core"] },
   "home-interactions": { src: "assets/js/home-interactions.js", dependencies: [] },

@@ -1,0 +1,19 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const core=fs.readFileSync('assets/js/content-links.js','utf8');
+function anchor({excluded=false,image=false,nav=false,editorial=false,protocol='https:'}={}) {
+ const classes=new Set(),icons=[{remove(){this.removed=true;}}],children=[{nodeType:3,textContent:'阅读文章 ↗'}],appended=[];
+ return {classList:{contains:x=>classes.has(x),add:x=>classes.add(x)},protocol,closest(selector){if(selector==='nav')return nav?{}:null;if(selector==='.lux-reader-article-links, .lux-product-downloads')return editorial?{}:null;return excluded?{}:null;},querySelector:()=>image?{}:null,querySelectorAll:()=>icons,childNodes:children,appendChild:x=>appended.push(x),classes,icons,children,appended};
+}
+const text=anchor(),pdf=anchor({nav:true,editorial:true}),footer=anchor({excluded:true}),picture=anchor({image:true}),navigation=anchor({nav:true}),email=anchor({protocol:'mailto:'});
+const root={querySelectorAll:()=>[text,pdf,footer,picture,navigation,email]};
+const context={document:{createElementNS:()=>({setAttribute(){}})},root};
+const start=core.indexOf('const luxEditorialLinkSelector');const end=core.indexOf('styleLuxEditorialLinks();',start);
+vm.runInNewContext(core.slice(start,end)+'\nstyleLuxEditorialLinks(root);styleLuxEditorialLinks(root);',context);
+for(const link of [text,pdf]) {assert(link.classes.has('lux-content-link'));assert.equal(link.appended.length,1);assert.equal(link.children[0].textContent,'阅读文章');assert(link.appended[0].innerHTML.includes('M7 17 17 7'));}
+for(const link of [footer,picture,navigation,email]) assert.equal(link.appended.length,0);
+const registry={articles:{'zh-academy-existing':{title:'Existing blog'}}};const oldArticles=registry.articles;
+vm.runInNewContext(fs.readFileSync('assets/data/journal.js','utf8'),{URL,window:{LUXUREAT_ARTICLE_DATA:registry},document:{currentScript:{src:'https://luxureat.cn/assets/data/journal.js'}}});
+assert.equal(registry.articles,oldArticles);assert.equal(registry.articles['zh-academy-existing'].title,'Existing blog');assert(registry.articles['zh-recipe-shrimp-tartare-truffle'].recipe);
+const productContext={URL,window:{},document:{currentScript:{src:'https://luxureat.cn/assets/data/products.js'}}};vm.runInNewContext(fs.readFileSync('assets/data/products.js','utf8'),productContext);
+for(const product of Object.values(productContext.window.LUXUREAT_PRODUCT_DATA.products).filter(x=>(x.categories||[x.category]).some(c=>['caviar','truffle'].includes(c)))) assert(product.cataloguePdf.endsWith('/documents/luxureat-brochure.pdf'));
+console.log('Editorial link treatment preserves UI controls; recipe loading preserves blogs; caviar/truffle catalogues are configured.');
