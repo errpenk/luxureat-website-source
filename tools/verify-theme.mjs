@@ -139,9 +139,9 @@ assert(fs.statSync(path.join(themeDir, 'screenshot.png')).size <= 100 * 1024, 't
 assert(!walk(themeDir).some((file) => path.basename(file) === '.DS_Store'), 'theme package excludes Finder metadata');
 assert(functionsPhp.includes('wp_enqueue_style'), 'functions.php enqueues styles');
 assert(!functionsPhp.includes("media='print' onload"), 'WordPress applies the final shared stylesheet before first paint');
-assert(functionsPhp.includes("'products' => array('src' => 'assets/js/products.js', 'dependencies' => array('product-data'))"), 'functions.php loads product data before product behavior');
+assert(functionsPhp.includes("'products' => array('src' => 'assets/js/products.js', 'dependencies' => array('product-data', 'reader-share'))"), 'functions.php loads product data before product behavior');
 assert(functionsPhp.includes("'events' => array('src' => 'assets/js/events.js'") && functionsPhp.includes("'journal' => array('src' => 'assets/js/journal.js'"), 'functions.php registers event and journal domain scripts');
-assert(functionsPhp.includes("'zh/product' => array('image-variants', 'core', 'search', 'chat', 'product-data', 'products', 'buy-soon')"), 'functions.php loads shared and product behavior in dependency order');
+assert(functionsPhp.includes("'zh/product' => array('image-variants', 'core', 'search', 'chat', 'product-data', 'reader-share', 'products', 'buy-soon')"), 'functions.php loads shared and product behavior in dependency order');
 assert(functionsPhp.includes("'blog/nutrition-labels' => array('image-variants', 'core', 'search')"), 'detail pages load global search');
 assert(functionsPhp.includes("'core' => array('src' => 'assets/js/core.js', 'dependencies' => array('image-variants'))"), 'core runtime does not depend on responsive image mappings');
 assert(functionsPhp.includes("'chat' => array('src' => 'assets/js/chat.js', 'dependencies' => array('core'))"), 'lightweight chat UI loads after the critical runtime');

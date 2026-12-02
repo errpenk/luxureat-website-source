@@ -1,4 +1,4 @@
-export const assetVersion = "20261202-caviar-media5";
+export const assetVersion = "20261202-mobile-share6";
 
 export const contact = {
   email: "china@luxureat.com",
@@ -63,7 +63,7 @@ const page = (lang, slug, key, scripts, indexable = true) => ({
   route: slug === "index" ? lang : `${lang}/${slug}`,
   seo: { title: seo[lang][key][0], description: seo[lang][key][1] },
   indexable,
-  scripts: ["image-variants", "core", "search", "chat", ...scripts],
+  scripts: ["image-variants", "core", "search", "chat", ...new Set(scripts.flatMap((handle) => ["products", "journal"].includes(handle) ? ["reader-share", handle] : [handle]))],
 });
 
 export const pages = [
@@ -112,11 +112,12 @@ export const scripts = {
   chat: { src: "assets/js/chat.js", dependencies: ["core"] },
   "home-interactions": { src: "assets/js/home-interactions.js", dependencies: [] },
   "new-arrivals": { src: "assets/js/new-arrivals.js", dependencies: [] },
-  products: { src: "assets/js/products.js", dependencies: ["product-data"] },
+  "reader-share": { src: "assets/js/reader-share.js", dependencies: ["core"] },
+  products: { src: "assets/js/products.js", dependencies: ["product-data", "reader-share"] },
   "buy-soon": { src: "assets/js/buy-soon.js", dependencies: [] },
   events: { src: "assets/js/events.js", dependencies: ["event-data"] },
   gallery: { src: "assets/js/gallery.js", dependencies: ["event-data", "gallery-data"] },
-  journal: { src: "assets/js/journal.js", dependencies: ["journal-data"] },
+  journal: { src: "assets/js/journal.js", dependencies: ["journal-data", "reader-share"] },
   academy: { src: "assets/js/academy.js", dependencies: ["academy-index"] },
   brand: { src: "assets/js/brand.js", dependencies: ["brand-data"] },
 };

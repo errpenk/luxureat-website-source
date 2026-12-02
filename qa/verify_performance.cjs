@@ -79,7 +79,7 @@ assert.match(core, /readerObserver\.observe\(trigger\)/, "desktop reader data mu
 assert.doesNotMatch(core, /setTimeout\(loadDeferredScripts/, "homepage reader data must not compete with media on a fixed timer");
 assert.match(core, /const loadHomeEvents = \(\) => eventLoading \|\|=/, "homepage events still pull the product and journal data into the first view");
 assert.doesNotMatch(core, /addEventListener\("scroll", loadDeferredScripts/, "scrolling starts the heavy product and journal scripts");
-assert.match(read("assets/js/core.js").toString(), /if \(luxIsMobile \|\| luxSaveData\) return/, "mobile hero video still competes with first-screen content");
+assert.match(core, /if \(luxIsMobile \|\| document.readyState === "complete"\) startHero\(\)/, "mobile hero video must start without waiting for full page load");
 assert.match(core, /addEventListener\("load", startHero, \{ once: true \}\)/, "desktop hero video must wait for first-screen content without a fixed playback delay");
 assert.match(read("assets/js/core.js").toString(), /data-lux-analytics-src/, "analytics cannot load after the mobile critical path");
 assert.doesNotMatch(core, /https:\/\/embed\.tawk\.to\//, "third-party chat still loads from the critical shared runtime");

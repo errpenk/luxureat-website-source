@@ -82,7 +82,7 @@ function footerFor(page) {
     <div class="lux-footer-social">${social}</div>
     <div><a href="mailto:${contact.email}">${contact.email}</a><a href="mailto:${contact.secondaryEmail}">${contact.secondaryEmail}</a><a href="tel:${contact.phoneHref}">${contact.phone}</a></div>
   </div>
-  <div class="lux-footer-bottom">${copy.copyright}</div>
+  <div class="lux-footer-bottom">${copy.copyright}${page.key === "home" ? '<a class="lux-footer-partner" href="http://www.uha-uha.cn" target="_blank" rel="noopener">悠哈软糖</a>' : ""}</div>
 </footer>
 <!-- lux:footer:end -->`;
   return page.key === "market-insights"
