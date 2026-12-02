@@ -41,6 +41,188 @@
   };
 
   window.LUXUREAT_BRAND_NEWS = [
+{
+    "id": "luxureat-seafood-tartare-professional-table",
+    "date": "2026-12-02",
+    "cardImage": asset("media/journal/about-shrimp-tartare.webp"),
+    "relatedLinks": [
+      {
+        "zh": "查看 LuxurEat 官方海鲜塔塔系列",
+        "en": "Explore the Official LuxurEat Fish Tartare Range",
+        "zhHref": "https://luxureat.com/fish-tartare-category/",
+        "enHref": "https://luxureat.com/fish-tartare-category/"
+      },
+      {
+        "zh": "鲜虾塔塔与松露搭配食谱",
+        "en": "Shrimp Tartare and Truffle Recipe",
+        "zhHref": "/recipe/shrimp-tartare-truffle/",
+        "enHref": "/en/recipe/shrimp-tartare-truffle/"
+      },
+      {
+        "zh": "了解 Ugolini Group 的 LuxurEat 系列",
+        "en": "Explore LuxurEat at Ugolini Group",
+        "zhHref": "https://ugolinigroup.com/products/",
+        "enHref": "https://ugolinigroup.com/products/"
+      }
+    ],
+    "zh": {
+      "date": "2026年12月2日",
+      "author": "LuxurEat（露意膳）",
+      "category": "品牌与餐桌",
+      "title": "LuxurEat（露意膳）海鲜塔塔：从原料选择到专业餐桌",
+      "intro": "以鲜虾、金枪鱼、海螯虾等食材为起点，认识 LuxurEat（露意膳）的海鲜塔塔系列，探索适合餐厅前菜、品鉴菜单与小份餐桌呈现的风味思路。",
+      "opening": [
+        "塔塔料理的体验由原料、切配与调味共同构成。对于专业餐桌，食材本身的质地和风味是设计菜单的起点；切配方式、份量与调味强度，则决定最终的呈现。LuxurEat（露意膳）希望通过意大利食材经验，让更多专业客户认识这一料理形式。"
+      ],
+      "sections": [
+        [
+          "从具体食材认识系列",
+          [
+            "LuxurEat 官方海鲜塔塔系列涵盖马扎拉德尔瓦洛虾类、黄鳍金枪鱼、海螯虾、鰤鱼与三文鱼等方向。不同原料具有不同的质地、色泽与风味，选品时应先查看具体产品说明，再决定菜单用途。",
+            "餐厅可围绕单一原料设计前菜，也可在品鉴菜单中安排不同口感的小份呈现。讨论供应时，建议明确原料名称、计划份量、使用场景与配送目的地。"
+          ]
+        ],
+        [
+          "让调味保持层次",
+          [
+            "酸味、油脂、盐味与香气需要围绕主要原料平衡。清爽的蔬菜、温和的调味油或少量松露风味，可以作为创意搭配方向；用量应由主厨根据具体产品调整。",
+            "站内鲜虾塔塔与松露食谱可作为餐桌灵感入口。正式出品仍需结合原料标签、供应说明及厨房实际条件。"
+          ]
+        ],
+        [
+          "面向专业渠道的沟通",
+          [
+            "从单道前菜到完整品鉴菜单，专业客户关心的不只是成品外观，还包括份量一致性、操作流程与供应配合。LuxurEat（露意膳）与 Ugolini Group 的相关产品页面，可帮助客户先了解系列，再开展具体选品沟通。",
+            "鱼肉塔塔属于生食料理，原料适用性、冷链和厨房操作应按产品说明及当地食品安全要求，由具备相应能力的专业团队执行。"
+          ]
+        ]
+      ]
+    },
+    "en": {
+      "date": "December 2, 2026",
+      "author": "LuxurEat（露意膳）",
+      "category": "Brand & Table",
+      "title": "LuxurEat Seafood Tartare for Professional Tables",
+      "intro": "Discover the LuxurEat fish tartare range and ideas for restaurant starters, tasting menus and small-format presentation.",
+      "opening": [
+        "Ingredient choice, cutting and seasoning shape a tartare dish. Texture and flavour provide the starting point; portion size and presentation give the dish its final character. LuxurEat brings its Italian ingredient experience to this professional conversation."
+      ],
+      "sections": [
+        [
+          "Start with a specific ingredient",
+          [
+            "The official LuxurEat range includes Mazara del Vallo shrimp, yellowfin tuna, scampi, amberjack and salmon. Review the individual product information before choosing its menu application.",
+            "When discussing supply, specify the ingredient, planned portion size, intended service and delivery destination."
+          ]
+        ],
+        [
+          "Build layers of flavour",
+          [
+            "Acidity, oil, salt and aroma should work with the main ingredient. Vegetables, a mild flavoured oil or a small truffle accent can provide creative directions for a chef to assess.",
+            "Our shrimp tartare and truffle recipe offers serving inspiration. Follow the actual product instructions and your kitchen procedures when preparing a dish."
+          ]
+        ],
+        [
+          "A professional supply conversation",
+          [
+            "Consistent portions, working methods and supply coordination matter alongside presentation. Explore LuxurEat and Ugolini Group product information before discussing a specific project.",
+            "Fish tartare is a raw preparation. Ingredient suitability, cold-chain management and kitchen procedures should be handled by qualified professionals following product instructions and local food-safety requirements."
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "id": "ugolini-luxureat-tartare-presentation",
+    "date": "2026-12-02",
+    "cardImage": asset("media/journal/about-shrimp-tartare.webp"),
+    "relatedLinks": [
+      {
+        "zh": "了解 Ugolini Group 产品与品牌",
+        "en": "Explore Ugolini Group Products and Brands",
+        "zhHref": "https://ugolinigroup.com/products/",
+        "enHref": "https://ugolinigroup.com/products/"
+      },
+      {
+        "zh": "探索 TinCaviar 包装与配件",
+        "en": "Explore TinCaviar Packaging and Accessories",
+        "zhHref": "/product/?category=packaging#product-zh-tincaviar-packaging",
+        "enHref": "/en/product/?category=packaging#product-en-tincaviar-packaging"
+      },
+      {
+        "zh": "阅读 TinCaviar 专业包装故事",
+        "en": "Read the TinCaviar Packaging Story",
+        "zhHref": "/brand/#news-tincaviar-original-tins",
+        "enHref": "/en/brand/#news-tincaviar-original-tins"
+      }
+    ],
+    "zh": {
+      "date": "2026年12月2日",
+      "author": "LuxurEat（露意膳）",
+      "category": "餐桌灵感",
+      "title": "Ugolini Group 与 LuxurEat（露意膳）：鱼肉和肉类塔塔的呈现思路",
+      "intro": "从风味搭配到小份装呈，围绕鱼肉与肉类塔塔，探索专业餐桌上的份量、器皿与食材组合。",
+      "opening": [
+        "塔塔料理为专业主厨提供了细致表达原料的空间。鱼肉与肉类拥有各自的质地和风味，菜单设计需要分别考虑切配、调味与呈现。LuxurEat（露意膳）与 Ugolini Group 的食材及包装系列，为这类餐桌创意提供不同的选品入口。"
+      ],
+      "sections": [
+        [
+          "先确定料理角色",
+          [
+            "将塔塔作为开胃小点、独立前菜或品鉴菜单的一环，会影响份量、器皿尺寸与配菜比例。先明确用餐场景，再选择原料和搭配，有助于保持整道菜的主次关系。",
+            "鱼肉方向可以从海鲜塔塔系列了解具体原料；肉类方向则应由专业团队根据实际选用的食材和产品说明制定方案。本文提供料理与装呈思路，不将不同原料视为可互换产品。"
+          ]
+        ],
+        [
+          "用搭配衬托主要原料",
+          [
+            "细腻的油脂、适量酸味、清爽蔬菜和少量香气配料，可以构成不同的风味结构。松露或鱼子酱适合作为创意点缀方向，主厨应以实际产品的风味和所需份量决定组合。",
+            "视觉上可通过食材色泽、器皿留白与小份配菜形成层次，避免把所有装饰同时堆叠在一道菜上。"
+          ]
+        ],
+        [
+          "将装呈与分装分开考虑",
+          [
+            "餐桌上的器皿选择和供应链中的包装选择承担不同任务。前者服务于出品体验，后者需匹配原料、分装流程与储运要求。",
+            "TinCaviar 提供空罐与包装配件，相关产品页列有规格、罐体尺寸和装箱信息。任何用于生食产品的包装方案，都应由专业团队核对适用材料、密封工艺和实际使用条件。"
+          ]
+        ]
+      ]
+    },
+    "en": {
+      "date": "December 2, 2026",
+      "author": "LuxurEat（露意膳）",
+      "category": "Serving Inspiration",
+      "title": "Ugolini Group & LuxurEat: Fish and Meat Tartare",
+      "intro": "Explore portion size, serving vessels and flavour combinations for professional fish and meat tartare dishes.",
+      "opening": [
+        "Tartare gives a chef room to express the texture and flavour of an ingredient. Fish and meat require separate decisions about cutting, seasoning and service. LuxurEat and Ugolini Group offer ingredient and packaging collections as starting points for professional selection."
+      ],
+      "sections": [
+        [
+          "Define the role of the dish",
+          [
+            "An amuse-bouche, a starter and a tasting-menu course call for different portions and vessels. Establish the service context before choosing ingredients and accompaniments.",
+            "Explore the fish tartare collection for specific seafood products. Meat preparations should be designed by professionals around the actual ingredient and its instructions; different raw materials are not interchangeable."
+          ]
+        ],
+        [
+          "Support the principal ingredient",
+          [
+            "Oil, acidity, vegetables and aromatic accents can create different flavour structures. Truffle or caviar may provide a finishing direction for the chef to assess against the actual product and portion.",
+            "Colour, space on the plate and small accompaniments can add definition without overcrowding the dish."
+          ]
+        ],
+        [
+          "Separate table presentation from packaging",
+          [
+            "Serving vessels shape the dining experience; supply-chain packaging must fit the ingredient, repacking process and storage requirements.",
+            "TinCaviar provides empty tins and packaging accessories with format and carton information. Professionals should assess material suitability, sealing processes and actual use conditions for any raw-food packaging application."
+          ]
+        ]
+      ]
+    }
+  },
     {
       id: "fuyuan-sturgeon-caviar-origin",
       date: "2026-12-01",
@@ -80,6 +262,7 @@
       date: "2026-11-28",
       cardImage: media.tinCaviar.src,
       relatedLinks: [
+        { zh: "查看 TinCaviar 包装与配件及规格", en: "Explore TinCaviar Packaging, Accessories and Formats", zhHref: "/product/?category=packaging#product-zh-tincaviar-packaging", enHref: "/en/product/?category=packaging#product-en-tincaviar-packaging" },
         { zh: "查看 TinCaviar 产品目录", en: "View the TinCaviar Product Catalogue", zhHref: "/import-export-services/#catalogues", enHref: "/en/import-export-services/#catalogues" },
         { zh: "阅读鱼子酱保存方法", en: "Read About Caviar Storage", zhHref: "/blog/caviar-after-opening/", enHref: "/en/blog/caviar-after-opening/" },
         { zh: "探索鱼子酱产品", en: "Explore Caviar Products", zhHref: "/product/?category=caviar#product-catalogue", enHref: "/en/product/?category=caviar#product-catalogue" },
@@ -87,12 +270,12 @@
       zh: {
         date: "2026年11月28日", author: "Roberto Ugolini", category: "产品与包装",
         title: "TinCaviar 鱼子酱罐：从原装罐到专业分装与真空封装",
-        intro: "金属罐为何成为鱼子酱的经典包装？TinCaviar 从原装罐、零售小罐、十种规格到专业真空封装机，提供面向欧洲客户的包装方案。",
+        intro: "金属罐为何成为鱼子酱的经典包装？TinCaviar 从原装罐、零售小罐、14 种规格到专业真空封装机，提供面向欧洲客户的包装方案。",
         opening: ["鱼子酱对空气、光照和温度变化敏感。金属罐以坚固、避光及可密封的结构，逐渐成为鱼子酱生产、分装和餐桌呈现中的经典容器。"],
         sections: [
           ["原装罐与零售小罐各有用途", ["鱼子酱可在产地装入较大的原装马口铁罐，再按需要分装为供应餐厅、精品食品店和消费者的小规格罐。罐体不仅承载产品，也为标签、批次与可追溯信息留出清晰位置。", "TinCaviar 提供马口铁和铝制容器，并配有开罐钥匙与相关包装配件。海鲜塔塔或植物基珍珠等产品也可采用相应罐装方案，但具体适用性应按产品和食品接触文件核对。"], [media.tinCaviar]],
           ["专业真空封装：控制封口质量", ["对于鱼子酱和生鲜塔塔，罐体与封口设备需要共同工作。TinCaviar 的专业真空封装机用于帮助分装企业控制封装过程；设备技术资料与报价可按需索取。", "封装不能替代规范的生产、冷链和保质期管理。最终工艺参数应以设备说明、产品要求及适用法规为准。"]],
-          ["十种规格与欧洲供应", ["原稿列出10克至1千克共十种规格，并说明意大利奥尔特仓库供应欧洲客户。原稿所述欧洲2至3天配送及库存状态，均应在下单时再次确认。", { type: "table", rows: [["规格", "尺寸（毫米）", "每箱数量"], ["10 g", "63.7 × 12.0", "1,000"], ["20 g", "63.7 × 12.8", "500"], ["30 g", "63.7 × 15.8", "500"], ["50 g", "63.7 × 22.0", "500"], ["100 g", "87.7 × 21.8", "300"], ["125 g", "87.7 × 26.0", "300"], ["200 g", "102.4 × 37.2", "140"], ["250 g", "102.4 × 37.2", "120"], ["500 g", "141.7 × 35.6", "100"], ["1,000 g", "183.1 × 41.3", "36"]] }]],
+          ["规格与专业供货", ["提供 5 克至 1 千克共 14 种规格。不同型号的罐体尺寸、每箱数量与纸箱尺寸如下，可在包装与配件产品页选择规格并下载完整规格表。", { type: "table", rows: [["规格", "罐体尺寸（mm）", "每箱套数", "纸箱尺寸（cm）"], ["5g", "63.7 × 12.0", "500", "60 × 40 × 25"], ["10g", "63.7 × 12.0", "500", "60 × 40 × 25"], ["15g 小号", "53.4 × 13.7", "1000", "60 × 40 × 25"], ["20g 小号", "53.4 × 16.2", "1000", "60 × 40 × 25"], ["20g", "63.7 × 12.8", "500", "60 × 40 × 25"], ["30g 平底", "63.7 × 14.1", "500", "60 × 40 × 25"], ["30g", "63.7 × 15.8", "500", "60 × 40 × 25"], ["50g", "63.7 × 22.0", "500", "60 × 40 × 32"], ["100g", "87.7 × 21.8", "300", "60 × 40 × 32"], ["125g", "87.7 × 26.0", "300", "60 × 40 × 32"], ["200g", "102.4 × 31.6", "140", "53 × 42 × 30"], ["250g", "102.4 × 37.2", "120", "53 × 42 × 30"], ["500g", "141.7 × 35.6", "100", "58 × 44 × 40"], ["1000g", "183.1 × 41.3", "36", "58 × 37 × 35"]] }]],
         ],
       },
       en: {
@@ -103,7 +286,7 @@
         sections: [
           ["Original tins and retail tins serve different purposes", ["Caviar may be packed at origin in a larger tinplate Original Tin, then portioned into smaller tins for restaurants, delicatessens and customers. The format also provides space for batch and traceability labels.", "TinCaviar offers tinplate and aluminium containers, opening keys and packing accessories. Similar formats can present shellfish tartare or plant-based pearls where product requirements and food-contact documentation permit."], [media.tinCaviar]],
           ["Dedicated vacuum sealing for delicate products", ["The container and the seal must work together. TinCaviar offers vacuum machines designed for caviar and fresh tartare so repackers can control this step in-house. Technical sheets and quotations are available on request.", "Sealing does not replace good manufacturing practice, cold-chain control or shelf-life validation; settings depend on the product, equipment guidance and applicable rules."]],
-          ["Ten sizes and European supply", ["The manuscript lists ten formats from 10 g to 1 kg, stocked in Orte, Italy. Its stated 2–3 day European delivery window and stock availability should be reconfirmed when ordering.", { type: "table", rows: [["Size", "Dimensions (mm)", "Pieces per carton"], ["10 g", "63.7 × 12.0", "1,000"], ["20 g", "63.7 × 12.8", "500"], ["30 g", "63.7 × 15.8", "500"], ["50 g", "63.7 × 22.0", "500"], ["100 g", "87.7 × 21.8", "300"], ["125 g", "87.7 × 26.0", "300"], ["200 g", "102.4 × 37.2", "140"], ["250 g", "102.4 × 37.2", "120"], ["500 g", "141.7 × 35.6", "100"], ["1,000 g", "183.1 × 41.3", "36"]] }]],
+          ["Formats and professional supply", ["Choose from 14 formats, from 5 g to 1 kg. Tin dimensions, sets per carton and carton dimensions are listed below. Select a format and download the complete packing form on the packaging product page.", { type: "table", rows: [["Format", "Tin dimensions (mm)", "Sets per carton", "Carton dimensions (cm)"], ["5g", "63.7 × 12.0", "500", "60 × 40 × 25"], ["10g", "63.7 × 12.0", "500", "60 × 40 × 25"], ["15g small", "53.4 × 13.7", "1000", "60 × 40 × 25"], ["20g small", "53.4 × 16.2", "1000", "60 × 40 × 25"], ["20g", "63.7 × 12.8", "500", "60 × 40 × 25"], ["30g flat-bottom", "63.7 × 14.1", "500", "60 × 40 × 25"], ["30g", "63.7 × 15.8", "500", "60 × 40 × 25"], ["50g", "63.7 × 22.0", "500", "60 × 40 × 32"], ["100g", "87.7 × 21.8", "300", "60 × 40 × 32"], ["125g", "87.7 × 26.0", "300", "60 × 40 × 32"], ["200g", "102.4 × 31.6", "140", "53 × 42 × 30"], ["250g", "102.4 × 37.2", "120", "53 × 42 × 30"], ["500g", "141.7 × 35.6", "100", "58 × 44 × 40"], ["1000g", "183.1 × 41.3", "36", "58 × 37 × 35"]] }]],
         ],
       },
     },

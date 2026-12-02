@@ -1,0 +1,38 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const context = { window: {}, URL, document: { currentScript: { src: 'https://luxureat.cn/assets/data/products.js' } } };
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('assets/data/products.js', 'utf8'), context);
+const products = context.window.LUXUREAT_PRODUCT_DATA.products;
+const sizes = ['5g','10g','15g small','20g small','20g','30g flat-bottom','30g','50g','100g','125g','200g','250g','500g','1000g'];
+for (const lang of ['zh','en']) {
+  const product = products[`${lang}-tincaviar-packaging`];
+  assert.equal(product.category, 'packaging');
+  assert.equal(product.formats.length, 14);
+  assert.equal(product.gallery.length, 6);
+  assert.equal(new Set(product.gallery).size, 6);
+  assert.equal(product.formats.find((format) => format.id === product.defaultFormat).label, '50g');
+  sizes.forEach((size, i) => assert.equal(product.formats[i].label, lang === 'zh' ? size.replace('small', '小号').replace('flat-bottom', '平底') : size));
+  assert(product.formats[10].details.includes('102.4 × 31.6'));
+  assert(product.formats[13].details.includes('36'));
+  assert(product.relatedLinks[0].href.includes('news-tincaviar-original-tins'));
+  const html = fs.readFileSync(`.deploy/luxureat-static/pages/${lang}/product/tincaviar-packaging.php`, 'utf8');
+  assert.equal((html.match(/<option value=/g) || []).length, 14);
+  assert(html.includes('tin-packing-form.pdf') && html.includes('download'));
+}
+let change;
+const details = {};
+const quote = { href: 'https://luxureat.cn/cooperation/#inquiry' };
+const generalQuote = { href: quote.href };
+const group = { querySelector: (selector) => selector === '[data-format-details]' ? details : quote };
+const summary = { querySelector: (selector) => selector.startsWith('#') ? { textContent: 'TinCaviar' } : generalQuote };
+const format = products['zh-tincaviar-packaging'].formats[10];
+const select = { selectedOptions: [{ dataset: { details: format.details }, textContent: format.label }], closest: (selector) => selector === '[data-product-formats]' ? group : summary };
+const source = fs.readFileSync('assets/js/products.js', 'utf8');
+const start = source.indexOf('document.addEventListener("change"');
+vm.runInNewContext(source.slice(start, source.indexOf('window.luxResponsiveData', start)), { URL, document: { addEventListener: (type, handler) => { change = handler; } } });
+change({ target: { closest: () => select } });
+assert.equal(details.textContent, format.details);
+for (const link of [quote,generalQuote]) assert.equal(new URL(link.href).searchParams.get('product'), 'TinCaviar · 200g');
+console.log('Packaging: 14 formats, six DOCX images, downloads and selected-format quotation passed.');

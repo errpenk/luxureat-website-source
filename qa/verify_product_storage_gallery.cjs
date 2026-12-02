@@ -14,7 +14,7 @@ const buttons = [0, 1, 2, 3, 4].map((index) => ({
 }));
 const gallery = { querySelectorAll: (selector) => selector === '[data-storage-image]' ? images : buttons };
 vm.runInNewContext(runtime.slice(runtime.indexOf('document.addEventListener("click"'), runtime.indexOf('const luxIsMobile')), {
-  document: { addEventListener(type, listener) { click = listener; } },
+  document: { addEventListener(type, listener) { if (type === "click") click = listener; } },
 });
 for (const selected of [2, 0, 4, 3, 1]) {
   click({ target: { closest: () => buttons[selected] } });
@@ -30,13 +30,13 @@ assert.match(css, /\.lux-product-storage-thumbs button\[aria-pressed="true"\] { 
 for (const lang of ['zh', 'en']) {
   const directory = `.deploy/luxureat-static/pages/${lang}/product`;
   const pages = fs.readdirSync(directory);
-  assert.equal(pages.length, 59);
+  assert.equal(pages.length, 60);
   for (const page of pages) {
     const html = fs.readFileSync(`${directory}/${page}`, 'utf8');
-    const expected = 4;
+    const expected = page === 'tincaviar-packaging.php' ? 0 : 4;
     assert.equal((html.match(/data-storage-image=/g) || []).length, expected, page);
     assert.equal((html.match(/data-storage-index=/g) || []).length, expected, page);
-    assert.equal((html.match(/aria-pressed="true"/g) || []).length, 1, page);
+    assert.equal((html.match(/aria-pressed="true"/g) || []).length, expected ? 1 : 0, page);
   }
 }
-console.log('Storage gallery switching and 118 bilingual pages verified.');
+console.log('Storage gallery switching and 120 bilingual pages verified.');

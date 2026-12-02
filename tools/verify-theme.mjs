@@ -124,7 +124,7 @@ for (const file of walk(path.join(themeDir, 'pages/en')).filter((file) => file.e
   assert(title && title.length <= 70, `${file} has a concise search title`);
   for (const image of html.matchAll(/<img\b[^>]*>/gi)) assert(/\balt\s*=/.test(image[0]), `${file} image has an alt attribute`);
 }
-for (const [page, count] of [['blog', 68], ['product', 59], ['recipe', 25], ['brand', 16]]) {
+for (const [page, count] of [['blog', 68], ['product', 60], ['recipe', 25], ['brand', 18]]) {
   for (const lang of ['zh', 'en']) {
     const html = read(path.join(themeDir, `pages/${lang}/${page}.php`));
     const links = html.match(/<nav class="lux-static-detail-links"[^>]*><ul>([\s\S]*?)<\/ul><\/nav>/)?.[1];
@@ -170,7 +170,7 @@ const enRecipePages = fs.readdirSync(path.join(themeDir, 'pages/en/recipe')).fil
 assert(zhRecipePages.length === 25 && enRecipePages.length === 25, 'theme contains all 25 bilingual recipe detail pairs');
 const zhNewsPages = fs.readdirSync(path.join(themeDir, 'pages/zh/news')).filter((file) => file.endsWith('.php'));
 const enNewsPages = fs.readdirSync(path.join(themeDir, 'pages/en/news')).filter((file) => file.endsWith('.php'));
-assert(zhNewsPages.length === 16 && enNewsPages.length === 16, 'theme contains all sixteen bilingual Brand News detail pairs');
+assert(zhNewsPages.length === 18 && enNewsPages.length === 18, 'theme contains all eighteen bilingual Brand News detail pairs');
 const recipeDetail = read(path.join(themeDir, 'pages/zh/recipe/truffle-eggs.php'));
 assert(recipeDetail.includes('class="lux-breadcrumb"') && recipeDetail.includes('<h1 id="lux-reader-title">松露鸡蛋</h1>'), 'recipe details expose a visible breadcrumb and one primary heading');
 assert(functionsPhp.includes("get_option('home')"), 'route URLs use the unfiltered WordPress home option');
@@ -512,13 +512,17 @@ assert(runtimeJs.includes('data-product-open="${luxEscapeProductHtml(key)}"') &&
 for (const lang of ['zh', 'en']) {
   const productPages = path.join(themeDir, `pages/${lang}/product`);
   const files = fs.readdirSync(productPages).filter((file) => file.endsWith('.php'));
-  assert(files.length === 59, `${lang} standalone product route count`);
+  assert(files.length === 60, `${lang} standalone product route count`);
   for (const file of files) {
     const html = read(path.join(productPages, file));
     const videoCount = (html.match(/assets\/media\/products\/videos\/[\w-]+\.mp4/g) || []).length;
     if (file.startsWith('truffelixir-')) {
       const elixirVideoCount = (html.match(/truffelixir\/videos\/[\w-]+\.mp4/g) || []).length;
       assert(videoCount === 0 && html.includes('TE-ELX-100-') && html.includes('is-mixed-media') && elixirVideoCount === (file.includes('tamarind') ? 2 : 5), `${lang}/${file} includes the matching supplied Elixir media`);
+      continue;
+    }
+    if (file === 'tincaviar-packaging.php') {
+      assert((html.match(/<option value=/g) || []).length === 14 && html.includes('tin-packing-form.pdf') && html.includes('tin-caviar-brochure.pdf') && html.includes('news-tincaviar-original-tins'), `${lang}/${file} exposes the supplied packaging formats, downloads and article link`);
       continue;
     }
     if (['amur.php', 'beluga.php', 'royal-baerii.php', 'royal-kaluga.php', 'royal-oscetra.php', 'russian-oscetra.php'].includes(file)) {
