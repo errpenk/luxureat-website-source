@@ -52,7 +52,7 @@ console.log('Homepage catalog deferral and responsive card hydration passed.');
 const products = fs.readFileSync('assets/js/products.js', 'utf8');
 const catalog = {innerHTML: ''};
 const product = {id:'test',title:'Example product',image:'full.webp',desc:'Original description',amount:1,unit:'jar'};
-const productContext = vm.createContext({URL,document:{documentElement:{lang:'en'},querySelector:selector=>selector==='[data-caviar-grid]'?catalog:{href:selector.includes('contact')?'https://example.test/en/contact/':'https://example.test/en/cooperation/'}},location:{pathname:'/product/',href:'https://example.test/product/'},
+const productContext = vm.createContext({URL,document:{addEventListener:()=>{},documentElement:{lang:'en'},querySelector:selector=>selector==='[data-caviar-grid]'?catalog:{href:selector.includes('contact')?'https://example.test/en/contact/':'https://example.test/en/cooperation/'}},location:{pathname:'/product/',href:'https://example.test/product/'},
   window:{LUXUREAT_PRODUCT_DATA:{products:{'en-test':product}},luxImageSource:(source,thumbnail)=>thumbnail?'small.webp':source}});
 vm.runInContext(products.slice(0,products.indexOf('window.luxResponsiveData')),productContext);
 vm.runInContext(products.slice(products.indexOf('const luxQuoteHref'),products.indexOf('function renderLuxProductCatalog()')),productContext);

@@ -64,6 +64,7 @@ const addBilingualRoutes = (items, routeFor, idFor) => {
   }
 };
 
+addBilingualRoutes(['zh', 'en'].map(lang => ({ lang, id: 'tartare' })), item => routeUrl(item.lang, 'blog/tartare'), item => item.id);
 const articles = loadAcademyArticles();
 addBilingualRoutes(articles, (item) => routeUrl(item.lang, `blog/${item.slug}`), (item) => item.slug);
 

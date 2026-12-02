@@ -469,6 +469,7 @@ function buildRoutesPhp() {
     const file = slug === 'index' ? `pages/${lang}/index.php` : `pages/${lang}/${slug}.php`;
     lines.push(`    '${route}' => '${file}',`);
   }
+  for (const lang of ['zh', 'en']) lines.push(`    '${lang === 'en' ? 'en/' : ''}blog/tartare' => 'pages/${lang}/blog/tartare.php',`);
   for (const article of articleInputs) {
     lines.push(`    '${articleRoute(article)}' => 'pages/${article.lang}/blog/${article.slug}.php',`);
   }
@@ -539,7 +540,8 @@ function buildSeoCatalogPhp() {
     const image = String(item.cardImage || '').split('/assets/')[1] || 'media/brand/home-hero-truffle-poster.webp';
     return `        '${brandNewsRoute(item)}' => array('title' => '${escapePhpString(seoTitle(item.article.title, brandNewsRoute(item)))}', 'description' => '${escapePhpString(item.article.intro)}', 'lang' => '${item.lang}', 'alternate' => '${brandNewsRoute(alternate || item)}', 'indexable' => true, 'type' => 'NewsArticle', 'image' => '${escapePhpString(image)}', 'datePublished' => '${escapePhpString(item.date)}', 'author' => '${escapePhpString(item.article.author || 'LuxurEat')}'),`;
   });
-  return [...pageRows, ...articleRows, ...productRows, ...recipeRows, ...brandNewsRows].join('\n');
+  const topicRows = ['zh', 'en'].map(lang => `        '${lang === 'en' ? 'en/' : ''}blog/tartare' => array('title' => '${lang === 'zh' ? '塔塔料理：海鲜、鱼肉与肉类塔塔' : 'Tartare: Seafood, Fish and Meat'} | LuxurEat', 'description' => '${lang === 'zh' ? '探索 LuxurEat 与 Ugolini Group 的塔塔系列、食材选择、风味搭配与专业餐桌呈现。' : 'Explore LuxurEat and Ugolini Group tartare, ingredient selection, flavour pairings and professional presentation.'}', 'lang' => '${lang}', 'alternate' => '${lang === 'zh' ? 'en/' : ''}blog/tartare', 'indexable' => true, 'type' => 'CollectionPage'),`);
+  return [...pageRows, ...articleRows, ...productRows, ...recipeRows, ...brandNewsRows, ...topicRows].join('\n');
 }
 
 function functionsPhp() {
@@ -590,6 +592,7 @@ function luxureat_cms_responsive_images($content) {
 add_filter('the_content', 'luxureat_cms_responsive_images', PHP_INT_MAX);
 require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/news-migration.php';
+require_once __DIR__ . '/catalog-sync.php';
 
 function luxureat_static_routes() {
     $routes = require get_template_directory() . '/routes.php';
@@ -1952,6 +1955,26 @@ async function build() {
     return { id: item.id, lang: item.lang, date: item.date, title: item.article.title, intro: item.article.intro, category: item.article.category, cover: mediaPath(item.cardImage), body };
   });
   write(path.join(themeDir, 'news-manifest.json'), JSON.stringify(newsManifest));
+  fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
+  const mediaPath = url => String(url || '').split('/assets/')[1]?.split('?')[0] || '';
+  const catalogRecords = productInputs.filter(product => ['caviar', 'packaging'].includes(product.category)).map(product => {
+    const media = new Set([product.image, ...(product.gallery || []), product.brochure, product.cataloguePdf, product.specificationPdf]);
+    for (const item of [...(product.showcaseMedia || []), ...(product.storyMedia || []), ...(product.storageImages || [])]) {
+      media.add(typeof item === 'string' ? item : item.src);
+      if (item.poster) media.add(item.poster);
+    }
+    const names = [...media].map(mediaPath).filter(Boolean);
+    const prose = `<p>${escapeHtml(product.desc)}</p>${(product.descriptionSections || []).map(section => `<h2>${escapeHtml(section.title)}</h2><ul>${section.items.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ul>`).join('')}`;
+    const details = `<dl>${(product.details || []).map(detail => `<dt>${escapeHtml(detail.label)}</dt><dd>${escapeHtml(detail.value)}</dd>`).join('')}</dl>`;
+    return { id: product.lang + '-' + product.id, kind: 'product', lang: product.lang, title: product.title, intro: product.desc, category: product.eyebrow, route: productRoute(product), data: product, media: names, cover: mediaPath(product.image), body: prose + details + names.map(name => /\.mp4$/.test(name) ? `<video controls src="__LUX_MEDIA__${name}"></video>` : /\.pdf$/.test(name) ? `<p><a href="__LUX_MEDIA__${name}">${escapeHtml(name.split('/').pop())}</a></p>` : `<figure><img src="__LUX_MEDIA__${name}" alt="${escapeHtml(product.title)}"></figure>`).join('') };
+  });
+  for (const article of articleInputs.filter(article => article.topic === 'tartare')) catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', lang: article.lang, title: article.title, intro: article.intro, category: article.topicLabel, route: articleRoute(article), media: [mediaPath(article.image)], cover: mediaPath(article.image), body: article.cmsHtml });
+  for (const item of newsManifest.filter(item => ['tincaviar-original-tins', 'fuyuan-sturgeon-caviar-origin', 'truffelixir-sweet-world'].includes(item.id))) {
+    const names = [item.cover, ...[...item.body.matchAll(/__LUX_MEDIA__([a-zA-Z0-9/._-]+)/g)].map(match => match[1])].filter(Boolean);
+    catalogRecords.push({ ...item, kind: 'news', refresh: true, route: `${item.lang === 'en' ? 'en/' : ''}news/${item.id}`, media: [...new Set(names)] });
+  }
+  write(path.join(themeDir, 'catalog-manifest.json'), JSON.stringify(catalogRecords));
+
   write(path.join(themeDir, 'migration-pages.json'), JSON.stringify(Object.fromEntries(pages.map((page) => [page.route, { title: `${page.lang === 'zh' ? '中文' : 'English'} · ${page.seo.title.split(' | ')[0]}`, file: `pages/${page.lang}/${page.slug}.php` }])), null, 2));
   write(path.join(themeDir, 'index.php'), indexPhp());
   write(path.join(themeDir, 'page.php'), pagePhp());
@@ -1964,6 +1987,12 @@ async function build() {
       ? path.join(themeDir, 'pages', lang, 'index.php')
       : path.join(themeDir, 'pages', lang, `${slug}.php`);
     write(outFile, convertHtml(htmlFile, lang));
+  }
+  for (const lang of ['zh', 'en']) {
+    const title = lang === 'zh' ? '塔塔料理：海鲜、鱼肉与肉类塔塔' : 'Tartare: Seafood, Fish and Meat';
+    const description = lang === 'zh' ? '探索 LuxurEat 与 Ugolini Group 的塔塔系列、食材选择、风味搭配与专业餐桌呈现。' : 'Explore LuxurEat and Ugolini Group tartare, ingredient selection, flavour pairings and professional presentation.';
+    const body = `<main class="lux-article-page">${breadcrumbHtml(lang, 'blog.html', lang === 'zh' ? '知识博客' : 'Knowledge Blog', title)}<h1>${title}</h1><p>${description}</p><div class="lux-academy-list">${articleInputs.filter(article => article.lang === lang && article.topic === 'tartare').map(article => `<article class="lux-academy-card"><a class="lux-academy-card-media" href="/${articleRoute(article)}/"><img src="${articleAsset(article.image)}" alt="${escapeHtml(article.title)}" loading="lazy"></a><div class="lux-academy-card-copy"><h2><a href="/${articleRoute(article)}/">${escapeHtml(article.title)}</a></h2><p>${escapeHtml(article.intro)}</p></div></article>`).join('')}</div></main>`;
+    write(path.join(themeDir, 'pages', lang, 'blog/tartare.php'), detailPageHtml({ lang, pageKey: 'blog', title, description, route: `${lang === 'en' ? 'en/' : ''}blog/tartare`, alternateRoute: `${lang === 'zh' ? 'en/' : ''}blog/tartare`, body }));
   }
   for (const article of articleInputs) {
     write(path.join(themeDir, 'pages', article.lang, 'blog', `${article.slug}.php`), articlePageHtml(article, articleImageDimensions));
