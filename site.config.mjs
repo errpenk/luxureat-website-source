@@ -1,4 +1,4 @@
-export const assetVersion = "20261202-caviar-facts3";
+export const assetVersion = "20261202-caviar-media4";
 
 export const contact = {
   email: "china@luxureat.com",

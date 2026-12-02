@@ -522,7 +522,10 @@ for (const lang of ['zh', 'en']) {
       continue;
     }
     if (['amur.php', 'beluga.php', 'royal-baerii.php', 'royal-kaluga.php', 'royal-oscetra.php', 'russian-oscetra.php'].includes(file)) {
-      assert(videoCount === 0 && html.includes('caviar/') && html.includes('-cover.png') && html.includes('luxureat-brochure.pdf'), `${lang}/${file} uses the supplied brochure without unrelated videos`);
+      const upperVideos = (html.match(/scenes\/caviar-upper-\d+\.mp4/g) || []).length;
+      const lowerImages = (html.match(/scenes\/caviar-story-\d+\.webp/g) || []).length;
+      const galleryVideos = (html.match(/scenes\/caviar-gallery-\d+\.mp4/g) || []).length;
+      assert(videoCount === 0 && upperVideos === 2 && lowerImages === 4 && galleryVideos === 5 && html.includes('-cover.png') && html.includes('luxureat-brochure.pdf'), `${lang}/${file} uses the three supplied media folders in their matching sections`);
       continue;
     }
     assert(html.includes('lux-product-showcase-videos') && [5, 7].includes(videoCount), `${lang}/${file} adds related scenes to match description width and retains the original pair`);
