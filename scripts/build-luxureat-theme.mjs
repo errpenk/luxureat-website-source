@@ -1405,6 +1405,8 @@ ${byPath}
     }
 }
 add_action('wp_enqueue_scripts', 'luxureat_static_assets');
+// Use ordinary document navigation while investigating refresh-only blank pages.
+add_filter('wp_speculation_rules_configuration', '__return_null');
 
 function luxureat_static_trim_plugin_assets() {
     $path = luxureat_static_current_path();

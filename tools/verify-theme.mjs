@@ -362,8 +362,8 @@ assert(runtimeJs.includes('.tawk-message-preview .tawk-suggested-messages-option
 assert(runtimeJs.includes('frame.parentElement?.id === "max-widget"') && runtimeJs.includes('set("bottom", `calc(${edge} + 68px)`)'), 'Tawk.to desktop chat window opens above the bottom-left launcher');
 assert(runtimeJs.includes('.tawk-min-chat-icon-down') && runtimeJs.includes('12.8571429px'), 'Tawk.to solid collapse glyph visually matches the narrower back-to-top chevron');
 assert(!runtimeJs.includes('luxureat_checkout') && !runtimeJs.includes('LuxureatCheckout') && !runtimeJs.includes('add_to_cart'), 'checkout handoff and purchase analytics are removed');
-assert(runtimeJs.includes('link.rel = "prefetch"') && runtimeJs.includes('pointerover') && runtimeJs.includes('touchstart'), 'runtime scripts prefetches internal pages when users hover, focus, or touch links');
-assert(!runtimeJs.includes('requestIdleCallback') && runtimeJs.includes('const prefetched = new Set()'), 'runtime scripts avoid downloading every linked page during idle time');
+assert(!runtimeJs.includes('link.rel = "prefetch"'), 'document navigation must not consume speculative prefetch responses');
+assert(!runtimeJs.includes('requestIdleCallback'), 'runtime scripts avoid downloading every linked page during idle time');
 assert(runtimeJs.includes('video[data-lux-autoplay]') && !runtimeJs.includes('luxVideoPreloadObserver') && runtimeJs.includes('disablePictureInPicture'), 'runtime scripts wait for video visibility and suppress native media controls');
 assert(runtimeJs.includes('const pageHref =') && runtimeJs.includes('location.pathname.endsWith(".html")') && runtimeJs.includes('`/en/${slug}/`'), 'runtime navigation keeps static links relative and WordPress links root-based');
 assert(runtimeJs.includes('aria-pressed'), 'runtime scripts updates pressed states for caviar toolbar buttons');

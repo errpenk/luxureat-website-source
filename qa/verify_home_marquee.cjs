@@ -30,5 +30,5 @@ assert.notEqual(section.scrollLeft, released, 'native touch scrolling must retur
 const styles = fs.readFileSync('integration.css', 'utf8');
 assert(styles.includes('touch-action: pan-x pan-y'), 'mobile cards must permit native horizontal swipes');
 assert.match(styles, /\.lux-scroll-reveal\s*\{\s*opacity:\s*1;/, 'page content must stay visible before observer callbacks');
-assert(styles.includes('@view-transition { navigation: auto; }'), 'supported browsers retain the old document during navigation');
+assert(!styles.includes('@view-transition'), 'document changes must not wait on a cross-page snapshot animation');
 console.log('Home marquees loop at 240 Hz and recover after interrupted touch dragging.');
