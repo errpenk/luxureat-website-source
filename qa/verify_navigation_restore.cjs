@@ -18,6 +18,8 @@ const start = source.indexOf('  const setOpen = (open) => {');
 const end = source.indexOf('  luxMenu.addEventListener("click"',start);
 vm.runInNewContext(source.slice(start,end),context);
 assert.equal(typeof handlers.pageshow,'function');
+handlers.pageshow({persisted:false});
+assert(classes.has('lux-menu-open') && nav.has('open'), 'a late initial page load must not close a menu the visitor just opened');
 handlers.pageshow({persisted:true});
 assert(!classes.has('lux-menu-open') && !nav.has('open'));
 assert.equal(restoredScroll,400);
