@@ -344,6 +344,7 @@ function articlePageHtml(article, imageDimensions) {
   const blogPage = pages.find((page) => page.lang === article.lang && page.key === 'blog');
   let html = fs.readFileSync(path.join(sourceDir, blogPage.file), 'utf8');
   const cover = articleAsset(article.image);
+  const cmsHtml = article.cmsHtml?.replace(/src="([^"]+)"/g, (_tag, url) => `src="${escapeHtml(articleAsset(url))}"`);
   const sections = (article.sections || []).map(([heading, content], index) => {
     const media = (article.sectionMedia?.[index] || []).map((item) => {
       const source = articleAsset(item.src);
@@ -354,7 +355,7 @@ function articlePageHtml(article, imageDimensions) {
   const pageBody = `<main class="lux-article-page">${breadcrumbHtml(article.lang, 'blog.html', article.lang === 'zh' ? '知识博客' : 'Knowledge Blog', article.title)}<article class="lux-reader-layout lux-academy-reader${article.wideCover ? ' is-wide-cover' : ''}">
     <div class="lux-reader-rule"></div>
     <section class="lux-reader-hero"><div class="lux-reader-hero-copy"><div class="lux-reader-meta-grid"><span>${escapeHtml(article.eyebrow)}</span><span>${escapeHtml(article.meta)}</span></div><h1 id="lux-reader-title">${escapeHtml(article.title)}</h1><p class="lux-reader-summary">${escapeHtml(article.intro)}</p></div>${cover ? `<figure class="lux-reader-cover"><img${imageDimensions.get(cover) || ''} loading="eager" fetchpriority="high" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(article.title)}"></figure>` : ''}</section>
-    <section class="lux-reader-content"><aside class="lux-reader-aside"><a href="${article.lang === 'zh' ? 'blog.html' : 'blog.html'}">${article.lang === 'zh' ? '返回知识博客' : 'Back to Knowledge Blog'}</a></aside><div class="lux-reader-copy${article.cmsHtml ? ' lux-cms-prose' : ''}">${article.cmsHtml || `${(article.opening || []).length ? `<section class="lux-reader-section lux-reader-section-opening">${renderArticleContent(article.opening)}</section>` : ''}${sections}${article.quote ? `<blockquote class="lux-reader-quote">${escapeHtml(article.quote)}</blockquote>` : ''}`}</div></section>
+    <section class="lux-reader-content"><aside class="lux-reader-aside"><a href="${article.lang === 'zh' ? 'blog.html' : 'blog.html'}">${article.lang === 'zh' ? '返回知识博客' : 'Back to Knowledge Blog'}</a></aside><div class="lux-reader-copy${article.cmsHtml ? ' lux-cms-prose' : ''}">${cmsHtml || `${(article.opening || []).length ? `<section class="lux-reader-section lux-reader-section-opening">${renderArticleContent(article.opening)}</section>` : ''}${sections}${article.quote ? `<blockquote class="lux-reader-quote">${escapeHtml(article.quote)}</blockquote>` : ''}`}</div></section>
   </article></main>`;
   html = html.replace(/<!-- lux:seo:start -->[\s\S]*?<!-- lux:seo:end -->/, `<!-- lux:seo:start -->\n<title>${escapeHtml(seoTitle(article.title, articleRoute(article)))}</title>\n<meta name="description" content="${escapeHtml(article.intro)}">\n<!-- lux:seo:end -->`);
   const alternate = articleInputs.find((candidate) => candidate.lang !== article.lang && candidate.slug === article.slug);
@@ -509,7 +510,7 @@ function buildAssetCatalogPhp() {
   }).join('\n');
   const byPath = [...pages.map((page) => {
     return `        '${escapePhpString(page.route)}' => ${phpList(page.key === 'home' ? ['image-variants', 'core', 'search', 'chat', 'home-interactions', 'buy-soon'] : page.scripts)},`;
-  }), ...articleInputs.map((article) => `        '${articleRoute(article)}' => array('image-variants', 'core', 'search'),`), ...productInputs.map((product) => `        '${productRoute(product)}' => array('image-variants', 'core', 'search', 'buy-soon'),`), ...recipeInputs.map((recipe) => `        '${recipeRoute(recipe)}' => array('image-variants', 'core', 'search'),`), ...brandNewsInputs.map((item) => `        '${brandNewsRoute(item)}' => array('image-variants', 'core', 'search'),`)].join('\n');
+  }), ...pages.filter(page => page.key === 'blog').map(page => `        '${page.lang === 'en' ? 'en/' : ''}blog/tartare' => ${phpList(page.scripts)},`), ...articleInputs.map((article) => `        '${articleRoute(article)}' => array('image-variants', 'core', 'search'),`), ...productInputs.map((product) => `        '${productRoute(product)}' => array('image-variants', 'core', 'search', 'buy-soon'),`), ...recipeInputs.map((recipe) => `        '${recipeRoute(recipe)}' => array('image-variants', 'core', 'search'),`), ...brandNewsInputs.map((item) => `        '${brandNewsRoute(item)}' => array('image-variants', 'core', 'search'),`)].join('\n');
   return { catalog, byPath };
 }
 
@@ -1970,7 +1971,11 @@ async function build() {
     const details = `<dl>${(product.details || []).map(detail => `<dt>${escapeHtml(detail.label)}</dt><dd>${escapeHtml(detail.value)}</dd>`).join('')}</dl>`;
     return { id: product.lang + '-' + product.id, kind: 'product', lang: product.lang, title: product.title, intro: product.desc, category: product.eyebrow, route: productRoute(product), data: product, media: names, cover: mediaPath(product.image), body: prose + details + names.map(name => /\.mp4$/.test(name) ? `<video controls src="__LUX_MEDIA__${name}"></video>` : /\.pdf$/.test(name) ? `<p><a href="__LUX_MEDIA__${name}">${escapeHtml(name.split('/').pop())}</a></p>` : `<figure><img src="__LUX_MEDIA__${name}" alt="${escapeHtml(product.title)}"></figure>`).join('') };
   });
-  for (const article of articleInputs.filter(article => article.topic === 'tartare')) catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', lang: article.lang, title: article.title, intro: article.intro, category: article.topicLabel, route: articleRoute(article), media: [mediaPath(article.image)], cover: mediaPath(article.image), body: article.cmsHtml });
+  for (const article of articleInputs.filter(article => article.topic === 'tartare')) {
+    const images = [...article.cmsHtml.matchAll(/src="([^"]+)"/g)].map(match => mediaPath(match[1])).filter(Boolean);
+    const body = article.cmsHtml.replace(/src="([^"]+)"/g, (tag, url) => mediaPath(url) ? `src="__LUX_MEDIA__${mediaPath(url)}"` : tag);
+    catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', refresh: true, lang: article.lang, title: article.title, intro: article.intro, category: article.topicLabel, route: articleRoute(article), media: [mediaPath(article.image), ...images], cover: mediaPath(article.image), body });
+  }
   for (const item of newsManifest.filter(item => ['tincaviar-original-tins', 'fuyuan-sturgeon-caviar-origin', 'truffelixir-sweet-world'].includes(item.id))) {
     const names = [item.cover, ...[...item.body.matchAll(/__LUX_MEDIA__([a-zA-Z0-9/._-]+)/g)].map(match => match[1])].filter(Boolean);
     catalogRecords.push({ ...item, kind: 'news', refresh: true, route: `${item.lang === 'en' ? 'en/' : ''}news/${item.id}`, media: [...new Set(names)] });
@@ -1993,7 +1998,7 @@ async function build() {
   for (const lang of ['zh', 'en']) {
     const title = lang === 'zh' ? '塔塔料理：海鲜、鱼肉与肉类塔塔' : 'Tartare: Seafood, Fish and Meat';
     const description = lang === 'zh' ? '探索 LuxurEat 与 Ugolini Group 的塔塔系列、食材选择、风味搭配与专业餐桌呈现。' : 'Explore LuxurEat and Ugolini Group tartare, ingredient selection, flavour pairings and professional presentation.';
-    const body = `<main class="lux-article-page">${breadcrumbHtml(lang, 'blog.html', lang === 'zh' ? '知识博客' : 'Knowledge Blog', title)}<h1>${title}</h1><p>${description}</p><div class="lux-academy-list">${articleInputs.filter(article => article.lang === lang && article.topic === 'tartare').map(article => `<article class="lux-academy-card"><a class="lux-academy-card-media" href="/${articleRoute(article)}/"><img src="${articleAsset(article.image)}" alt="${escapeHtml(article.title)}" loading="lazy"></a><div class="lux-academy-card-copy"><h2><a href="/${articleRoute(article)}/">${escapeHtml(article.title)}</a></h2><p>${escapeHtml(article.intro)}</p></div></article>`).join('')}</div></main>`;
+    const body = `<main class="lux-article-page">${breadcrumbHtml(lang, 'blog.html', lang === 'zh' ? '知识博客' : 'Knowledge Blog', title)}<h1>${title}</h1><p>${description}</p><div class="lux-academy-list">${articleInputs.filter(article => article.lang === lang && article.topic === 'tartare').map(article => `<article class="lux-academy-card"><a class="lux-academy-card-media" href="/${articleRoute(article)}/" data-reader-open="${lang}-academy-${article.slug}"><img src="${articleAsset(article.image)}" alt="${escapeHtml(article.title)}" loading="lazy"></a><div class="lux-academy-card-copy"><h2><a href="/${articleRoute(article)}/" data-reader-open="${lang}-academy-${article.slug}">${escapeHtml(article.title)}</a></h2><p>${escapeHtml(article.intro)}</p></div></article>`).join('')}</div></main>`;
     write(path.join(themeDir, 'pages', lang, 'blog/tartare.php'), detailPageHtml({ lang, pageKey: 'blog', title, description, route: `${lang === 'en' ? 'en/' : ''}blog/tartare`, alternateRoute: `${lang === 'zh' ? 'en/' : ''}blog/tartare`, body }));
   }
   for (const article of articleInputs) {

@@ -1,4 +1,4 @@
-export const assetVersion = "20261202-navigation-stable10";
+export const assetVersion = "20261202-blog-reader-tartare11";
 
 export const contact = {
   email: "china@luxureat.com",
@@ -63,7 +63,7 @@ const page = (lang, slug, key, scripts, indexable = true) => ({
   route: slug === "index" ? lang : `${lang}/${slug}`,
   seo: { title: seo[lang][key][0], description: seo[lang][key][1] },
   indexable,
-  scripts: ["image-variants", "core", "search", "chat", ...new Set(scripts.flatMap((handle) => ["products", "journal"].includes(handle) ? ["reader-share", handle] : [handle]))],
+  scripts: ["image-variants", "core", "search", "chat", ...new Set(scripts.flatMap((handle) => ["products", "journal", "academy"].includes(handle) ? ["reader-share", handle] : [handle]))],
 });
 
 export const pages = [
@@ -118,7 +118,7 @@ export const scripts = {
   events: { src: "assets/js/events.js", dependencies: ["event-data"] },
   gallery: { src: "assets/js/gallery.js", dependencies: ["event-data", "gallery-data"] },
   journal: { src: "assets/js/journal.js", dependencies: ["journal-data", "reader-share"] },
-  academy: { src: "assets/js/academy.js", dependencies: ["academy-index"] },
+  academy: { src: "assets/js/academy.js", dependencies: ["academy-index", "reader-share"] },
   brand: { src: "assets/js/brand.js", dependencies: ["brand-data"] },
 };
 

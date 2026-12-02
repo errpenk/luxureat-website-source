@@ -349,6 +349,7 @@ function loadAcademyData() {
 
 function normalizeAcademyValue(value) {
   if (typeof value === "string") {
+    if (value.includes("<")) return value.replace(/((?:src|poster)=["'])(?:file|https?):\/\/[^"'<>]*\/assets\/([^"']+)/g, '$1assets/$2');
     const marker = value.indexOf("/assets/");
     return marker < 0 ? value : value.slice(marker + 1);
   }
@@ -372,7 +373,7 @@ function academyIndex(source) {
 }
 
 function academyArticleChunk(id, article) {
-  return `(() => {\n  const root = new URL("../../../", document.currentScript?.src || location.href);\n  const revive = (value) => {\n    if (typeof value === "string" && value.startsWith("assets/")) return new URL(value, root).href;\n    if (Array.isArray(value)) return value.map(revive);\n    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, revive(item)]));\n    return value;\n  };\n  const data = window.LUXUREAT_ARTICLE_DATA ||= { articles: {} };\n  data.articles[${JSON.stringify(id)}] = revive(${JSON.stringify(normalizeAcademyValue(article))});\n})();\n`;
+  return `(() => {\n  const root = new URL("../../../", document.currentScript?.src || location.href);\n  const revive = (value) => {\n    if (typeof value === "string" && value.startsWith("assets/")) return new URL(value, root).href;\n    if (typeof value === "string" && value.includes("<")) return value.replace(/((?:src|poster)=["'])(assets\\/[^"']+)/g, (_tag, attribute, asset) => attribute + new URL(asset, root).href);\n    if (Array.isArray(value)) return value.map(revive);\n    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, revive(item)]));\n    return value;\n  };\n  const data = window.LUXUREAT_ARTICLE_DATA ||= { articles: {} };\n  data.articles[${JSON.stringify(id)}] = revive(${JSON.stringify(normalizeAcademyValue(article))});\n})();\n`;
 }
 
 function performanceIssues(file, html) {
