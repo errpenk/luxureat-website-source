@@ -39,6 +39,12 @@ try {
     "/en/news/fhc-shanghai-2026-pancakes/",
     "/news/fhc-shanghai-2026-new-products/",
     "/en/news/fhc-shanghai-2026-new-products/",
+    "/blog/tartare/",
+    "/en/blog/tartare/",
+    "/blog/luxureat-seafood-tartare-professional-table/",
+    "/en/blog/luxureat-seafood-tartare-professional-table/",
+    "/blog/ugolini-luxureat-tartare-presentation/",
+    "/en/blog/ugolini-luxureat-tartare-presentation/",
     "/gallery/",
     "/en/gallery/",
   ]) {

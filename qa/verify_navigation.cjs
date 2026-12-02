@@ -167,7 +167,7 @@ assert(journalRuntime.includes('LuxureatBackInternalLink') && productRuntime.inc
 
 const submenuTargets = {
   zh: {
-    "index.html": ["meet-us", "selected-products", "italian-food-culture", "market-system", "brand-timeline", "china-partnership", "partnership-process"],
+    "index.html": ["selected-products", "italian-food-culture", "market-system", "brand-timeline", "china-partnership", "partnership-process"],
     "about-us.html": ["about-us", "featured", "brand-promise", "seasonal-notes"],
     "product.html": ["product-catalogue"],
     "recipe.html": ["italian-flavor-recipes", "olive-recipes", "truffle-recipes", "healthy-light-recipes", "china-family-recipes", "recipe-library"],
@@ -180,7 +180,7 @@ const submenuTargets = {
     "contact.html": ["brand-consultation", "global-footprint"],
   },
   en: {
-    "index.html": ["meet-us", "selected-products", "italian-food-culture", "market-system", "brand-timeline", "china-partnership", "partnership-process"],
+    "index.html": ["selected-products", "italian-food-culture", "market-system", "brand-timeline", "china-partnership", "partnership-process"],
     "about-us.html": ["about-us", "featured", "brand-promise", "seasonal-notes"],
     "product.html": ["product-catalogue"],
     "recipe.html": ["italian-flavor-recipes", "olive-recipes", "truffle-recipes", "healthy-light-recipes", "china-family-recipes", "recipe-library"],
@@ -201,3 +201,5 @@ for (const [lang, pages] of Object.entries(submenuTargets)) {
   }
 }
 console.log("navigation verification passed");
+
+assert(!core.includes('["遇见我们", "meet-us"]') && !core.includes('["Meet Us", "meet-us"]'), "retired homepage submenu must stay removed");

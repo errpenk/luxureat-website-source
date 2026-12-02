@@ -1,4 +1,4 @@
-export const assetVersion = "20261202-editorial-links-products12";
+export const assetVersion = "20261202-mobile-loop-fonts13";
 
 export const contact = {
   email: "china@luxureat.com",
@@ -31,7 +31,7 @@ export const seo = {
     rituals: ["食谱艺术 | LuxurEat（露意膳）", "从意大利地域风味到家庭餐桌，探索 LuxurEat（露意膳）的中英文食谱与烹饪灵感。"],
     news: ["品牌新闻 | LuxurEat（露意膳）", "查看 LuxurEat（露意膳）最新品牌活动、行业展会、合作动态与现场故事。"],
     gallery: ["企业画廊 | LuxurEat（露意膳）", "按时间、地点、展会与名称浏览 LuxurEat（露意膳）的现场图片和视频。"],
-    blog: ["知识博客 | LuxurEat（露意膳）", "系统探索松露学院、意大利美食词典、生产者与产地故事，以及鱼子酱、橄榄油等意大利食材知识。"],
+    blog: ["知识博客 | LuxurEat（露意膳）", "系统探索海鲜、鱼肉与肉类塔塔料理、松露学院、意大利美食词典、生产者与产地故事，以及鱼子酱、橄榄油等意大利食材知识。"],
     certification: ["品质认证 | LuxurEat（露意膳）", "了解 LuxurEat（露意膳）的产地证明、质量体系、认证文件、责任贸易与合作项目。"],
     gifting: ["商务合作 | LuxurEat（露意膳）", "探索 LuxurEat（露意膳）的国际市场定制、品牌合作、渠道方案与中国市场服务。"],
     "market-insights": ["中国市场洞察 | LuxurEat（露意膳）", "了解中国市场规模、城市与经济中心、意中贸易，以及意大利食品、饮料和葡萄酒的市场数据。"],
@@ -46,7 +46,7 @@ export const seo = {
     rituals: ["Recipe Art | LuxurEat", "Explore bilingual Italian recipes, regional flavours and practical inspiration for the family table from LuxurEat."],
     news: ["Brand News | LuxurEat（露意膳）", "Read LuxurEat（露意膳） brand news from Italian food exhibitions and trade events, including product launches, producer stories and partnerships connecting premium Italian gastronomy with China."],
     gallery: ["Company Gallery | LuxurEat", "Explore LuxurEat exhibition photos and videos by date, location, event and name."],
-    blog: ["Knowledge Blog | LuxurEat", "Explore the Truffle Academy, Italian Food Dictionary, producers and stories of place, caviar, olive oil and Italian craft."],
+    blog: ["Knowledge Blog | LuxurEat", "Explore seafood, fish and meat tartare, the Truffle Academy, Italian Food Dictionary, producers and stories of place, caviar, olive oil and Italian craft."],
     certification: ["Quality & Certification | LuxurEat", "Explore LuxurEat's origin records, quality systems, certification documents, responsible trade and partnership projects."],
     gifting: ["Cooperation | LuxurEat", "Explore LuxurEat private label, brand partnerships, channel solutions and services for the China market."],
     "market-insights": ["China Market Insights | LuxurEat", "Explore China's market scale, cities and economic centres, Italy–China trade, and market data for Italian food, beverages and wine."],

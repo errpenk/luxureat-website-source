@@ -36,3 +36,6 @@ const assert = require('node:assert/strict');
   }
   console.log('Blog share dependencies, first-tap reader initialization, topic ordering and complete illustrated articles passed.');
 })();
+
+const initialTopicRule=fs.readFileSync('assets/js/academy.js','utf8').match(/setTopic\((\[[^\n]+?)\.includes\(requestedTopic\)/)[1];
+assert(vm.runInNewContext(initialTopicRule+'.includes("tartare")'),'a direct #tartare menu entry must select the tartare filter on first load');
