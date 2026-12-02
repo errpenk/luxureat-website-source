@@ -17,3 +17,9 @@ assert.equal(registry.articles,oldArticles);assert.equal(registry.articles['zh-a
 const productContext={URL,window:{},document:{currentScript:{src:'https://luxureat.cn/assets/data/products.js'}}};vm.runInNewContext(fs.readFileSync('assets/data/products.js','utf8'),productContext);
 for(const product of Object.values(productContext.window.LUXUREAT_PRODUCT_DATA.products).filter(x=>(x.categories||[x.category]).some(c=>['caviar','truffle'].includes(c)))) assert(product.cataloguePdf.endsWith('/documents/luxureat-brochure.pdf'));
 console.log('Editorial link treatment preserves UI controls; recipe loading preserves blogs; caviar/truffle catalogues are configured.');
+
+const journal=fs.readFileSync('assets/js/journal.js','utf8');
+const topicBranch=journal.slice(journal.indexOf("      if (target.origin === location.origin && target.pathname === location.pathname && target.hash === '#tartare')"),journal.indexOf('      const recipeMatch'));
+let closed=0,prevented=0,navigated='';
+vm.runInNewContext('(function(){'+topicBranch+'})()', {target:new URL('https://luxureat.cn/blog/#tartare'),location:{origin:'https://luxureat.cn',pathname:'/blog/',assign:url=>navigated=url},event:{preventDefault:()=>prevented++},close:()=>closed++});
+assert.equal(closed,1);assert.equal(prevented,1);assert.equal(navigated,'https://luxureat.cn/blog/#tartare');
