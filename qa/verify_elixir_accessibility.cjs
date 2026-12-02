@@ -7,8 +7,8 @@ const vm = require('node:vm');
   const context = vm.createContext({URL, Map, Promise, Object, window: {
     LUXUREAT_ACADEMY_DATA: {articles: registry}, LUXUREAT_ARTICLE_DATA: {articles: registry},
     LUXUREAT_CMS: {blog: JSON.parse('{"__proto__:en":{"title":"polluted"}}')},
-  }, document: {currentScript:{src:'https://luxureat.cn/assets/js/academy.js'},
-    createElement:()=>({}), body:{appendChild:script=>script.onload()}},
+  }, document: {readyState:'complete',currentScript:{src:'https://luxureat.cn/assets/js/academy.js'},
+    createElement:()=>({}), body:{appendChild:script=>{if(new URL(script.src).pathname.endsWith('/journal.js')) context.window.luxReaderReady=true;script.onload();}}},
   });
   vm.runInContext(source, context);
   assert.equal(Object.prototype.title, undefined);
