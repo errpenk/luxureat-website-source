@@ -718,6 +718,10 @@ if (fs.existsSync(zipFile)) {
   }
 }
 
+for (const record of JSON.parse(read(path.join(themeDir, 'catalog-manifest.json'))).filter(record => ['caviar', 'truffle'].includes(record.topic))) {
+  assert(record.seoTitle && record.seoTitle.length <= 70, `${record.id} WordPress sync needs a concise SEO title`);
+}
+
 if (failures.length) {
   console.error(`Theme verification failed with ${failures.length} issue(s):`);
   for (const failure of failures) {

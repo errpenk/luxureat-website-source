@@ -1978,7 +1978,7 @@ async function build() {
   for (const article of articleInputs.filter(article => article.topic === 'tartare' || ['caviar-nutrition', 'caviar-omega-3', 'truffle-italian-truffle-map'].includes(article.slug))) {
     const images = [...article.cmsHtml.matchAll(/src="([^"]+)"/g)].map(match => mediaPath(match[1])).filter(Boolean);
     const body = article.cmsHtml.replace(/src="([^"]+)"/g, (tag, url) => mediaPath(url) ? `src="__LUX_MEDIA__${mediaPath(url)}"` : tag);
-    catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', refresh: true, lang: article.lang, title: article.title, intro: article.intro, category: article.topicLabel, topic: article.topic, route: articleRoute(article), media: [mediaPath(article.image), ...images], cover: mediaPath(article.image), body });
+    catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', refresh: true, lang: article.lang, title: article.title, seoTitle: seoTitle(article.title, articleRoute(article)), intro: article.intro, category: article.topicLabel, topic: article.topic, route: articleRoute(article), media: [mediaPath(article.image), ...images], cover: mediaPath(article.image), body });
   }
   for (const item of newsManifest.filter(item => ['tincaviar-original-tins', 'fuyuan-sturgeon-caviar-origin', 'truffelixir-sweet-world'].includes(item.id))) {
     const names = [item.cover, ...[...item.body.matchAll(/__LUX_MEDIA__([a-zA-Z0-9/._-]+)/g)].map(match => match[1])].filter(Boolean);
