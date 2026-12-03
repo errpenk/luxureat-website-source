@@ -39,4 +39,22 @@ for (const lang of ['zh', 'en']) {
     assert.equal((html.match(/aria-pressed="true"/g) || []).length, expected ? 1 : 0, page);
   }
 }
-console.log('Storage gallery switching and 120 bilingual pages verified.');
+assert.doesNotMatch(css, /\.lux-product-storage-gallery\.is-caviar > picture:nth-of-type/, 'Caviar slides must share the last image height instead of expanding the first three');
+assert.match(css, /\.lux-product-storage-gallery img \{[^}]*aspect-ratio: 16 \/ 9;/);
+assert.match(css, /html\[lang\^="zh"\] \.lux-nav a \{ font-family: var\(--lux-page-heading\)/, 'Navigation must reuse page subsets');
+for (const lang of ['zh', 'en']) {
+  const directory = `.deploy/luxureat-static/pages/${lang}/product`;
+  for (const page of fs.readdirSync(directory)) {
+    const html = fs.readFileSync(`${directory}/${page}`, 'utf8');
+    if (!html.includes('lux-product-seo-page is-caviar')) continue;
+    assert.equal((html.match(/caviar-story-0[1-4]-thumb\.webp/g) || []).length, 4, page);
+    assert.equal((html.match(/caviar-story-0[1-4]-mobile\.webp/g) || []).length, 4, page);
+    assert.ok(html.includes('-cover.webp'), page);
+    if (lang === 'zh') {
+      assert.ok(html.includes('KingHwaOldSong-caviar-detail.woff2'), page);
+      assert.ok(html.includes('LuxurEatZhiSong-caviar-detail.woff2'), page);
+      assert.doesNotMatch(html, /(?:OldSong|ZhiSong)-(?:site|labels-critical)\.woff2/, page);
+    }
+  }
+}
+console.log('Storage gallery switching, uniform caviar height and reduced delivery verified across 120 bilingual pages.');

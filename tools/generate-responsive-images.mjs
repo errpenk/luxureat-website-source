@@ -67,7 +67,7 @@ for (const source of originals) {
   if (target && fs.existsSync(target)) variants.set(relative(source), relative(target));
 }
 
-const manifest = `window.LUXUREAT_IMAGE_VARIANTS = ${JSON.stringify(Object.fromEntries([...variants].sort()), null, 2)};\n`;
+const manifest = `window.LUXUREAT_IMAGE_VARIANTS = ${JSON.stringify(Object.fromEntries([...variants].sort()))};\n`;
 if (checkOnly) {
   if (!fs.existsSync(manifestFile) || fs.readFileSync(manifestFile, "utf8") !== manifest) missing.push(relative(manifestFile));
   if (missing.length) {

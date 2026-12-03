@@ -1,4 +1,4 @@
-export const assetVersion = "20261203-reader-touch-search14";
+export const assetVersion = "20261203-caviar-height-loading15";
 
 export const contact = {
   email: "china@luxureat.com",

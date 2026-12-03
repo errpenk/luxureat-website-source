@@ -532,7 +532,7 @@ for (const lang of ['zh', 'en']) {
       const strip = html.match(/<div class="lux-product-showcase-videos[^>]*>(.*?)<\/div>/s)?.[1] || '';
       const pair = html.match(/<div class="lux-product-videos lux-elixir-story-videos"[^>]*>(.*?)<\/div>/s)?.[1] || '';
       assert((strip.match(/caviar-gallery-\d+\.mp4/g) || []).length === 5 && (pair.match(/caviar-upper-\d+\.mp4/g) || []).length === 2 && (html.match(/data-storage-image=/g) || []).length === 4, `${lang}/${file} puts the five-video strip, video pair and four-photo gallery in the corrected positions`);
-      assert(videoCount === 0 && upperVideos === 2 && lowerImages === 4 && galleryVideos === 5 && html.includes('-cover.png') && html.includes('luxureat-brochure.pdf'), `${lang}/${file} uses the three supplied media folders in their matching sections`);
+      assert(videoCount === 0 && upperVideos === 2 && lowerImages === 4 && galleryVideos === 5 && html.includes('-cover.webp') && html.includes('luxureat-brochure.pdf'), `${lang}/${file} uses the three supplied media folders in their matching sections`);
       continue;
     }
     assert(html.includes('lux-product-showcase-videos') && [5, 7].includes(videoCount), `${lang}/${file} adds related scenes to match description width and retains the original pair`);

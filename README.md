@@ -73,6 +73,8 @@ npm run images:optimize
 
 Pull requests run `npm run images:check` and fail when an image still needs optimization. Pushes to `main` or `backup` also run the optimizer and commit its output back to the source branch.
 
+Chinese caviar detail pages share dedicated font subsets. After changing their copy or shared interface labels, build the theme and run `python3 tools/subset-caviar-fonts.py`, then rebuild. `python3 tools/subset-caviar-fonts.py --check` verifies actual character coverage without rewriting the files (requires fontTools, as does the existing font coverage check).
+
 ## WordPress Theme Publishing
 
 The workflow `.github/workflows/publish-theme-repo.yml` builds the static site into a classic WordPress theme named `luxureat-static`.
