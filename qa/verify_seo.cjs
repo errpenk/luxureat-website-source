@@ -12,11 +12,15 @@ const sitemapFile = path.join(temporary, "sitemap.xml");
 try {
   execFileSync(process.execPath, [path.join(root, "tools/generate-sitemap.mjs"), sitemapFile]);
   const sitemap = fs.readFileSync(sitemapFile, "utf8");
-  assert.equal((sitemap.match(/<url>/g) || []).length, 370, "sitemap must contain every public bilingual page and detail route");
+  assert.equal((sitemap.match(/<url>/g) || []).length, 374, "sitemap must contain every public bilingual page and detail route");
   assert.doesNotMatch(sitemap, /\/bag\//, "shopping bags must not be indexed");
   assert.doesNotMatch(sitemap, /hreflang="x-default"/, "sitemap language alternates must match the live Chinese and English pairs");
   for (const route of [
     "/blog/caviar-after-opening/",
+    "/blog/caviar-nutrition/",
+    "/en/blog/caviar-nutrition/",
+    "/blog/caviar-omega-3/",
+    "/en/blog/caviar-omega-3/",
     "/blog/dictionary-spaghetti-history/",
     "/blog/sevruga-caviar/",
     "/en/blog/dictionary-spaghetti-history/",
@@ -52,7 +56,7 @@ try {
   }
   assert.doesNotMatch(sitemap, /\/(?:en\/)?events\//, "removed standalone event layouts must not remain in the sitemap");
   for (const language of ["zh-CN", "en"]) {
-    assert.equal((sitemap.match(new RegExp(`hreflang="${language}"`, "g")) || []).length, 370, `${language} alternates are incomplete`);
+    assert.equal((sitemap.match(new RegExp(`hreflang="${language}"`, "g")) || []).length, 374, `${language} alternates are incomplete`);
   }
 
   const robots = read("robots.txt");

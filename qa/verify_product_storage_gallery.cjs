@@ -23,6 +23,8 @@ for (const selected of [2, 0, 4, 3, 1]) {
 }
 click({ target: { closest: () => null } });
 const css = fs.readFileSync('integration.css', 'utf8');
+assert.doesNotMatch(css, /\.lux-product-storage-gallery\.is-caviar > picture:not\(\.is-active\)/, 'Mobile caviar must use the shared two-column grid');
+assert.match(css, /\.lux-product-storage-gallery\.is-caviar > picture \{ height: clamp\(320px, 45vw, 580px\)/, 'Desktop caviar photos must have one height');
 assert.match(css, /@media \(min-width: 721px\)\s*{\s*\.lux-product-storage-gallery > picture:not\(\.is-active\) { display: none; }/);
 assert.match(css, /\.lux-product-storage-thumbs button img { aspect-ratio: 1; }/);
 assert.match(css, /\.lux-product-storage-thumbs button \{ display: block; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: 0; background: transparent; cursor: pointer; line-height: 0; \}/);
@@ -39,9 +41,7 @@ for (const lang of ['zh', 'en']) {
     assert.equal((html.match(/aria-pressed="true"/g) || []).length, expected ? 1 : 0, page);
   }
 }
-assert.match(css, /\.lux-product-storage-gallery\.is-caviar > picture:nth-of-type\(-n \+ 3\) \{ aspect-ratio: 1076 \/ 1088; \}/, 'Only the first three mobile caviar photos use the third original frame');
-assert.match(css, /\.lux-product-storage-gallery\.is-caviar > picture:not\(\.is-active\) \{ display: none; \}/, 'Mobile caviar galleries show the selected photo');
-assert.match(css, /\.lux-product-storage-gallery\.is-caviar \.lux-product-storage-thumbs \{ display: grid; \}/, 'Mobile caviar galleries retain all thumbnails');
+assert.match(css, /\.lux-product-storage-gallery\.is-caviar > picture:nth-of-type\(-n \+ 3\) \{ aspect-ratio: 1076 \/ 1088; \}/, 'The first three desktop caviar photos use the third original frame');
 assert.match(css, /\.lux-product-storage-gallery img \{[^}]*aspect-ratio: 16 \/ 9;/);
 assert.match(css, /html\[lang\^="zh"\] \.lux-nav a \{ font-family: var\(--lux-page-heading\)/, 'Navigation must reuse page subsets');
 for (const lang of ['zh', 'en']) {

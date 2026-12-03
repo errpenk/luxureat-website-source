@@ -124,7 +124,7 @@ for (const file of walk(path.join(themeDir, 'pages/en')).filter((file) => file.e
   assert(title && title.length <= 70, `${file} has a concise search title`);
   for (const image of html.matchAll(/<img\b[^>]*>/gi)) assert(/\balt\s*=/.test(image[0]), `${file} image has an alt attribute`);
 }
-for (const [page, count] of [['blog', 70], ['product', 60], ['recipe', 25], ['brand', 16]]) {
+for (const [page, count] of [['blog', 72], ['product', 60], ['recipe', 25], ['brand', 16]]) {
   for (const lang of ['zh', 'en']) {
     const html = read(path.join(themeDir, `pages/${lang}/${page}.php`));
     const links = html.match(/<nav class="lux-static-detail-links"[^>]*><ul>([\s\S]*?)<\/ul><\/nav>/)?.[1];

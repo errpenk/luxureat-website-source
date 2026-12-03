@@ -172,4 +172,12 @@ assert(/@media \(max-width: 640px\) \{[\s\S]*?\.lux-event-thumbnails \{[\s\S]*?j
 assert(read("scripts/build-luxureat-theme.mjs").includes("luxureat_static_url('${route}')") && read("assets/js/core.js").includes('pageItems.some(([href]) => href === pairedPage)'), "detail-page language links are not preserved");
 assert(css.includes('.lux-lang > a.active') && css.includes("color: #005b55") && css.includes("filter: none"), "light-surface navigation does not keep black controls with only the current language green");
 
+const strip = { innerHTML: '', dispatchEvent() {} };
+const stripContext = {
+  URL, Event, location: {href: 'https://luxureat.cn/', pathname: '/', protocol: 'https:'},
+  document: {currentScript: {src: 'https://luxureat.cn/assets/js/events.js'}, documentElement: {lang:'en'}, querySelector: selector => selector === '[data-recent-exhibition-strip]' ? strip : {}},
+  window: {LUXUREAT_EVENT_DATA: {events}, LUXUREAT_EVENT_UTILS: {getHomeEvents: () => []}},
+};
+vm.runInNewContext(latestEvent, stripContext);
+assert((strip.innerHTML.match(/class="lux-home-exhibition-card"/g) || []).length === events.length, 'exhibition strip must render all events including past ones');
 console.log("event verification passed");

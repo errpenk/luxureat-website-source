@@ -1972,12 +1972,13 @@ async function build() {
     const names = [...media].map(mediaPath).filter(Boolean);
     const prose = `<p>${escapeHtml(product.desc)}</p>${(product.descriptionSections || []).map(section => `<h2>${escapeHtml(section.title)}</h2><ul>${section.items.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ul>`).join('')}`;
     const details = `<dl>${(product.details || []).map(detail => `<dt>${escapeHtml(detail.label)}</dt><dd>${escapeHtml(detail.value)}</dd>`).join('')}</dl>`;
-    return { id: product.lang + '-' + product.id, kind: 'product', lang: product.lang, title: product.title, intro: product.desc, category: product.eyebrow, route: productRoute(product), data: product, media: names, cover: mediaPath(product.image), body: prose + details + names.map(name => /\.mp4$/.test(name) ? `<video controls src="__LUX_MEDIA__${name}"></video>` : /\.pdf$/.test(name) ? `<p><a href="__LUX_MEDIA__${name}">${escapeHtml(name.split('/').pop())}</a></p>` : `<figure><img src="__LUX_MEDIA__${name}" alt="${escapeHtml(product.title)}"></figure>`).join('') };
+    const links = (product.relatedLinks || []).map(link => `<p><a class="lux-recipe-product-link" href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></p>`).join('');
+    return { id: product.lang + '-' + product.id, kind: 'product', lang: product.lang, title: product.title, intro: product.desc, category: product.eyebrow, route: productRoute(product), data: product, media: names, cover: mediaPath(product.image), body: prose + details + links + names.map(name => /\.mp4$/.test(name) ? `<video controls src="__LUX_MEDIA__${name}"></video>` : /\.pdf$/.test(name) ? `<p><a href="__LUX_MEDIA__${name}">${escapeHtml(name.split('/').pop())}</a></p>` : `<figure><img src="__LUX_MEDIA__${name}" alt="${escapeHtml(product.title)}"></figure>`).join('') };
   });
-  for (const article of articleInputs.filter(article => article.topic === 'tartare')) {
+  for (const article of articleInputs.filter(article => article.topic === 'tartare' || ['caviar-nutrition', 'caviar-omega-3', 'truffle-italian-truffle-map'].includes(article.slug))) {
     const images = [...article.cmsHtml.matchAll(/src="([^"]+)"/g)].map(match => mediaPath(match[1])).filter(Boolean);
     const body = article.cmsHtml.replace(/src="([^"]+)"/g, (tag, url) => mediaPath(url) ? `src="__LUX_MEDIA__${mediaPath(url)}"` : tag);
-    catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', refresh: true, lang: article.lang, title: article.title, intro: article.intro, category: article.topicLabel, route: articleRoute(article), media: [mediaPath(article.image), ...images], cover: mediaPath(article.image), body });
+    catalogRecords.push({ id: article.lang + '-academy-' + article.slug, kind: 'blog', refresh: true, lang: article.lang, title: article.title, intro: article.intro, category: article.topicLabel, topic: article.topic, route: articleRoute(article), media: [mediaPath(article.image), ...images], cover: mediaPath(article.image), body });
   }
   for (const item of newsManifest.filter(item => ['tincaviar-original-tins', 'fuyuan-sturgeon-caviar-origin', 'truffelixir-sweet-world'].includes(item.id))) {
     const names = [item.cover, ...[...item.body.matchAll(/__LUX_MEDIA__([a-zA-Z0-9/._-]+)/g)].map(match => match[1])].filter(Boolean);
