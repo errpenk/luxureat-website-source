@@ -23,3 +23,8 @@ const topicBranch=journal.slice(journal.indexOf("      if (target.origin === loc
 let closed=0,prevented=0,navigated='';
 vm.runInNewContext('(function(){'+topicBranch+'})()', {target:new URL('https://luxureat.cn/blog/#tartare'),location:{origin:'https://luxureat.cn',pathname:'/blog/',assign:url=>navigated=url},event:{preventDefault:()=>prevented++},close:()=>closed++});
 assert.equal(closed,1);assert.equal(prevented,1);assert.equal(navigated,'https://luxureat.cn/blog/#tartare');
+
+const routing=core.slice(core.indexOf('const luxArticleReaderHref'),core.indexOf("document.addEventListener('click'",core.indexOf('const luxArticleReaderHref')));
+const routes={URL,location:{href:'https://luxureat.cn/product/',origin:'https://luxureat.cn'}};
+vm.createContext(routes);vm.runInContext(routing+'\nthis.readerHref=luxArticleReaderHref;',routes);
+for(const [href,expected] of [['/blog/caviar-after-opening/','/blog/#reader-zh-academy-caviar-after-opening'],['/en/recipe/shrimp-tartare-truffle/','/en/recipe/#reader-en-recipe-shrimp-tartare-truffle'],['/news/tincaviar-original-tins/','/brand/#news-tincaviar-original-tins'],['/blog/tartare/','/blog/#tartare'],['https://example.com/blog/test/',null],['/product/beluga/',null]]) assert.equal(routes.readerHref(href),expected);
