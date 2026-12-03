@@ -33,4 +33,19 @@ for (const lang of ["zh", "en"]) {
     assert(fs.existsSync(path.join(directory, item.href.split(/[?#]/)[0])), `${lang}: invalid result link ${item.href}`);
   }
 }
+const vm = require('node:vm');
+const searchRuntime = fs.readFileSync(path.join(root, 'assets/js/search.js'), 'utf8');
+const helpers = {};
+vm.runInNewContext(searchRuntime.slice(0, searchRuntime.indexOf('(() => {')) + '\nthis.excerpt = luxSearchExcerpt;', helpers);
+const text = '松露出现在开头。' + '无关信息。'.repeat(65) + '奶油菌菇汤加入松露，关火后调味，保留香气。';
+const passage = helpers.excerpt(text, ['松露', '菌菇汤']);
+assert(passage.includes('菌菇汤') && passage.includes('关火后调味'), 'excerpt must choose the passage covering all query terms');
+assert(helpers.excerpt('短内容', ['不存在']) === '短内容', 'short excerpts need no ellipsis');
+assert(helpers.excerpt('x'.repeat(300), []).length <= 147, 'long excerpts remain bounded');
+const css = fs.readFileSync(path.join(root, 'integration.css'), 'utf8');
+assert.match(css, /\.lux-search-result-excerpt \{[^}]*-webkit-line-clamp: 3;/, 'visible previews must stop at three lines');
+for (const lang of ['zh', 'en']) {
+  const items = JSON.parse(fs.readFileSync(path.join(root, `assets/data/search-index-${lang}.json`), 'utf8'));
+  for (const item of items) assert(!/\bis-olive\b|\brecipe olive olive-oil\b/.test(item.text), `${item.title}: technical fields leaked into visible text`);
+}
 console.log("Global search: bilingual pages, complete blog bodies, detail links, and dates verified.");

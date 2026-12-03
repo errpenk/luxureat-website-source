@@ -39,7 +39,9 @@ for (const lang of ['zh', 'en']) {
     assert.equal((html.match(/aria-pressed="true"/g) || []).length, expected ? 1 : 0, page);
   }
 }
-assert.doesNotMatch(css, /\.lux-product-storage-gallery\.is-caviar > picture:nth-of-type/, 'Caviar slides must share the last image height instead of expanding the first three');
+assert.match(css, /\.lux-product-storage-gallery\.is-caviar > picture:nth-of-type\(-n \+ 3\) \{ aspect-ratio: 1076 \/ 1088; \}/, 'Only the first three mobile caviar photos use the third original frame');
+assert.match(css, /\.lux-product-storage-gallery\.is-caviar > picture:not\(\.is-active\) \{ display: none; \}/, 'Mobile caviar galleries show the selected photo');
+assert.match(css, /\.lux-product-storage-gallery\.is-caviar \.lux-product-storage-thumbs \{ display: grid; \}/, 'Mobile caviar galleries retain all thumbnails');
 assert.match(css, /\.lux-product-storage-gallery img \{[^}]*aspect-ratio: 16 \/ 9;/);
 assert.match(css, /html\[lang\^="zh"\] \.lux-nav a \{ font-family: var\(--lux-page-heading\)/, 'Navigation must reuse page subsets');
 for (const lang of ['zh', 'en']) {
