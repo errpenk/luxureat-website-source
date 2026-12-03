@@ -16,7 +16,7 @@ const content = (value) => {
   if (typeof value === "string") return /^(?:https?:|file:|assets\/|\.\.\/)/.test(value) || /\.(?:webp|png|jpe?g|svg|mp4)(?:\?|$)/i.test(value) ? "" : clean(value);
   if (Array.isArray(value)) return value.map((item) => content(item)).filter(Boolean).join(" ");
   if (!value || typeof value !== "object") return "";
-  return Object.entries(value).filter(([name]) => !/^(?:id|slug|lang|image|images|src|poster|media|sectionMedia|gallery|related|relatedSlugs|videoIds|extraVideos|showcaseVideoIds|showcaseVideoRatios|cardImage|thumb|url)$/i.test(name))
+  return Object.entries(value).filter(([name]) => !/^(?:id|slug|lang|type|topic|productCategory|artClass|category|categories|typeKey|sku|meta|eyebrow|title|archive|showcaseLayout|image|images|src|poster|media|sectionMedia|gallery|related|relatedSlugs|videoIds|extraVideos|showcaseVideoIds|showcaseVideoRatios|cardImage|thumb|url|href|zhHref|enHref)$/i.test(name))
     .map(([, item]) => content(item)).filter(Boolean).join(" ");
 };
 
@@ -44,7 +44,7 @@ export function searchIndexes(root, pages, academyData) {
   const gallery = runData(root, "assets/data/gallery.js").LUXUREAT_GALLERY_DATA;
   return Object.fromEntries(["zh", "en"].map((lang) => {
     const items = [];
-    const add = (type, title, href, date, text) => items.push({ type, title: clean(title), href, date: date || "", text: clean(text) });
+    const add = (type, title, href, date, text) => items.push({ type, title: clean(title), href, date: date || "", text: clean(text) || clean(title) });
     for (const page of pages.filter((item) => item.lang === lang && item.indexable !== false)) {
       add("page", page.seo.title.replace(/\s*\|.*$/, ""), `${page.slug}.html`, "", `${page.seo.description} ${pageContent(fs.readFileSync(path.join(root, page.file), "utf8"))}`);
     }
