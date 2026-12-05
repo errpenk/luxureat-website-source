@@ -1,4 +1,4 @@
-export const assetVersion = "20261205-soy-seo-performance";
+export const assetVersion = "20261205-soy-seo-performance2";
 
 export const contact = {
   email: "china@luxureat.com",
