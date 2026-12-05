@@ -7,7 +7,7 @@ define('ABSPATH', '/test/');
 $updates = require $theme . 'editorial-data.php';
 if (count($updates) !== 30 || count(array_unique(array_column($updates, 'id'))) !== 30) throw new RuntimeException('Editorial scope changed.');
 foreach ($updates as $update) {
-    if (!preg_match('/^[a-f0-9]{64}$/', $update['hash']) || !$update['meta']['_yoast_wpseo_focuskw'] || !$update['meta']['_yoast_wpseo_canonical']) throw new RuntimeException('Missing concurrent-edit guard or SEO metadata.');
+    if (!preg_match('/^2026-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $update['date']) || !preg_match('/^[a-f0-9]{64}$/', $update['hash']) || !$update['meta']['_yoast_wpseo_focuskw'] || !$update['meta']['_yoast_wpseo_canonical']) throw new RuntimeException('Missing concurrent-edit guard or SEO metadata.');
     if (str_contains($update['body'], '__LUX_MEDIA__')) throw new RuntimeException('Unresolved media.');
 }
 $news = json_decode(file_get_contents($theme . 'news-manifest.json'), true);
