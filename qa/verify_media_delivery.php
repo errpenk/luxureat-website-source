@@ -34,7 +34,7 @@ foreach (array(
     }
 }
 echo "Anonymous page sessions and metadata ownership passed; POST and logged-in sessions preserved.\n";
-preg_match('/function luxureat_cms_payload\(\$kind\) \{.*?\n\}/s', $php, $payload_function);
+preg_match('/function luxureat_cms_payload\(\$kind, \$language = \'\'\) \{.*?\n\}/s', $php, $payload_function);
 if (!$payload_function) throw new RuntimeException('Missing CMS payload integration.');
 preg_match('/function luxureat_origin_upload_images\(\$content\) \{.*?\n\}/s', $php, $origin_function);
 if (!$origin_function) throw new RuntimeException('Missing upload origin normalization.');
@@ -61,4 +61,6 @@ foreach (array(
 ) as $cms_test_image => $expected) {
     if (luxureat_cms_payload('recipe')['sample:en']['image'] !== $expected) throw new RuntimeException('CMS covers must use the site origin without changing other hosts or empty covers.');
 }
-echo "CMS cover origin normalization passed.\n";
+if (luxureat_cms_payload('recipe', 'zh') !== array()) throw new RuntimeException('Do not ship another language in the CMS payload.');
+if (!isset(luxureat_cms_payload('recipe', 'en')['sample:en'])) throw new RuntimeException('Keep the current language payload.');
+echo "CMS cover origin normalization and language filtering passed.\n";

@@ -4,7 +4,7 @@ if (!preg_match('/function luxureat_cms_seo_overrides\(.*?(?=function luxureat_s
 function luxureat_static_seo_catalog() {
     $rows = array();
     foreach (array('published', 'empty', 'draft', 'missing', 'template', 'tag-error') as $route) $rows[$route] = array('cms_source' => $route, 'cms_kind' => 'blog', 'lang' => 'en');
-    foreach (array('zh', 'page-live', 'page-draft', 'page-disabled') as $route) $rows[$route] = array('cms_source' => $route, 'cms_kind' => 'page', 'lang' => 'zh');
+    foreach (array('zh', 'page-live', 'page-draft', 'page-disabled') as $route) $rows[$route] = array('cms_source' => $route, 'cms_kind' => 'page', 'lang' => 'zh', 'description' => 'Static page description');
     $rows['product'] = array('type' => 'Product');
     $rows['en/news/truffelixir-sweet-world'] = array('type' => 'NewsArticle');
     return $rows;
@@ -16,7 +16,7 @@ function luxureat_cms_post($source, $lang, $kind) {
 function get_option($key, $fallback) { return array('zh', 'page-live', 'page-draft'); }
 function luxureat_migration_pages() {
     $pages = array();
-    foreach (array('zh', 'page-live', 'page-draft', 'page-disabled') as $route) $pages[$route] = (object) array('ID' => $route, 'post_status' => $route === 'page-draft' ? 'draft' : 'publish');
+    foreach (array('zh', 'page-live', 'page-draft', 'page-disabled') as $route) $pages[$route] = (object) array('ID' => $route, 'post_status' => $route === 'page-draft' ? 'draft' : 'publish', 'post_title' => 'A real page');
     return $pages;
 }
 function get_post_meta($id, $key, $single) {
@@ -44,8 +44,9 @@ eval($match[0]);
 function check($condition, $message) { if (!$condition) throw new RuntimeException($message); }
 $meta = luxureat_cms_seo_overrides('published');
 check($meta['title'] === 'Curated title' && $meta['description'] === 'Curated description', 'Use stored SEO fields without markup.');
+check(luxureat_cms_seo_overrides('draft')['title'] === 'Curated title', 'Imported blog drafts edit their existing public theme route.');
 check($meta['keywords'] === array('Truffles', 'Food Pairing'), 'Use actual assigned post tags.');
-foreach (array('draft', 'missing', 'product', 'unknown') as $route) check(luxureat_cms_seo_overrides($route) === array(), 'No draft or unrelated metadata: ' . $route);
+foreach (array('missing', 'product', 'unknown') as $route) check(luxureat_cms_seo_overrides($route) === array(), 'No draft or unrelated metadata: ' . $route);
 check(luxureat_cms_seo_overrides('template')['title'] === 'A real article | LuxurEat', 'Expand supported Yoast template variables.');
 check(!isset(luxureat_cms_seo_overrides('tag-error')['keywords']), 'Ignore tag query errors.');
 check(luxureat_cms_seo_overrides('en/news/truffelixir-sweet-world')['title'] === 'Curated title', 'News alias uses its published source.');
