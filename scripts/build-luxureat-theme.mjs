@@ -481,7 +481,7 @@ function buildSeoCatalogPhp() {
     const image = String(item.cardImage || '').split('/assets/')[1] || 'media/brand/home-hero-truffle-poster.webp';
     return `        '${brandNewsRoute(item)}' => array('title' => '${escapePhpString(item.article.seoTitle || seoTitle(item.article.title, brandNewsRoute(item)))}', 'description' => '${escapePhpString(item.article.metaDescription || item.article.intro)}', 'lang' => '${item.lang}', 'alternate' => '${brandNewsRoute(alternate || item)}', 'indexable' => true, 'type' => 'NewsArticle', 'cms_kind' => 'news', 'cms_source' => '${escapePhpString(item.id)}', 'image' => '${escapePhpString(image)}', 'datePublished' => '${escapePhpString(item.date)}', 'author' => '${escapePhpString(item.article.author || 'LuxurEat')}'),`;
   });
-  const topicRows = ['zh', 'en'].map(lang => `        '${lang === 'en' ? 'en/' : ''}blog/tartare' => array('title' => '${lang === 'zh' ? '塔塔料理：海鲜、鱼肉与肉类塔塔' : 'Tartare: Seafood, Fish and Meat'} | LuxurEat', 'description' => '${lang === 'zh' ? '探索 LuxurEat 与 Ugolini Group 的塔塔系列、食材选择、风味搭配与专业餐桌呈现。' : 'Explore LuxurEat and Ugolini Group tartare, ingredient selection, flavour pairings and professional presentation.'}', 'lang' => '${lang}', 'alternate' => '${lang === 'zh' ? 'en/' : ''}blog/tartare', 'indexable' => true, 'type' => 'CollectionPage'),`);
+  const topicRows = ['zh', 'en'].map(lang => `        '${lang === 'en' ? 'en/' : ''}blog/tartare' => array('title' => '${lang === 'zh' ? '塔塔料理：海鲜、鱼肉与肉类塔塔' : 'Tartare: Seafood, Fish and Meat'} | LuxurEat', 'description' => '${lang === 'zh' ? '探索 LuxurEat 与 Ugolini Group 的塔塔系列、食材选择、风味搭配与专业餐桌呈现。' : 'Explore LuxurEat and Ugolini Group tartare, ingredient selection, flavour pairings and professional presentation.'}', 'lang' => '${lang}', 'alternate' => '${lang === 'zh' ? 'en/' : ''}blog/tartare', 'indexable' => true, 'type' => 'CollectionPage', 'cms_kind' => 'page', 'cms_source' => '${lang === 'en' ? 'en/' : ''}blog/tartare'),`);
   return [...pageRows, ...articleRows, ...productRows, ...recipeRows, ...brandNewsRows, ...topicRows].join('\n');
 }
 
@@ -544,6 +544,8 @@ require_once __DIR__ . '/story-editor.php';
 require_once __DIR__ . '/page-media.php';
 require_once __DIR__ . '/page-background.php';
 require_once __DIR__ . '/shared-content.php';
+require_once __DIR__ . '/collection-pages.php';
+add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
@@ -1200,7 +1202,7 @@ function luxureat_static_seo_head() {
     if (in_array($route, array('zh/product', 'en/product'), true) && isset($_GET['category'])) {
         echo '<meta name="robots" content="noindex, follow">' . "\n";
     }
-    $image = $post ? luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'full') ?: '') : get_template_directory_uri() . '/assets/' . $meta['image'];
+    $image = $post ? luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'full') ?: '') : (!empty($meta['image']) ? get_template_directory_uri() . '/assets/' . $meta['image'] : '');
     echo '<link rel="canonical" href="' . esc_url($canonical) . '">' . "\n";
     echo '<link rel="alternate" hreflang="zh-CN" href="' . esc_url(luxureat_static_url($zh_route)) . '">' . "\n";
     if ($alternate) {
@@ -1216,11 +1218,11 @@ function luxureat_static_seo_head() {
     echo '<meta property="og:title" content="' . esc_attr($meta['title']) . '">' . "\n";
     echo '<meta property="og:description" content="' . esc_attr($meta['description']) . '">' . "\n";
     echo '<meta property="og:url" content="' . esc_url($canonical) . '">' . "\n";
-    echo '<meta property="og:image" content="' . esc_url($image) . '">' . "\n";
+    if ($image !== '') echo '<meta property="og:image" content="' . esc_url($image) . '">' . "\n";
     echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
     echo '<meta name="twitter:title" content="' . esc_attr($meta['title']) . '">' . "\n";
     echo '<meta name="twitter:description" content="' . esc_attr($meta['description']) . '">' . "\n";
-    echo '<meta name="twitter:image" content="' . esc_url($image) . '">' . "\n";
+    if ($image !== '') echo '<meta name="twitter:image" content="' . esc_url($image) . '">' . "\n";
     $schema = array(
         '@context' => 'https://schema.org',
         '@type' => $content_type,
@@ -1229,7 +1231,7 @@ function luxureat_static_seo_head() {
         'description' => $meta['description'],
         'keywords' => ($is_article || $meta['type'] === 'Recipe') && isset($meta['keywords']) ? $meta['keywords'] : null,
         'url' => $canonical,
-        'image' => $image,
+        'image' => $image !== '' ? $image : null,
         'inLanguage' => $content_type === 'Product' ? null : ($meta['lang'] === 'zh' ? 'zh-CN' : 'en'),
         'isPartOf' => $content_type === 'Product' ? null : array('@type' => 'WebSite', 'name' => 'LuxurEat', 'url' => luxureat_static_url('zh')),
         'sku' => $content_type === 'Product' ? $meta['sku'] : null,
@@ -1974,8 +1976,8 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
-  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
-  for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json', 'shared-content-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php', 'collection-pages.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json', 'shared-content-manifest.json', 'collection-pages-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const backgrounds = JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/templates/page-background-manifest.json'), 'utf8'));
   const backgroundCssFile = path.join(themeDir, 'assets/css/market-services.css');
   let backgroundCss = fs.readFileSync(backgroundCssFile, 'utf8');
@@ -2026,7 +2028,9 @@ async function build() {
   }
   write(path.join(themeDir, 'catalog-manifest.json'), JSON.stringify(catalogRecords));
 
-  write(path.join(themeDir, 'migration-pages.json'), JSON.stringify(Object.fromEntries(pages.map((page) => [page.route, { title: `${page.lang === 'zh' ? '中文' : 'English'} · ${page.seo.title.split(' | ')[0]}`, file: `pages/${page.lang}/${page.slug}.php` }])), null, 2));
+  const migrationPages = Object.fromEntries(pages.map((page) => [page.route, { title: `${page.lang === 'zh' ? '中文' : 'English'} · ${page.seo.title.split(' | ')[0]}`, file: `pages/${page.lang}/${page.slug}.php` }]));
+  for (const record of JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/templates/collection-pages-manifest.json'), 'utf8')).records) migrationPages[record.route] = {title: `${record.lang === 'zh' ? '中文' : 'English'} · ${record.title}`, file: `pages/${record.lang}/blog/tartare.php`};
+  write(path.join(themeDir, 'migration-pages.json'), JSON.stringify(migrationPages, null, 2));
   write(path.join(themeDir, 'index.php'), indexPhp());
   write(path.join(themeDir, 'page.php'), pagePhp());
   write(path.join(themeDir, 'single.php'), pagePhp());

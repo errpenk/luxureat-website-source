@@ -62,6 +62,7 @@ jobs:
           node qa/verify_shared_dialog.cjs
           node qa/verify_home_catalog.cjs
           php qa/verify_content_catalog.php
+          php qa/verify_collection_pages.php
           node qa/verify_academy_runtime.cjs
           node qa/verify_news_runtime.cjs
           node qa/verify_product_runtime.cjs

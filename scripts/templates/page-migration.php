@@ -176,6 +176,8 @@ add_action('admin_menu', function () {
         $pages = luxureat_migration_pages();
         $enabled = (array) get_option('luxureat_migration_enabled', array());
         echo '<div class="wrap"><h1>LuxurEat 页面迁移</h1><p>沿用原主题的页头、页脚、样式和脚本。正文存入独立的 HTML 区块；编辑时请保留原有结构、类名和交互属性。</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_collection_pages">';
+        wp_nonce_field('luxureat-collection-pages'); submit_button('迁入两个原有公开专题页', 'secondary'); echo '</form>';
         echo '<p>已迁入：<strong>' . count($pages) . ' / ' . count($manifest) . '</strong>；已启用：<strong>' . count($enabled) . '</strong>。启用会发布页面；停用会保留内容并设为草稿。未公开内容显示不可用。</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_page_migration">';
         wp_nonce_field('luxureat-page-migration');
@@ -263,6 +265,7 @@ add_filter('template_include', function ($template) {
         header('X-Robots-Tag: noindex, nofollow', true);
     }
     $content = $published || $preview ? do_blocks($page->post_content) : null;
+    if ($content !== null && strpos($content, '<?') === false && function_exists('luxureat_collection_content')) $content = luxureat_collection_content($page, $content);
     if ($content === null || strpos($content, '<?') !== false) {
         status_header(404);
         nocache_headers();

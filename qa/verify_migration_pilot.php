@@ -23,7 +23,7 @@ class WP_HTML_Tag_Processor { function __construct(private $html) {} function ne
 require __DIR__ . '/../.deploy/luxureat-static/page-migration.php';
 function check($condition, $message) { if (!$condition) throw new RuntimeException($message); }
 $manifest = json_decode(file_get_contents(__DIR__ . '/../.deploy/luxureat-static/migration-pages.json'), true);
-check(count($manifest) === 26, 'All 26 bilingual main pages must participate.');
+check(count($manifest) === 28, 'All 26 main pages and two existing bilingual collection pages must participate.');
 foreach ($manifest as $route => $item) {
     $source = file_get_contents(__DIR__ . '/../.deploy/luxureat-static/' . $item['file']);
     $content = luxureat_migration_extract($source);
@@ -77,4 +77,4 @@ $_GET=array('luxureat_migration_preview'=>7,'_wpnonce'=>'valid');
 check(str_contains(rendered_page($render),'Current native body') && defined('DONOTCACHEPAGE') && $GLOBALS['nocache'],'Only authorized signed preview may show non-public native body');
 unset($GLOBALS['migration_test_page']); $_GET=array();
 check(!str_contains(rendered_page($render),'Forbidden') && $GLOBALS['http_status']===404,'Missing native page must not reveal historical body');
-echo "Migration checks passed for all26 pages; literal native content, empty bodies, public-state/password/disabled/missing failures and authorized uncached preview.\n";
+echo "Migration checks passed for all28 pages; literal native content, empty bodies, public-state/password/disabled/missing failures and authorized uncached preview.\n";
