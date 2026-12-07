@@ -1,5 +1,5 @@
 (() => {
-  const editor = document.querySelector('#luxureat-product-editor, #luxureat-recipe-editor');
+  const editor = document.querySelector('#luxureat-product-editor, #luxureat-recipe-editor, #luxureat-event-editor');
   if (!editor || !window.wp?.media) return;
   const reindex = group => {
     group.querySelectorAll('[data-product-rows] > [data-product-row]').forEach((row, index) => {
@@ -34,6 +34,8 @@
       frame.on('select', () => {
         const selected = frame.state().get('selection').first().toJSON();
         input.value = selected.id;
+        const follow = row.closest('[data-event-media-role]')?.querySelector('[data-follow-featured]');
+        if (follow && field === 'src') follow.checked = false;
         button.parentElement.querySelector('[data-product-media-label]').textContent = `${selected.title || selected.filename} (#${selected.id})`;
       });
       frame.open();

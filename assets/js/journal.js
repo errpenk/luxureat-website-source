@@ -981,9 +981,26 @@ function initLuxReader() {
     showReader(copy);
   };
 
-  const renderEvent = (id, push = false, preserveStack = false) => {
-    readerRequest++;
-    const event = events.find((item) => item.id === id);
+  const renderEvent = async (id, push = false, preserveStack = false) => {
+    const request = ++readerRequest;
+    let event = events.find((item) => item.id === id);
+    if (window.LUXUREAT_WP_CONTENT) {
+      try {
+        const response = await fetch(`${window.LUXUREAT_WP_CONTENT}event/${lang}/${encodeURIComponent(id)}`, {cache: "no-store"});
+        if (!response.ok) throw new Error("Event request failed");
+        const record = await response.json();
+        if (record.source !== id || record.lang !== lang || record.kind !== "event" || record.event?.id !== id || !record.event[lang] || typeof record.cmsHtml !== "string") throw new Error("Event identity mismatch");
+        if (request !== readerRequest) return;
+        event = {...record.event, cmsHtml: record.cmsHtml};
+      } catch {
+        if (request === readerRequest) {
+          body.innerHTML = `<p role="status">${lang === "zh" ? "活动内容暂时无法加载，请稍后重试。" : "Event content is temporarily unavailable. Please try again."}</p><button type="button" data-event-open="${escapeHtml(id)}">${lang === "zh" ? "重试" : "Retry"}</button>`;
+          showReader(labels());
+        }
+        return;
+      }
+    }
+    if (request !== readerRequest) return;
     const article = event?.[lang];
     if (!event || !article) return;
     if (push && currentId) stack.push(currentId);
@@ -1017,9 +1034,9 @@ function initLuxReader() {
             <div class="lux-event-reader-copy">
               <aside>${lang === "zh" ? "活动回顾" : "Event Journal"}<br>${escapeHtml(article.location)}</aside>
               <div>
-                ${article.sections.map(([heading, text]) => `<section><h3>${escapeHtml(heading)}</h3>${(Array.isArray(text) ? text : [text]).map((paragraph) => `<p>${formatEmphasis(paragraph)}</p>`).join("")}</section>`).join("")}
+                ${event.cmsHtml !== undefined ? event.cmsHtml : `${article.sections.map(([heading, text]) => `<section><h3>${escapeHtml(heading)}</h3>${(Array.isArray(text) ? text : [text]).map((paragraph) => `<p>${formatEmphasis(paragraph)}</p>`).join("")}</section>`).join("")}
                 ${videoHtml}
-                <blockquote>${escapeHtml(article.quote)}</blockquote>
+                <blockquote>${escapeHtml(article.quote)}</blockquote>`}
                 ${relatedNews.length || eventMedia.length ? `<nav class="lux-brand-news-links" aria-label="${lang === "zh" ? "相关品牌新闻" : "Related Brand News"}"><strong>${lang === "zh" ? "相关品牌新闻" : "Related Brand News"}</strong>${relatedNews.map((story) => `<a href="${newsHref(story.id)}" data-news-open="${escapeHtml(story.id)}"><img loading="lazy" decoding="async" src="${escapeHtml(story.cardImage)}" alt=""><span><small>${lang === "zh" ? "新闻中心" : "News Centre"}</small><strong>${escapeHtml(story[lang].title)}</strong></span><span aria-hidden="true">→</span></a>`).join("")}${eventMedia.length ? `<a href="${galleryHref}"><img loading="lazy" decoding="async" src="${escapeHtml(eventMedia[0].poster || eventMedia[0].src)}" alt=""><span><small>${lang === "zh" ? "企业画廊" : "Company Gallery"}</small><strong>${lang === "zh" ? "查看这场展会的影像" : "Explore media from this exhibition"}</strong></span><span aria-hidden="true">→</span></a>` : ""}</nav>` : ""}
               </div>
             </div>
@@ -1261,6 +1278,7 @@ function initLuxReader() {
   window.luxReaderReady = true;
   if (location.hash === "#archive") renderArchive(false);
   else if (!document.body.classList.contains("lux-gallery-page") && events.some((event) => event.id === eventHash)) renderEvent(eventHash);
+  else if (window.LUXUREAT_WP_CONTENT && location.hash.startsWith("#event-") && !document.body.classList.contains("lux-gallery-page")) renderEvent(eventHash);
   else if (brandNews.some((story) => story.id === newsHash)) renderBrandNews(newsHash);
   else if (articles[readerHash]) open(readerHash);
   else if (requestedRecipe && articles[`${lang}-recipe-${requestedRecipe}`]) open(`${lang}-recipe-${requestedRecipe}`);

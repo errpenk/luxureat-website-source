@@ -351,7 +351,7 @@ function luxureat_product_attachment_url($id, $type) {
     $attachment = get_post((int) $id);
     if (!$attachment || $attachment->post_type !== 'attachment' || !in_array($attachment->post_status, array('inherit', 'publish'), true) || $attachment->post_password !== '') return new WP_Error('luxureat_product_media', 'Media attachment unavailable.');
     $mime = get_post_mime_type($attachment);
-    if (($type === 'application/pdf' && $mime !== $type) || ($type !== 'application/pdf' && strpos($mime, $type . '/') !== 0)) return new WP_Error('luxureat_product_media', 'Media type does not match its role.');
+    if (in_array($type, array('image', 'video'), true) ? strpos($mime, $type . '/') !== 0 : $mime !== $type) return new WP_Error('luxureat_product_media', 'Media type does not match its role.');
     $url = ($type === 'image' ? wp_get_original_image_url($attachment->ID) : false) ?: wp_get_attachment_url($attachment->ID);
     return $url ? luxureat_origin_upload_images($url) : new WP_Error('luxureat_product_media', 'Media URL unavailable.');
 }
@@ -503,6 +503,7 @@ function luxureat_content_body($request) {
         return new WP_Error('luxureat_content_missing', 'Content unavailable.', array('status' => 404));
     }
     $content = luxureat_origin_upload_images(apply_filters('the_content', $post->post_content));
+    if ($kind === 'event') $content = luxureat_event_content($content, $post->post_content);
     $originals = luxureat_content_image_originals($content);
     $news = $kind === 'news' ? json_decode(get_post_meta($post->ID, '_luxureat_news_data', true), true) : array();
     if (!is_array($news)) $news = array();
@@ -510,6 +511,11 @@ function luxureat_content_body($request) {
         $content = luxureat_cms_recipe_content($content, $id, get_the_post_thumbnail_url($post->ID, 'full'));
     }
     $fields = $kind === 'blog' ? luxureat_blog_metadata($post) : array();
+    if ($kind === 'event') {
+        $event = luxureat_event_record($post);
+        if (is_wp_error($event)) return $event;
+        $fields['event'] = $event;
+    }
     if ($kind === 'recipe') {
         $article = luxureat_recipe_article($post);
         if (is_wp_error($article)) return $article;

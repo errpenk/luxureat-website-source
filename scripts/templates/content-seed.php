@@ -12,6 +12,42 @@ function luxureat_seed_matches($record) {
         'meta_query' => array(array('key' => '_luxureat_kind', 'value' => $record['kind']), array('key' => '_luxureat_source_id', 'value' => $record['id']), array('key' => '_luxureat_lang', 'value' => $record['lang']))));
 }
 
+function luxureat_seed_event_presentation() {
+    luxureat_seed_acquire_lock(); $log = array();
+    try {
+        $records = array_values(array_filter(luxureat_seed_manifest()['records'], function ($r) { return $r['kind'] === 'event'; }));
+        if (count($records) !== 12) throw new RuntimeException('Invalid event presentation identities.');
+        $order = array_values(array_unique(array_column($records, 'id')));
+        foreach ($records as $record) {
+            $matches = luxureat_seed_matches($record);
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous event identity.');
+            $post = $matches[0]; if ($post->post_status !== 'publish') continue;
+            $before = get_post_meta($post->ID, '_luxureat_event_data', true); $data = json_decode($before, true);
+            if (!is_array($data)) throw new RuntimeException('Invalid event metadata.');
+            $added = array();
+            if (!array_key_exists('order', $data)) $added['order'] = array_search($record['id'], $order, true);
+            if (!array_key_exists('mediaAttachmentIds', $data)) {
+                $ids = array();
+                foreach (luxureat_event_media_roles() as $key => $type) {
+                    if (!isset($data[$key])) continue;
+                    $id = luxureat_content_attachment_id($post, $data[$key]);
+                    if (!$id || is_wp_error(luxureat_product_attachment_url($id, $type))) throw new RuntimeException('Unresolved event media role: ' . $key);
+                    $ids[$key] = $id;
+                }
+                $added['mediaAttachmentIds'] = $ids;
+            }
+            if (!$added) continue;
+            if (!update_post_meta($post->ID, '_luxureat_event_data', wp_slash(wp_json_encode($data + $added, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), $before)) throw new RuntimeException('Event changed during presentation preparation.');
+            $log[] = array('action' => 'event_presentation', 'id' => $post->ID, 'source_id' => $record['id'], 'fields' => array_keys($added));
+            if (count($log) >= 5) break;
+        }
+        return $log;
+    } finally {
+        if ($log) { $history = get_option('luxureat_seed_log', array()); $history[] = array('at' => gmdate('c'), 'records' => $log); update_option('luxureat_seed_log', $history, false); }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
 function luxureat_seed_recipe_manifest() {
     $manifest = json_decode(file_get_contents(__DIR__ . '/recipe-presentation-manifest.json'), true);
     if (!is_array($manifest) || ($manifest['version'] ?? 0) !== 1 || count($manifest['records'] ?? array()) !== 50 || !is_array($manifest['assets'] ?? null)) throw new RuntimeException('Invalid recipe presentation manifest.');
@@ -531,7 +567,7 @@ add_action('admin_menu', function () {
         echo '<p>仅将 WordPress 既有结构字段中的数值补入同名且确实为空的正文规格位置；保留原正文备份、发布日期及所有非空内容，每批最多 10 条。</p>';
         submit_button('补齐下一批产品正文空规格');
         echo '</form>';
-        foreach (array('recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
+        foreach (array('event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_' . esc_attr($action) . '">';
             wp_nonce_field('luxureat-' . str_replace('_', '-', $action));
             echo '<p>每批最多 5 个；仅处理缺项，原有食谱正文、特色图片、日期、状态及非空展示字段保持原样。</p>';
@@ -594,6 +630,14 @@ add_action('admin_post_luxureat_product_facts', function () {
     if (!current_user_can('manage_options') || !current_user_can('unfiltered_html')) wp_die('Permission denied.', '', array('response' => 403));
     check_admin_referer('luxureat-product-facts');
     try { luxureat_seed_product_facts(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+});
+
+add_action('admin_post_luxureat_event_presentation', function () {
+    if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-event-presentation');
+    try { luxureat_seed_event_presentation(); }
     catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
     wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
 });

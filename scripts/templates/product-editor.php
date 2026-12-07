@@ -35,7 +35,7 @@ function luxureat_product_editor_row($group, $index, $row, $fields, $prefix = 'l
         }
         echo ($media ? '' : '</label>') . '</p>';
     }
-    if (in_array($group, array('brochure', 'cataloguePdf', 'specificationPdf', 'video'), true)) { echo '</div>'; return; }
+    if ($prefix === 'luxureat_event' || in_array($group, array('brochure', 'cataloguePdf', 'specificationPdf', 'video'), true)) { echo '</div>'; return; }
     echo '<p><button type="button" class="button" data-product-move="up">上移</button> <button type="button" class="button" data-product-move="down">下移</button> <button type="button" class="button-link-delete" data-product-remove>移除这一项</button></p></div>';
 }
 
