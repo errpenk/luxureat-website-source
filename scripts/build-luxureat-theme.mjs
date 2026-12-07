@@ -602,6 +602,7 @@ require_once __DIR__ . '/catalog-sync.php';
 require_once __DIR__ . '/content-seed.php';
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
+require_once __DIR__ . '/content-preparation.php';
 
 function luxureat_static_routes() {
     $routes = require get_template_directory() . '/routes.php';
@@ -1970,6 +1971,8 @@ async function build() {
 
   write(path.join(themeDir, 'style.css'), styleCss());
   write(path.join(themeDir, 'functions.php'), functionsPhp());
+  fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-preparation.php'), path.join(themeDir, 'content-preparation.php'));
+  fs.cpSync(path.join(sourceDir, 'scripts/templates/content-preparation'), path.join(themeDir, 'content-preparation'), {recursive:true});
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/page-migration.php'), path.join(themeDir, 'page-migration.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/news-migration.php'), path.join(themeDir, 'news-migration.php'));
   const newsManifest = brandNewsInputs.map((item) => {
