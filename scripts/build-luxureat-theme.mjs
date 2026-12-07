@@ -220,6 +220,7 @@ function convertHtmlSource(html, lang) {
   const sharedSlot = (role) => `<?php echo luxureat_shared_html('${role}', '${lang}'); ?>`;
   html = html.replace(/(<a class="lux-brand"[^>]*>)<img[^>]+>(<\/a>)/, (_all, start, end) => start + sharedSlot('header-logo') + end);
   html = html.replace(/(<link rel="icon" type="image\/png" href=")\.\.\/assets\/media\/brand\/luxureat-logo.png(">)/, (_all, start, end) => start + `<?php echo esc_url(luxureat_shared_logo_url('${lang}')); ?>` + end);
+  html = html.replace(/(<!-- lux:footer:start -->\s*)<section class="lux-newsletter"[\s\S]*?<\/section>/, (_all, prefix) => prefix + sharedSlot('newsletter'));
   html = html.replace(/<footer class="lux-footer">[\s\S]*?<\/footer>/, (footer) => {
     for (const [role, pattern] of [
     ['footer-brand', /<div class="lux-footer-brand-main">[\s\S]*?<\/div>/],
