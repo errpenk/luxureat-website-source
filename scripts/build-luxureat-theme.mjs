@@ -527,6 +527,8 @@ require_once __DIR__ . '/recipe-runtime.php';
 require_once __DIR__ . '/recipe-editor.php';
 require_once __DIR__ . '/event-runtime.php';
 require_once __DIR__ . '/event-editor.php';
+require_once __DIR__ . '/story-runtime.php';
+require_once __DIR__ . '/story-editor.php';
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
@@ -1320,10 +1322,12 @@ ${byPath}
             wp_add_inline_script('luxureat-gallery-data', 'window.LUXUREAT_GALLERY_DATA = ' . wp_json_encode(luxureat_gallery_data(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
             continue;
         }
-        if ($handle === 'journal-data' && in_array($path, array('zh/recipe', 'en/recipe'), true)) {
+        if ($handle === 'journal-data') {
             wp_register_script('luxureat-journal-data', false, array(), null, true);
             wp_enqueue_script('luxureat-journal-data');
-            wp_add_inline_script('luxureat-journal-data', 'window.LUXUREAT_ARTICLE_DATA = ' . wp_json_encode(luxureat_recipe_data(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
+            $language = strpos($path, 'en') === 0 ? 'en' : 'zh';
+            $articles = array_merge((array) luxureat_story_data($language)['articles'], (array) luxureat_recipe_data($language)['articles']);
+            wp_add_inline_script('luxureat-journal-data', 'window.LUXUREAT_ARTICLE_DATA = {articles:' . wp_json_encode((object) $articles, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '};');
             continue;
         }
         if ($handle === 'academy-index') {
@@ -1354,9 +1358,6 @@ ${byPath}
             wp_add_inline_script('luxureat-' . $handle,
                 'window.LUXUREAT_CMS = window.LUXUREAT_CMS || {}; window.LUXUREAT_CMS[' . wp_json_encode($kind) . '] = ' . wp_json_encode(luxureat_cms_payload($kind, strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';',
                 'after');
-        }
-        if ($handle === 'journal-data') {
-            wp_add_inline_script('luxureat-journal-data', 'for (const [id, value] of Object.entries(window.LUXUREAT_ARTICLE_DATA.articles)) { if (value.type === "recipe") delete window.LUXUREAT_ARTICLE_DATA.articles[id]; } Object.assign(window.LUXUREAT_ARTICLE_DATA.articles, ' . wp_json_encode(luxureat_recipe_data(strpos($path, 'en') === 0 ? 'en' : 'zh')['articles'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');');
         }
         if ($handle === 'journal') {
             wp_add_inline_script('luxureat-journal', 'window.LUXUREAT_WP_RECIPE_INDEX = ' . wp_json_encode(rest_url('luxureat/v1/recipes/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
@@ -1955,10 +1956,23 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
-  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   for (const name of ['public-content.php', 'public-content-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const storyInputs = Object.entries(journalInputs).filter(([, article]) => article.type !== 'recipe').map(([id, article]) => ({...article, id, lang:id.startsWith('zh-') ? 'zh' : 'en', body:renderArticleContent(article.opening || []) + (article.sections || []).map(([heading, paragraphs], i) => `<h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${(article.sectionMedia?.[i] || []).map(media => `<figure><img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt || heading)}"></figure>`).join('')}`).join('') + (article.quote ? `<blockquote>${escapeHtml(article.quote)}</blockquote>` : '')}));
+  for (const story of storyInputs) {
+    const key = story.id.replace(/^(?:zh|en)-/, '');
+    const group = ['harvest','truffle','service'].includes(key) ? 0 : ['malossol','champagne'].includes(key) ? 1 : key === 'mother-of-pearl' ? 2 : -1;
+    if (group >= 0) story.archiveGroup = (story.lang === 'zh' ? ['品牌与产业','品鉴与文化','品质与溯源'] : ['Brand & Industry','Tasting & Culture','Quality & Traceability'])[group];
+  }
+  for (const story of storyInputs.filter(item => /^(?:zh|en)-about$/.test(item.id))) {
+    const zh = story.lang === 'zh';
+    story.aboutPresentation = {
+      divider: {src:'__LUX_MEDIA__media/brand/about-aquaculture-divider.webp', alt:zh ? '山水之间的可持续水产养殖场' : 'Sustainable aquaculture among mountains and clear water', section:2},
+      tour: {url:'https://trufflebar.com/vr/', title:zh ? '曼谷 TruffleBar & Restaurant 360° 全景体验' : 'TruffleBar & Restaurant Bangkok 360° virtual tour', caption:zh ? 'TruffleBar & Restaurant · 曼谷全景体验' : 'TruffleBar & Restaurant · Bangkok Virtual Tour', linkLabel:zh ? '全屏打开' : 'Open Full Screen', section:1},
+      labels: {kicker:'Group Story', title:zh ? '关于我们' : 'About Us', journal:zh ? '品牌调查' : 'LuxurEat (露意膳) Journal', story:zh ? '品牌故事' : 'Brand Story', madeIn:zh ? '意大利制造' : 'Made in Italy', portrait:zh ? 'Roberto Ugolini 肖像' : 'Portrait of Roberto Ugolini'},
+    };
+  }
   write(path.join(themeDir, 'content-seed-manifest.json'), JSON.stringify(contentSeed(sourceDir, productInputs, loadData('assets/data/gallery.js', 'LUXUREAT_GALLERY_DATA'), eventInputs, storyInputs)));
   for (const name of ['editorial-maintenance.php', 'editorial-data.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const mediaPath = url => String(url || '').split('/assets/')[1]?.split('?')[0] || '';

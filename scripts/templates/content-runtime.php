@@ -511,6 +511,11 @@ function luxureat_content_body($request) {
         $content = luxureat_cms_recipe_content($content, $id, get_the_post_thumbnail_url($post->ID, 'full'));
     }
     $fields = $kind === 'blog' ? luxureat_blog_metadata($post) : array();
+    if ($kind === 'story') {
+        $story = luxureat_story_article($post);
+        if (is_wp_error($story)) return $story;
+        $fields['storyArticle'] = $story;
+    }
     if ($kind === 'event') {
         $event = luxureat_event_record($post);
         if (is_wp_error($event)) return $event;

@@ -477,11 +477,11 @@ document.querySelectorAll(".lux-home-market-system").forEach((section) => {
   observer.observe(section);
 });
 
-const initLuxScrollReveal = () => {
+const initLuxScrollReveal = (root = document) => {
   if (document.querySelector(".lux-products-main")) return;
   if (document.body.classList.contains("lux-academy-page") || document.body.classList.contains("lux-new-page")) return;
   if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const elements = document.querySelectorAll([
+  const elements = root.querySelectorAll([
     "body > header:not(.lux-header)",
     "body > section",
     "main > header",

@@ -1,5 +1,5 @@
 (() => {
-  const editor = document.querySelector('#luxureat-product-editor, #luxureat-recipe-editor, #luxureat-event-editor');
+  const editor = document.querySelector('#luxureat-product-editor, #luxureat-recipe-editor, #luxureat-event-editor, #luxureat-story-editor');
   if (!editor || !window.wp?.media) return;
   const reindex = group => {
     group.querySelectorAll('[data-product-rows] > [data-product-row]').forEach((row, index) => {

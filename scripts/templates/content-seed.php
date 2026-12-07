@@ -12,6 +12,95 @@ function luxureat_seed_matches($record) {
         'meta_query' => array(array('key' => '_luxureat_kind', 'value' => $record['kind']), array('key' => '_luxureat_source_id', 'value' => $record['id']), array('key' => '_luxureat_lang', 'value' => $record['lang']))));
 }
 
+function luxureat_seed_story_presentation() {
+    luxureat_seed_acquire_lock(); $log = array();
+    try {
+        $records = array_values(array_filter(luxureat_seed_manifest()['records'], function ($r) { return $r['kind'] === 'story'; }));
+        if (count($records) !== 16) throw new RuntimeException('Invalid story presentation identities.');
+        $index = null; $remaining = 1; $manifest = luxureat_seed_manifest();
+        foreach ($records as $order => $record) {
+            $matches = luxureat_seed_matches($record);
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous story identity.');
+            $post = $matches[0]; if ($post->post_status !== 'publish') continue;
+            $before = get_post_meta($post->ID, '_luxureat_story_data', true); $data = json_decode($before, true);
+            if (!is_array($data)) throw new RuntimeException('Invalid story metadata.');
+            $added = array();
+            if (!array_key_exists('order', $data)) $added['order'] = $order;
+            if (isset($record['data']['archiveGroup']) && !array_key_exists('archiveGroup', $data)) $added['archiveGroup'] = $record['data']['archiveGroup'];
+            if (isset($data['cardImage']) && !array_key_exists('cardImageId', $data)) {
+                $id = luxureat_content_attachment_id($post, $data['cardImage']);
+                if (!$id || is_wp_error(luxureat_product_attachment_url($id, 'image'))) throw new RuntimeException('Unresolved story card media.');
+                $added['cardImageId'] = $id;
+            }
+            if (isset($record['data']['aboutPresentation']) && !array_key_exists('aboutPresentation', $data)) {
+                $about = $record['data']['aboutPresentation'];
+                $path = substr($about['divider']['src'], strlen('__LUX_MEDIA__'));
+                if ($path !== 'media/brand/about-aquaculture-divider.webp' || !isset($manifest['assets'][$path])) throw new RuntimeException('Unreviewed story divider.');
+                if ($index === null) $index = luxureat_seed_hash_index();
+                $id = luxureat_seed_attachment($path, $manifest['assets'][$path], $index, $remaining, $log);
+                $url = luxureat_product_attachment_url($id, 'image');
+                if (!$id || is_wp_error($url)) throw new RuntimeException('Story divider unavailable.');
+                $about['divider']['src'] = $url; $about['divider']['attachmentId'] = $id;
+                $added['aboutPresentation'] = $about;
+                $owned = get_post_meta($post->ID, '_luxureat_media_ids', true); $used = get_post_meta($id, '_luxureat_used_by', true);
+                if (($owned !== '' && !is_array($owned)) || ($used !== '' && !is_array($used))) throw new RuntimeException('Invalid story media associations.');
+                update_post_meta($post->ID, '_luxureat_media_ids', array_values(array_unique(array_merge(is_array($owned) ? $owned : array(), array($id)))));
+                update_post_meta($id, '_luxureat_used_by', array_values(array_unique(array_merge(is_array($used) ? $used : array(), array($post->ID)))));
+            }
+            if (!$added) continue;
+            if (!update_post_meta($post->ID, '_luxureat_story_data', wp_slash(wp_json_encode($data + $added, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), $before)) throw new RuntimeException('Story changed during presentation preparation.');
+            $log[] = array('action' => 'story_presentation', 'id' => $post->ID, 'source_id' => $record['id'], 'fields' => array_keys($added));
+            if (count($log) >= 5) break;
+        }
+        return $log;
+    } finally {
+        if ($log) { $history = get_option('luxureat_seed_log', array()); $history[] = array('at' => gmdate('c'), 'records' => $log); update_option('luxureat_seed_log', $history, false); }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
+function luxureat_story_quote_format($body, $data) {
+    foreach ($data['sections'] ?? array() as $section) foreach (is_array($section[1]) ? $section[1] : array() as $item) {
+        if (!is_array($item) || ($item['type'] ?? '') !== 'quote' || empty($item['bold'])) continue;
+        $before = ''; $after = '';
+        foreach ($item['lines'] as $index => $line) {
+            $text = htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $text = str_replace('&#039;', '&#39;', $text);
+            $before .= '<p>' . $text . '</p>';
+            $after .= '<p>' . (in_array($index, $item['bold'], true) ? '<strong>' . $text . '</strong>' : $text) . '</p>';
+        }
+        $body = str_replace('<blockquote class="lux-reader-indent-quote">' . $before . '</blockquote>', '<blockquote class="lux-reader-indent-quote">' . $after . '</blockquote>', $body);
+    }
+    return $body;
+}
+
+function luxureat_seed_story_format() {
+    luxureat_seed_acquire_lock(); $log = array();
+    try {
+        foreach (luxureat_seed_manifest()['records'] as $record) {
+            if ($record['kind'] !== 'story' || !in_array($record['id'], array('zh-harvest', 'en-harvest'), true)) continue;
+            $matches = luxureat_seed_matches($record);
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous story formatting identity.');
+            $post = $matches[0]; if ($post->post_status !== 'publish') continue;
+            $body = luxureat_story_quote_format($record['body'], $record['data']);
+            if ($post->post_content === $body) continue;
+            if ($post->post_content !== $record['body']) throw new RuntimeException('Story body was edited; preserve it and review formatting manually.');
+            $backup = 'luxureat_story_format_before_20261207_' . $post->ID;
+            if (get_option($backup, null) === null && !add_option($backup, $post->post_content, '', false)) throw new RuntimeException('Could not retain original story body.');
+            clean_post_cache($post->ID); $current = get_post($post->ID);
+            if ($current->post_content !== $post->post_content || $current->post_status !== 'publish' || $current->post_modified !== $post->post_modified) throw new RuntimeException('Story changed during formatting preparation.');
+            $saved = wp_update_post(wp_slash(array('ID' => $post->ID, 'post_content' => $body, 'post_date' => $post->post_date, 'post_date_gmt' => $post->post_date_gmt, 'edit_date' => true)), true);
+            if (is_wp_error($saved)) throw new RuntimeException($saved->get_error_message());
+            if (get_post($post->ID)->post_content !== $body) throw new RuntimeException('WordPress changed the story formatting.');
+            $log[] = array('action' => 'story_format', 'id' => $post->ID, 'source_id' => $record['id'], 'before_sha256' => hash('sha256', $post->post_content), 'after_sha256' => hash('sha256', $body));
+        }
+        return $log;
+    } finally {
+        if ($log) { $history = get_option('luxureat_seed_log', array()); $history[] = array('at' => gmdate('c'), 'records' => $log); update_option('luxureat_seed_log', $history, false); }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
 function luxureat_seed_event_presentation() {
     luxureat_seed_acquire_lock(); $log = array();
     try {
@@ -567,7 +656,7 @@ add_action('admin_menu', function () {
         echo '<p>仅将 WordPress 既有结构字段中的数值补入同名且确实为空的正文规格位置；保留原正文备份、发布日期及所有非空内容，每批最多 10 条。</p>';
         submit_button('补齐下一批产品正文空规格');
         echo '</form>';
-        foreach (array('event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
+        foreach (array('story_format' => '恢复两篇原有故事引用标签的粗体格式', 'story_presentation' => '补齐品牌故事缺失顺序及卡片关联', 'event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_' . esc_attr($action) . '">';
             wp_nonce_field('luxureat-' . str_replace('_', '-', $action));
             echo '<p>每批最多 5 个；仅处理缺项，原有食谱正文、特色图片、日期、状态及非空展示字段保持原样。</p>';
@@ -638,6 +727,22 @@ add_action('admin_post_luxureat_event_presentation', function () {
     if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
     check_admin_referer('luxureat-event-presentation');
     try { luxureat_seed_event_presentation(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+});
+
+add_action('admin_post_luxureat_story_presentation', function () {
+    if (!current_user_can('manage_options') || !current_user_can('upload_files')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-story-presentation');
+    try { luxureat_seed_story_presentation(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+});
+
+add_action('admin_post_luxureat_story_format', function () {
+    if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-story-format');
+    try { luxureat_seed_story_format(); }
     catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
     wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
 });

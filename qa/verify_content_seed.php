@@ -32,7 +32,7 @@ try {
     catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Missing or changed') !== false, 'Reject path traversal'); }
 } finally { unlink($GLOBALS['original']); }
 check(luxureat_seed_replace(array('nested' => array('__LUX_MEDIA__media/photo.webp', '$1 \\ literal')), array('__LUX_MEDIA__media/photo.webp' => 'https://example.test/original.webp')) === array('nested' => array('https://example.test/original.webp', '$1 \\ literal')), 'Preserve nested structure and literal text');
-check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_product_presentation', 'admin_post_luxureat_product_facts', 'admin_post_luxureat_event_presentation', 'admin_post_luxureat_recipe_originals', 'admin_post_luxureat_recipe_presentation', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
+check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_product_presentation', 'admin_post_luxureat_product_facts', 'admin_post_luxureat_event_presentation', 'admin_post_luxureat_story_presentation', 'admin_post_luxureat_story_format', 'admin_post_luxureat_recipe_originals', 'admin_post_luxureat_recipe_presentation', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
 $presentation = json_decode(file_get_contents(get_template_directory() . '/blog-presentation-manifest.json'), true);
 check(count($presentation) === 144, 'All bilingual blog presentation records');
 foreach ($presentation as $row) {
@@ -86,3 +86,12 @@ foreach ($recipes['records'] as $row) {
 }
 foreach ($recipes['assets'] as $name => $asset) check(hash_file('sha256', get_template_directory() . '/assets/' . $name) === $asset['sha256'], 'Recipe original checksum mismatch');
 echo "PASS 50 exact recipe identities, 49 original hashes, current-language curated links, no duplicated native body and explicit-only migration hooks.\n";
+$stories = array_values(array_filter($manifest['records'], fn($row) => $row['kind'] === 'story' && in_array($row['id'], array('zh-harvest', 'en-harvest'), true)));
+foreach ($stories as $story) {
+    $formatted = luxureat_story_quote_format($story['body'], $story['data']);
+    check(substr_count($formatted, '<strong>') === 7, 'Restore seven existing quote labels only');
+    check(str_replace(array('<strong>', '</strong>'), '', $formatted) === $story['body'], 'Formatting never changes original body words or other markup');
+    check(luxureat_story_quote_format($formatted, $story['data']) === $formatted, 'Formatting is idempotent');
+}
+check(luxureat_story_quote_format('<p>Current manually edited body</p>', $stories[0]['data']) === '<p>Current manually edited body</p>', 'No stale story body fallback');
+echo "PASS exact story quote-label formatting preserves words/other markup and is idempotent.\n";
