@@ -729,7 +729,7 @@ function initLuxReader() {
     currentId = id;
     if (location.hash !== `#reader-${id}`) history.replaceState(history.state, "", `${location.pathname}${location.search}#reader-${id}`);
     const copy = labels();
-    if (article.cmsHtml && article.slug && article.type !== "recipe") {
+    if (article.cmsHtml !== undefined && article.slug && article.type !== "recipe") {
       const cmsDoc = document.createElement("div");
       cmsDoc.innerHTML = article.cmsHtml.replaceAll(/https?:\/\/i\d\.wp\.com\/luxureat\.cn\/wp-content\/uploads\//g, "https://luxureat.cn/wp-content/uploads/");
       const cmsHeadings = [...cmsDoc.querySelectorAll("h2, h3")];

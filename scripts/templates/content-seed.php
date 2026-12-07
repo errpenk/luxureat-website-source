@@ -12,6 +12,29 @@ function luxureat_seed_matches($record) {
         'meta_query' => array(array('key' => '_luxureat_kind', 'value' => $record['kind']), array('key' => '_luxureat_source_id', 'value' => $record['id']), array('key' => '_luxureat_lang', 'value' => $record['lang']))));
 }
 
+function luxureat_seed_blog_presentation() {
+    $records = json_decode(file_get_contents(__DIR__ . '/blog-presentation-manifest.json'), true);
+    if (!is_array($records) || count($records) !== 144) throw new RuntimeException('Invalid blog presentation manifest.');
+    $log = array();
+    foreach ($records as $record) {
+        $matches = luxureat_seed_matches($record);
+        if (count($matches) !== 1) throw new RuntimeException('Ambiguous blog identity: ' . $record['id']);
+        $post = $matches[0];
+        // Existing drafts and manually managed presentation fields remain untouched.
+        if ($post->post_status !== 'publish' || metadata_exists('post', $post->ID, '_luxureat_blog_data')) continue;
+        if (add_post_meta($post->ID, '_luxureat_blog_data', wp_slash(wp_json_encode($record['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), true)) {
+            $log[] = array('action' => 'blog_presentation', 'id' => $post->ID, 'source_id' => $record['id']);
+        }
+        if (count($log) >= 10) break;
+    }
+    if ($log) {
+        $history = get_option('luxureat_seed_log', array());
+        $history[] = array('at' => gmdate('c'), 'records' => $log);
+        update_option('luxureat_seed_log', $history, false);
+    }
+    return $log;
+}
+
 function luxureat_seed_original($id) {
     $file = wp_get_original_image_path($id);
     return $file ?: get_attached_file($id);
@@ -157,8 +180,20 @@ add_action('admin_menu', function () {
             submit_button('补齐下一批（最多 4 条草稿 / 5 个新媒体）');
             echo '</form>';
         }
-        echo '</div>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_blog_presentation">';
+        wp_nonce_field('luxureat-blog-presentation');
+        echo '<p>为已有公开博客补齐缺失的栏目、关联与排列字段；每批最多 10 条，不改标题、正文、图片、日期和发布状态，不覆盖已有字段。</p>';
+        submit_button('补齐下一批博客展示字段');
+        echo '</form></div>';
     });
+});
+
+add_action('admin_post_luxureat_blog_presentation', function () {
+    if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-blog-presentation');
+    try { luxureat_seed_blog_presentation(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
 });
 
 add_action('admin_post_luxureat_content_seed', function () {

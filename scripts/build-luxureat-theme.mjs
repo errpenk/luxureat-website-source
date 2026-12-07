@@ -29,10 +29,11 @@ function loadAcademyArticles() {
   for (const file of ['assets/data/academy.js', 'assets/data/academy-columns.js']) {
     vm.runInContext(fs.readFileSync(path.join(sourceDir, file), 'utf8'), context, { filename: file });
   }
-  return Object.values(context.window.LUXUREAT_ACADEMY_DATA.articles);
+  return context.window.LUXUREAT_ACADEMY_DATA;
 }
 
-const articleInputs = loadAcademyArticles();
+const academyInputs = loadAcademyArticles();
+const articleInputs = Object.values(academyInputs.articles);
 const articleRoute = (article) => `${article.lang === 'zh' ? '' : 'en/'}blog/${article.slug}`;
 
 function loadData(file, key) {
@@ -342,23 +343,9 @@ function breadcrumbHtml(lang, parentHref, parentLabel, title) {
   return `<nav class="lux-breadcrumb" aria-label="${label}"><a href="index.html">${home}</a><span aria-hidden="true">/</span><a href="${parentHref}">${escapeHtml(parentLabel)}</a><span aria-hidden="true">/</span><span aria-current="page">${escapeHtml(title)}</span></nav>`;
 }
 
-function articlePageHtml(article, imageDimensions) {
+function articlePageHtml(article) {
   const blogPage = pages.find((page) => page.lang === article.lang && page.key === 'blog');
   let html = fs.readFileSync(path.join(sourceDir, blogPage.file), 'utf8');
-  const cover = articleAsset(article.image);
-  const cmsHtml = article.cmsHtml?.replace(/src="([^"]+)"/g, (_tag, url) => `src="${escapeHtml(articleAsset(url))}"`);
-  const sections = (article.sections || []).map(([heading, content], index) => {
-    const media = (article.sectionMedia?.[index] || []).map((item) => {
-      const source = articleAsset(item.src);
-      return `<figure><img${imageDimensions.get(source) || ''} loading="lazy" decoding="async" src="${escapeHtml(source)}" alt="${escapeHtml(item.alt || heading)}"></figure>`;
-    }).join('');
-    return `<section class="lux-reader-section" id="article-section-${index}"><h2>${escapeHtml(heading)}</h2>${renderArticleContent(content)}${media ? `<div class="lux-reader-section-media">${media}</div>` : ''}</section>`;
-  }).join('');
-  const pageBody = `<main class="lux-article-page">${breadcrumbHtml(article.lang, 'blog.html', article.lang === 'zh' ? '知识博客' : 'Knowledge Blog', article.title)}<article class="lux-reader-layout lux-academy-reader${article.wideCover ? ' is-wide-cover' : ''}">
-    <div class="lux-reader-rule"></div>
-    <section class="lux-reader-hero"><div class="lux-reader-hero-copy"><div class="lux-reader-meta-grid"><span>${escapeHtml(article.eyebrow)}</span><span>${escapeHtml(article.meta)}</span></div><h1 id="lux-reader-title">${escapeHtml(article.title)}</h1><p class="lux-reader-summary">${escapeHtml(article.intro)}</p></div>${cover ? `<figure class="lux-reader-cover"><img${imageDimensions.get(cover) || ''} loading="eager" fetchpriority="high" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(article.title)}"></figure>` : ''}</section>
-    <section class="lux-reader-content"><aside class="lux-reader-aside"><a href="${article.lang === 'zh' ? 'blog.html' : 'blog.html'}">${article.lang === 'zh' ? '返回知识博客' : 'Back to Knowledge Blog'}</a></aside><div class="lux-reader-copy${article.cmsHtml ? ' lux-cms-prose' : ''}">${cmsHtml || `${(article.opening || []).length ? `<section class="lux-reader-section lux-reader-section-opening">${renderArticleContent(article.opening)}</section>` : ''}${sections}${article.quote ? `<blockquote class="lux-reader-quote">${escapeHtml(article.quote)}</blockquote>` : ''}`}</div></section>
-  </article></main>`;
   html = html.replace(/<!-- lux:seo:start -->[\s\S]*?<!-- lux:seo:end -->/, `<!-- lux:seo:start -->\n<title>${escapeHtml(seoTitle(article.title, articleRoute(article)))}</title>\n<meta name="description" content="${escapeHtml(article.intro)}">\n<!-- lux:seo:end -->`);
   const alternate = articleInputs.find((candidate) => candidate.lang !== article.lang && candidate.slug === article.slug);
   html = html.replace(`<a class="active" href="#">${article.lang === 'zh' ? 'ZH' : 'EN'}</a>`, `<a class="active" href="<?php echo esc_url(luxureat_static_url('${articleRoute(article)}')); ?>">${article.lang === 'zh' ? 'ZH' : 'EN'}</a>`);
@@ -366,7 +353,7 @@ function articlePageHtml(article, imageDimensions) {
     const currentBlogLink = article.lang === 'zh' ? '../en/blog.html' : '../zh/blog.html';
     html = html.replace(`href="${currentBlogLink}"`, `href="<?php echo esc_url(luxureat_static_url('${articleRoute(alternate)}')); ?>"`);
   }
-  html = html.replace(/(<!-- lux:header:end -->)[\s\S]*?(<!-- lux:footer:start -->)/, `$1\n<?php if (!luxureat_cms_detail('${escapePhpString(`${article.lang}-academy-${article.slug}`)}', '${article.lang}', 'blog')): ?>${pageBody}<?php endif; ?>\n$2`);
+  html = html.replace(/(<!-- lux:header:end -->)[\s\S]*?(<!-- lux:footer:start -->)/, `$1\n<?php if (!luxureat_cms_detail('${escapePhpString(`${article.lang}-academy-${article.slug}`)}', '${article.lang}', 'blog')): ?><main class="lux-article-page"><p role="status">${article.lang === 'zh' ? '内容暂时无法加载，请稍后重试。' : 'Content is temporarily unavailable. Please try again.'}</p></main><?php endif; ?>\n$2`);
   return convertHtmlSource(html, article.lang);
 }
 
@@ -600,6 +587,7 @@ require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/news-migration.php';
 require_once __DIR__ . '/catalog-sync.php';
 require_once __DIR__ . '/content-seed.php';
+require_once __DIR__ . '/content-runtime.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
 function luxureat_static_routes() {
@@ -612,7 +600,7 @@ function luxureat_cms_posts($kind) {
     if (isset($cache[$kind])) return $cache[$kind];
     $posts = get_posts(array(
         'post_type' => 'post', 'post_status' => 'publish',
-        'numberposts' => -1, 'meta_key' => '_luxureat_kind', 'meta_value' => $kind,
+        'numberposts' => -1, 'has_password' => false, 'meta_key' => '_luxureat_kind', 'meta_value' => $kind,
     ));
     $result = array();
     foreach ($posts as $post) {
@@ -1390,6 +1378,13 @@ ${byPath}
         if (!isset($catalog[$handle])) {
             continue;
         }
+        if ($handle === 'academy-index') {
+            wp_register_script('luxureat-academy-index', false, array(), null, true);
+            wp_enqueue_script('luxureat-academy-index');
+            $academy = luxureat_academy_data(strpos($path, 'en') === 0 ? 'en' : 'zh');
+            wp_add_inline_script('luxureat-academy-index', 'window.LUXUREAT_ACADEMY_DATA = ' . wp_json_encode($academy, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '; window.LUXUREAT_ARTICLE_DATA = window.LUXUREAT_ARTICLE_DATA || {articles:{}}; Object.assign(window.LUXUREAT_ARTICLE_DATA.articles, window.LUXUREAT_ACADEMY_DATA.articles);');
+            continue;
+        }
         $script = $catalog[$handle];
         $source = $theme_dir . '/' . $script['src'];
         if (!is_file($source)) {
@@ -1411,6 +1406,12 @@ ${byPath}
             wp_add_inline_script('luxureat-' . $handle,
                 'window.LUXUREAT_CMS = window.LUXUREAT_CMS || {}; window.LUXUREAT_CMS[' . wp_json_encode($kind) . '] = ' . wp_json_encode(luxureat_cms_payload($kind, strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';',
                 'after');
+        }
+        if ($handle === 'search') {
+            wp_add_inline_script('luxureat-search', 'window.LUXUREAT_WP_SEARCH = ' . wp_json_encode(rest_url('luxureat/v1/search/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
+        }
+        if ($handle === 'academy') {
+            wp_add_inline_script('luxureat-academy', 'window.LUXUREAT_WP_CONTENT = ' . wp_json_encode(rest_url('luxureat/v1/content/')) . ';', 'before');
         }
         if ($handle === 'core') {
             wp_localize_script('luxureat-core', 'LuxureatNewsletter', array(
@@ -1865,7 +1866,14 @@ if (!isset($routes[$path])) {
     exit;
 }
 
-status_header(200);
+if (!luxureat_content_route_available($path)) {
+    if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+    status_header(404);
+    nocache_headers();
+    header('X-Robots-Tag: noindex, nofollow', true);
+} else {
+    status_header(200);
+}
 include get_template_directory() . '/' . $routes[$path];
 `;
 }
@@ -1969,6 +1977,8 @@ async function build() {
 
   write(path.join(themeDir, 'style.css'), styleCss());
   write(path.join(themeDir, 'functions.php'), functionsPhp());
+  const blogPresentationFields = ['lang', 'slug', 'topic', 'topicLabel', 'artClass', 'eyebrow', 'meta', 'archive', 'asideSummary', 'relatedSlugs', 'related', 'column', 'wideCover', 'keyword'];
+  write(path.join(themeDir, 'blog-presentation-manifest.json'), JSON.stringify(articleInputs.map(article => ({ kind: 'blog', id: `${article.lang}-academy-${article.slug}`, lang: article.lang, data: { ...Object.fromEntries(blogPresentationFields.filter(key => article[key] !== undefined).map(key => [key, article[key]])), sourceOrder: academyInputs.order.indexOf(article.slug) } }))));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/page-migration.php'), path.join(themeDir, 'page-migration.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/news-migration.php'), path.join(themeDir, 'news-migration.php'));
   const newsManifest = brandNewsInputs.map((item) => {
@@ -1982,6 +1992,7 @@ async function build() {
   write(path.join(themeDir, 'news-manifest.json'), JSON.stringify(newsManifest));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
+  fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
   const storyInputs = Object.entries(journalInputs).filter(([, article]) => article.type !== 'recipe').map(([id, article]) => ({...article, id, lang:id.startsWith('zh-') ? 'zh' : 'en', body:renderArticleContent(article.opening || []) + (article.sections || []).map(([heading, paragraphs], i) => `<h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${(article.sectionMedia?.[i] || []).map(media => `<figure><img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt || heading)}"></figure>`).join('')}`).join('') + (article.quote ? `<blockquote>${escapeHtml(article.quote)}</blockquote>` : '')}));
   write(path.join(themeDir, 'content-seed-manifest.json'), JSON.stringify(contentSeed(sourceDir, productInputs, loadData('assets/data/gallery.js', 'LUXUREAT_GALLERY_DATA'), eventInputs, storyInputs)));
   for (const name of ['editorial-maintenance.php', 'editorial-data.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
@@ -2029,7 +2040,7 @@ async function build() {
     write(path.join(themeDir, 'pages', lang, 'blog/tartare.php'), detailPageHtml({ lang, pageKey: 'blog', title, description, route: `${lang === 'en' ? 'en/' : ''}blog/tartare`, alternateRoute: `${lang === 'zh' ? 'en/' : ''}blog/tartare`, body }));
   }
   for (const article of articleInputs) {
-    write(path.join(themeDir, 'pages', article.lang, 'blog', `${article.slug}.php`), articlePageHtml(article, articleImageDimensions));
+    write(path.join(themeDir, 'pages', article.lang, 'blog', `${article.slug}.php`), articlePageHtml(article));
   }
   for (const product of productInputs) {
     write(path.join(themeDir, 'pages', product.lang, 'product', `${product.id}.php`), productPageHtml(product, articleImageDimensions));
