@@ -1096,12 +1096,13 @@ async function initLuxReader() {
     const item = brandNews.find((story) => story.id === id);
     const article = item?.[lang];
     if (!item || !article) return;
-    if (window.LUXUREAT_WP_CONTENT && window.LUXUREAT_CMS?.news?.[`${id}:${lang}`]?.cmsHtml === undefined) {
+    if (window.LUXUREAT_WP_CONTENT) {
       try {
         const response = await fetch(`${window.LUXUREAT_WP_CONTENT}news/${lang}/${encodeURIComponent(id)}`, { cache: "no-store" });
         if (!response.ok) throw new Error("News request failed");
         const record = await response.json();
         if (record.source !== id || record.lang !== lang || record.kind !== "news" || typeof record.cmsHtml !== "string") throw new Error("News identity mismatch");
+        if (request !== readerRequest) return;
         window.LUXUREAT_CMS ||= {};
         window.LUXUREAT_CMS.news ||= {};
         window.LUXUREAT_CMS.news[`${id}:${lang}`] = record;
