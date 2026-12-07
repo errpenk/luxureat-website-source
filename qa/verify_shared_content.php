@@ -42,4 +42,4 @@ $post->post_password = ''; $post->post_content = '<?php forbidden';
 check($callback($request)->status === 404, 'PHP template content rejected');
 $post->post_content = 'Current'; $posts[] = clone $post;
 check($callback($request)->status === 404 && $callback($request)->headers['Cache-Control'] === 'no-store, max-age=0', 'Ambiguous identity fails closed without cacheable legacy copy');
-echo "PASS 26 native shared identities, exact copy/media hashes, public/language/password isolation, empty body, strict no-store REST and no historical fallback.\n";
+echo "PASS 28 native shared identities, exact copy/media hashes, public/language/password isolation, empty body, strict no-store REST and no historical fallback.\n";

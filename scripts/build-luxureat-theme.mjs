@@ -1280,6 +1280,7 @@ ${byPath}
         if (!isset($catalog[$handle])) {
             continue;
         }
+        if ($handle === 'brand-data') { wp_register_script('luxureat-brand-data', false, array(), null, true); wp_enqueue_script('luxureat-brand-data'); continue; }
         if ($handle === 'event-data') {
             wp_register_script('luxureat-event-utils', $theme_uri . '/assets/js/event-utils.js', array(), filemtime($theme_dir . '/assets/js/event-utils.js'), true);
             wp_register_script('luxureat-event-data', false, array('luxureat-event-utils'), null, true);
