@@ -1,0 +1,40 @@
+<?php
+define('ABSPATH',__DIR__);
+$public=true;$path='legacy';$availability=['zh'=>true,'en'=>true,'en/blog/current'=>true,'blog/current'=>true,'en/private'=>false];
+$catalog=[
+ 'zh'=>['native_id'=>1,'cms_kind'=>'page','lang'=>'zh','title'=>'Current Chinese title','description'=>'Current Chinese description','indexable'=>true,'alternate'=>'en'],
+ 'en'=>['native_id'=>2,'cms_kind'=>'page','lang'=>'en','title'=>'Current English title','description'=>'Current English description','indexable'=>true,'alternate'=>'zh'],
+ 'en/private'=>['native_id'=>3,'cms_kind'=>'page','lang'=>'en','title'=>'PRIVATE TITLE','description'=>'PRIVATE DESCRIPTION','indexable'=>true,'alternate'=>''],
+ 'en/blog/current'=>['native_id'=>10,'cms_kind'=>'blog','lang'=>'en','title'=>'Article','description'=>'Native excerpt','indexable'=>true,'alternate'=>'blog/current'],
+ 'blog/current'=>['native_id'=>11,'cms_kind'=>'blog','lang'=>'zh','title'=>'Article','description'=>'Native excerpt','indexable'=>true,'alternate'=>'en/blog/current'],
+];
+$meta=[10=>['_luxureat_kind'=>'blog','_luxureat_route'=>'en/blog/current'],12=>['_luxureat_kind'=>'event','_luxureat_route'=>'zh/brand#event-current']];
+function add_action(...$args){}function add_filter(...$args){}
+function get_option($key,$default=null){if($key==='blog_public')return$GLOBALS['public']?'1':'0';return$key==='wpseo_titles'?['website_name'=>'Native site name']:$default;}
+function get_bloginfo($key){return'Native site name';}
+function home_url($path=''){return'https://example.test'.$path;}
+function luxureat_static_current_path(){return$GLOBALS['path'];}
+function luxureat_static_aliases(){return['legacy'=>'en/blog/current'];}
+function luxureat_static_seo_catalog(){return$GLOBALS['catalog'];}
+function luxureat_content_route_available($route){return$GLOBALS['availability'][$route]??false;}
+function luxureat_static_url($route,$suffix=''){return home_url($route==='zh'?'/':'/'.$route.'/').$suffix;}
+function get_post($id){return(object)['ID'=>$id];}
+function get_post_meta($id,$key,$single){return$GLOBALS['meta'][$id][$key]??'';}
+function luxureat_seo_canonical($post,$route){return luxureat_static_url($route);}
+function luxureat_seo_sitemap(){return'<urlset><url>Current native URL</url></urlset>';}
+function wp_json_encode($value,$flags=0){return json_encode($value,$flags);}
+function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
+require __DIR__.'/../theme/native-links.php';require __DIR__.'/../theme/root-metadata.php';
+check(luxureat_current_route()==='en/blog/current','Aliases resolve to the current native route.');
+check(luxureat_language_url('zh')===home_url('/blog/current/'),'Language switches follow the native association.');
+$availability['blog/current']=false;check(luxureat_language_url('zh')===home_url('/'),'Protected translations use the language homepage.');
+$post=(object)['ID'=>10,'post_type'=>'post','post_status'=>'publish','post_password'=>''];
+check(luxureat_native_post_url($post)===home_url('/en/blog/current/'),'Native article permalinks use their preserved route.');
+$post->post_status='draft';check(luxureat_native_post_url($post)==='','Never redirect original drafts into a public reader.');$post->post_status='publish';$post->post_password='protected';check(luxureat_native_post_url($post)==='','Password records remain protected.');$post->post_password='';$post->ID=12;check(str_ends_with(luxureat_native_post_url($post),'#event-current'),'Preserve event hash identity.');$meta[12]['_luxureat_route']='../private';check(luxureat_native_post_url($post)==='','Reject malformed native routes.');
+$robots=luxureat_root_metadata('/robots.txt');check(str_contains($robots,home_url('/sitemap.xml')),'Robots advertises the native site sitemap.');
+$llms=luxureat_root_metadata('/llms.txt');check(str_contains($llms,'Current English description')&&!str_contains($llms,'PRIVATE'),'Crawler text uses current public native page fields only.');
+$availability['zh']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='Current English description','Never expose a protected home description in metadata.');
+$availability['en']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='','No protected metadata fallback.');
+$public=false;check(str_contains(luxureat_root_metadata('robots.txt'),'Disallow: /')&&!str_contains(luxureat_root_metadata('llms.txt'),'Current'),'Respect native site search privacy.');
+check(luxureat_root_metadata('unrecognized.txt')===null,'Unknown metadata paths have no source fallback.');
+echo"PASS native article/hash URLs, protected translations, native crawler text, site visibility and no private metadata fallback.\n";

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('assets/js/journal.js', 'utf8');
+const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
 const renderer = source.slice(source.indexOf('  const renderBrandNews ='), source.indexOf('\n  const open ='));
 async function run(record, {ok = true, cancel = false} = {}) {
   const calls = [], navigations = [];

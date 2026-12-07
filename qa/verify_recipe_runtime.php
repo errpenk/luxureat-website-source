@@ -18,8 +18,8 @@ function apply_filters($name, $value) { return $value; }
 function esc_html($v) { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_attr($v) { return esc_html((string) $v); }
 function esc_url($v) { return esc_attr($v); }
-require __DIR__ . '/../scripts/templates/content-runtime.php';
-require __DIR__ . '/../scripts/templates/recipe-runtime.php';
+require __DIR__ . '/../theme/content-runtime.php';
+require __DIR__ . '/../theme/recipe-runtime.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Recipe runtime assertion failed'); }
 $body = '<p>Current summary</p><p>Time：10 min · Difficulty：Easy · Serves：1 serving</p><h2>Ingredients for Current Recipe</h2><ul><li>Keep <em>fresh</em> eggs</li></ul><h2>Method</h2><ol><li>Cook <strong>gently</strong></li></ol><h2>Estimated nutrition per serving</h2><dl><dt>Energy</dt><dd>250 <abbr>kcal</abbr></dd></dl><h2>More Recipes</h2><p>Keep this <a href="/en/recipe/another/">authored link</a>.</p>';
 $slots = luxureat_recipe_body_slots($body, 'Current summary');
@@ -56,7 +56,7 @@ echo "PASS recipe native prose slots, Unicode/inline formatting, empty body, pre
 function sanitize_text_field($v) { return trim(strip_tags($v)); }
 function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
 function esc_url_raw($v, $types) { return $v; }
-require __DIR__ . '/../scripts/templates/recipe-editor.php';
+require __DIR__ . '/../theme/recipe-editor.php';
 $data = json_decode($GLOBALS['meta'][1]['_luxureat_recipe_data'], true);
 $data['custom'] = 'Keep manual field'; $data['video']['custom'] = 'Keep video field'; $data['recipe']['custom'] = 'Keep recipe field';
 $data['relatedKnowledge'] = array(array('label' => 'Old label', 'href' => '/en/blog/old/', 'custom' => 'Keep link field'));

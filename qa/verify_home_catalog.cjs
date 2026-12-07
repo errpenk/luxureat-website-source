@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync('assets/js/core.js', 'utf8');
+const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const block = source.slice(source.indexOf('const luxDeferredScripts ='), source.indexOf('\ndocument.querySelectorAll("#selected-products'));
 async function setup({badCatalog = false, failScript = false} = {}) {
   const calls = [], scripts = [];

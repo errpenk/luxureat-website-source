@@ -13,8 +13,8 @@ function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/edited-featured.webp'; }
-require __DIR__ . '/../scripts/templates/content-runtime.php';
-require __DIR__ . '/../scripts/templates/event-runtime.php';
+require __DIR__ . '/../theme/content-runtime.php';
+require __DIR__ . '/../theme/event-runtime.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Event runtime assertion failed'); }
 foreach (array(7 => 'image/webp', 8 => 'image/webp', 9 => 'text/calendar') as $id => $mime) $GLOBALS['attachments'][$id] = (object) array('ID' => $id, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_password' => '', 'post_mime_type' => $mime);
 $post = (object) array('ID' => 1, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current WP event title', 'post_excerpt' => 'Current WP intro');
@@ -36,7 +36,7 @@ echo "PASS event current WP title/intro/featured roles, separate per-use poster/
 function sanitize_text_field($v) { return trim(strip_tags($v)); }
 function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
 function esc_url_raw($v, $protocols = array()) { return filter_var($v, FILTER_VALIDATE_URL) ? $v : ''; }
-require __DIR__ . '/../scripts/templates/event-editor.php';
+require __DIR__ . '/../theme/event-editor.php';
 $GLOBALS['attachments'][8]->post_status = 'inherit';
 $data['custom'] = 'Keep manual root'; $data['en']['custom'] = 'Keep manual copy';
 $GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($data);

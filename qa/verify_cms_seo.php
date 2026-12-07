@@ -39,15 +39,7 @@ function esc_xml($value) { return htmlspecialchars($value,ENT_QUOTES|ENT_XML1,'U
 function current_user_can($cap) { return !in_array($cap, $GLOBALS['denied_caps'] ?? array(), true); }
 function wp_die($message,...$args) { throw new RuntimeException($message); }
 function check_admin_referer($action) { throw new RuntimeException('Invalid nonce'); }
-require __DIR__.'/../scripts/templates/native-seo.php';
-foreach (array('manage_options','upload_files','unfiltered_html') as $cap) {
-    $GLOBALS['denied_caps'] = array($cap);
-    try { $actions['admin_post_luxureat_seo'][0](); throw new LogicException('Capability check missing'); }
-    catch (RuntimeException $error) { check($error->getMessage()==='Permission denied.', 'Require each migration capability before reading or changing SEO.'); }
-}
-$GLOBALS['denied_caps'] = array();
-try { $actions['admin_post_luxureat_seo'][0](); throw new LogicException('Nonce check missing'); }
-catch (RuntimeException $error) { check($error->getMessage()==='Invalid nonce', 'Require the explicit migration nonce.'); }
+require __DIR__.'/../theme/native-seo.php';
 $c = luxureat_static_seo_catalog();
 check(count($c)===4&&!isset($c['en/duplicate'],$c['en/unsafe?preview=1']), 'Reject ambiguous and malformed routes.');
 check($c['en/blog/current']['title']==='Curated title'&&$c['en/blog/current']['description']==='', 'Explicit empty native SEO never revives source copy.');

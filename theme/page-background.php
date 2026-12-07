@@ -1,0 +1,98 @@
+<?php
+defined('ABSPATH') || exit;
+
+function luxureat_page_background_manifest() {
+    static $allowed;
+    if ($allowed === null) {
+        $file = __DIR__ . '/assets/css/market-services.css';
+        preg_match_all('/var\(--lux-bg-([a-z0-9-]+), none\)/', is_readable($file) ? file_get_contents($file) : '', $matches);
+        $allowed = array_fill_keys($matches[1], true);
+    }
+    $records = array();
+    foreach (luxureat_migration_pages() as $route=>$page) {
+        $mapping = get_post_meta($page->ID, '_luxureat_page_backgrounds', true);
+        if (is_array($mapping)) $records[] = array('route'=>$route, 'roles'=>array_keys(array_intersect_key($mapping, $allowed)));
+    }
+    return array('records'=>$records);
+}
+
+function luxureat_page_background_roles($route) {
+    foreach (luxureat_page_background_manifest()['records'] as $record) if ($record['route'] === $route) return $record['roles'];
+    return array();
+}
+
+
+function luxureat_page_background_css($post, $route) {
+    $mapping = get_post_meta($post->ID, '_luxureat_page_backgrounds', true);
+    if (!is_array($mapping)) return '';
+    $css = '';
+    foreach (luxureat_page_background_roles($route) as $role) {
+        if (empty($mapping[$role])) continue;
+        $url = luxureat_product_attachment_url($mapping[$role], 'image');
+        if (is_wp_error($url)) continue;
+        $quoted = wp_json_encode($url, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $css .= '--lux-bg-' . $role . ':url(' . str_replace('<', '\\3c ', $quoted) . ');';
+    }
+    return $css === '' ? '' : '<style id="luxureat-page-backgrounds">:root{' . $css . '}</style>';
+}
+
+add_action('wp_head', function () {
+    $route = luxureat_static_current_path();
+    $aliases = luxureat_static_aliases();
+    $route = $route === '' || $route === '__home' ? 'zh' : ($aliases[$route] ?? $route);
+    if (!luxureat_page_background_roles($route)) return;
+    $pages = luxureat_migration_pages(); $page = $pages[$route] ?? null;
+    if (!$page || (!luxureat_content_route_available($route) && !luxureat_migration_is_preview($route, $page))) return;
+    echo luxureat_page_background_css($page, $route);
+}, 20);
+
+add_action('add_meta_boxes_page', function ($post) {
+    if (!luxureat_page_background_roles(get_post_meta($post->ID, '_luxureat_migration_route', true))) return;
+    add_meta_box('luxureat-page-backgrounds', 'LuxurEat 页面背景图片', function ($post) {
+        $mapping = get_post_meta($post->ID, '_luxureat_page_backgrounds', true);
+        wp_nonce_field('luxureat-page-background-editor', 'luxureat_page_background_nonce');
+        echo '<div id="luxureat-page-background-editor" data-editor-prefix="luxureat_page_background"><input type="hidden" name="luxureat_page_background[version]" value="' . esc_attr(hash('sha256', serialize($mapping))) . '"><p>背景图片按原有位置选择，桌面图和手机图分别保存；清空后该位置不显示图片。</p>';
+        foreach (luxureat_page_background_roles(get_post_meta($post->ID, '_luxureat_migration_route', true)) as $role) luxureat_product_editor_row($role, 0, array('_mime'=>'image', 'src'=>$mapping[$role] ?? ''), array('src'=>$role), 'luxureat_page_background');
+        echo '</div>';
+    }, 'page', 'normal');
+});
+
+add_action('admin_enqueue_scripts', function ($hook) {
+    if (!in_array($hook, array('post.php', 'post-new.php'), true)) return;
+    $post = get_post();
+    if (!$post || $post->post_type !== 'page' || !luxureat_page_background_roles(get_post_meta($post->ID, '_luxureat_migration_route', true))) return;
+    wp_enqueue_media(array('post'=>$post->ID));
+    wp_enqueue_script('luxureat-product-editor', get_template_directory_uri() . '/assets/js/product-editor.js', array('media-editor'), filemtime(__DIR__ . '/assets/js/product-editor.js'), true);
+});
+
+function luxureat_page_background_editor_data($post, $input) {
+    if (!is_array($input)) return new WP_Error('luxureat_background_fields', 'Invalid background fields.');
+    $roles = luxureat_page_background_roles(get_post_meta($post->ID, '_luxureat_migration_route', true));
+    $before = get_post_meta($post->ID, '_luxureat_page_backgrounds', true);
+    $mapping = is_array($before) ? $before : array();
+    foreach ($input as $role=>$rows) {
+        if ($role === 'version') continue;
+        if (!in_array($role, $roles, true) || !is_array($rows) || !is_string($rows[0]['src'] ?? null)) return new WP_Error('luxureat_background_fields', 'Invalid background role.');
+        $id = $rows[0]['src'];
+        if ($id === '') { $mapping[$role] = 0; continue; }
+        $url = luxureat_product_attachment_url($id, 'image');
+        if (is_wp_error($url)) return $url;
+        $mapping[$role] = (int) $id;
+    }
+    return $mapping;
+}
+
+add_action('save_post_page', function ($id, $post) {
+    if (wp_is_post_revision($id) || wp_is_post_autosave($id) || !current_user_can('edit_post', $id) || !luxureat_page_background_roles(get_post_meta($id, '_luxureat_migration_route', true))) return;
+    $nonce = $_POST['luxureat_page_background_nonce'] ?? '';
+    if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'luxureat-page-background-editor') || !isset($_POST['luxureat_page_background'])) return;
+    $input = wp_unslash($_POST['luxureat_page_background']); $before = get_post_meta($id, '_luxureat_page_backgrounds', true);
+    $valid = is_array($input) && is_string($input['version'] ?? null) && hash_equals(hash('sha256', serialize($before)), $input['version']);
+    $mapping = $valid ? luxureat_page_background_editor_data($post, $input) : new WP_Error('luxureat_background_changed', 'Backgrounds changed while editing.');
+    if (!is_wp_error($mapping) && ($mapping === $before || update_post_meta($id, '_luxureat_page_backgrounds', $mapping, $before))) return;
+    add_filter('redirect_post_location', function ($url) { return add_query_arg('luxureat_background_error', '1', $url); });
+}, 10, 2);
+
+add_action('admin_notices', function () {
+    if (($_GET['luxureat_background_error'] ?? '') === '1') echo '<div class="notice notice-error"><p>页面背景图片未保存：请检查媒体类型，或重新载入其他窗口已修改的页面。原有背景选择已保留。</p></div>';
+});

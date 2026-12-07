@@ -1,0 +1,3 @@
+
+# Keep upstream vendor files byte-for-byte.
+theme/assets/vendor/** -whitespace

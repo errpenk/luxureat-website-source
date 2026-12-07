@@ -12,8 +12,8 @@ function luxureat_origin_upload_images($url) { return $url; }
 function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
 function sanitize_text_field($v) { return sanitize_textarea_field($v); }
 function esc_url_raw($v, $types) { return $v; }
-require __DIR__ . '/../scripts/templates/content-runtime.php';
-require __DIR__ . '/../scripts/templates/product-editor.php';
+require __DIR__ . '/../theme/content-runtime.php';
+require __DIR__ . '/../theme/product-editor.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Product editor assertion failed.'); }
 foreach (array(1 => 'image/webp', 2 => 'video/mp4', 3 => 'application/pdf', 4 => 'image/webp') as $id => $mime) $GLOBALS['attachments'][$id] = (object) array('ID' => $id, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_password' => '', 'post_mime_type' => $mime);
 $post = (object) array('ID' => 50);
