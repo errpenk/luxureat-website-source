@@ -1,10 +1,10 @@
 (() => {
-  const editor = document.querySelector('#luxureat-product-editor');
+  const editor = document.querySelector('#luxureat-product-editor, #luxureat-recipe-editor');
   if (!editor || !window.wp?.media) return;
   const reindex = group => {
     group.querySelectorAll('[data-product-rows] > [data-product-row]').forEach((row, index) => {
       row.querySelectorAll('[data-product-field]').forEach(input => {
-        input.name = `luxureat_product[${group.dataset.productGroup}][${index}][${input.dataset.productField}]`;
+        input.name = `${editor.dataset.editorPrefix || "luxureat_product"}[${group.dataset.productGroup}][${index}][${input.dataset.productField}]`;
       });
     });
   };
@@ -28,7 +28,7 @@
     } else if (button.dataset.productMedia) {
       const field = button.dataset.productMedia;
       const input = row.querySelector(`[data-product-field="${field}"]`);
-      const type = !group ? 'application/pdf' : field !== 'src' ? 'image' : /^(videoUrls|showcaseVideoUrls)$/.test(group.dataset.productGroup) ? 'video' : row.querySelector('[data-product-field="type"]')?.value || 'image';
+      const type = field !== 'src' ? 'image' : row.dataset.mediaType || (!group ? 'application/pdf' : /^(videoUrls|showcaseVideoUrls)$/.test(group.dataset.productGroup) ? 'video' : row.querySelector('[data-product-field="type"]')?.value || 'image');
       const frame = wp.media({title: '选择这一处使用的媒体', button: {text: '使用所选媒体'}, library: {type}, multiple: false});
       frame.on('open', () => { if (input.value) frame.state().get('selection').add(wp.media.attachment(Number(input.value))); });
       frame.on('select', () => {

@@ -32,7 +32,7 @@ try {
     catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Missing or changed') !== false, 'Reject path traversal'); }
 } finally { unlink($GLOBALS['original']); }
 check(luxureat_seed_replace(array('nested' => array('__LUX_MEDIA__media/photo.webp', '$1 \\ literal')), array('__LUX_MEDIA__media/photo.webp' => 'https://example.test/original.webp')) === array('nested' => array('https://example.test/original.webp', '$1 \\ literal')), 'Preserve nested structure and literal text');
-check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_product_presentation', 'admin_post_luxureat_product_facts', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
+check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_product_presentation', 'admin_post_luxureat_product_facts', 'admin_post_luxureat_recipe_originals', 'admin_post_luxureat_recipe_presentation', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
 $presentation = json_decode(file_get_contents(get_template_directory() . '/blog-presentation-manifest.json'), true);
 check(count($presentation) === 144, 'All bilingual blog presentation records');
 foreach ($presentation as $row) {
@@ -73,3 +73,16 @@ $filled = luxureat_product_missing_facts($original, $fact_data, 'en');
 check($filled['filled'] === array('Nutrition & storage') && strpos($filled['body'], 'Energy 250 kcal; Salt &lt; 4 g') !== false && strpos($filled['body'], '<dd>Manual existing value</dd>') !== false, 'Only exact empty fact slot gets current WP values');
 check(luxureat_product_missing_facts($filled['body'], $fact_data, 'en')['filled'] === array(), 'Fact backfill is idempotent and preserves nonempty/manual values');
 check(luxureat_product_missing_facts('<dl><dt>Changed label</dt><dd></dd></dl>', $fact_data, 'en')['filled'] === array(), 'Never infer fact identity from adjacent slots');
+
+$recipes = luxureat_seed_recipe_manifest();
+check(count($recipes['assets']) === 49, 'Audited recipe video paths');
+$recipe_ids = array();
+foreach ($recipes['records'] as $row) {
+    check($row['kind'] === 'recipe' && preg_match('/^(zh|en)-recipe-[a-z0-9-]+$/', $row['id']) && substr($row['id'], 0, 2) === $row['lang'], 'Exact recipe type/source/language identity');
+    check(!isset($recipe_ids[$row['id']]), 'Duplicate recipe identity'); $recipe_ids[$row['id']] = true;
+    check(!array_intersect(array_keys($row['data']), array('title', 'intro', 'image', 'cmsHtml')), 'Recipe presentation must not duplicate native title/body/cover');
+    check(!array_intersect(array_keys($row['data']['recipe']), array('time', 'difficulty', 'servings', 'ingredients', 'steps', 'nutrition')), 'Native recipe body slots remain authoritative');
+    foreach ($row['data']['relatedKnowledge'] as $link) check(strpos($link['href'], '/' . ($row['lang'] === 'en' ? 'en/' : '') . 'blog/#reader-' . $row['lang'] . '-academy-') === 0, 'Recipe guide language/hash route retained');
+}
+foreach ($recipes['assets'] as $name => $asset) check(hash_file('sha256', get_template_directory() . '/assets/' . $name) === $asset['sha256'], 'Recipe original checksum mismatch');
+echo "PASS 50 exact recipe identities, 49 original hashes, current-language curated links, no duplicated native body and explicit-only migration hooks.\n";

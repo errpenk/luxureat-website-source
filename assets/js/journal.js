@@ -9,7 +9,18 @@ function initLuxReader() {
   window.luxResponsiveData?.(window.LUXUREAT_EVENT_DATA);
   const articles = articleData.articles || {};
   let recipeLoading;
-  const loadRecipeData = () => recipeLoading ||= new Promise((resolve) => {
+  const loadRecipeData = () => {
+    if (window.LUXUREAT_WP_RECIPE_INDEX) return recipeLoading ||= fetch(window.LUXUREAT_WP_RECIPE_INDEX, {cache: "no-store"}).then(response => {
+      if (!response.ok) throw new Error("Recipe index unavailable");
+      return response.json();
+    }).then(index => {
+      if (!index.articles || typeof index.articles !== "object" || Array.isArray(index.articles)) throw new Error("Invalid recipe index");
+      for (const [id, article] of Object.entries(index.articles)) if (article.type !== "recipe" || article.lang !== lang || !id.startsWith(`${lang}-recipe-`)) throw new Error("Recipe index identity mismatch");
+      for (const [id, article] of Object.entries(articles)) if (article.type === "recipe") delete articles[id];
+      Object.assign(articles, index.articles);
+      return true;
+    }).catch(() => { recipeLoading = undefined; return false; });
+    return recipeLoading ||= new Promise((resolve) => {
     const script = document.createElement("script");
     const url = new URL("../data/journal.js", luxJournalScriptUrl);
     url.search = luxJournalScriptUrl.search;
@@ -18,6 +29,7 @@ function initLuxReader() {
     script.onerror = () => { recipeLoading = undefined; resolve(false); };
     document.body.appendChild(script);
   });
+  };
   for (const [key, cms] of Object.entries(window.LUXUREAT_CMS?.recipe || {})) {
     const id = key.split(":")[0];
     if (articles[id]) Object.assign(articles[id], { title: cms.title, intro: cms.intro, cmsHtml: cms.cmsHtml, ...(cms.image ? { image: cms.image } : {}) });
@@ -724,10 +736,26 @@ function initLuxReader() {
     ? `<img loading="lazy" decoding="async" src="${escapeHtml(article.image)}" alt="${escapeHtml(article.title)}">`
     : `<div class="lux-reader-cover-art ${escapeHtml(article.artClass || "is-caviar")}" role="img" aria-label="${escapeHtml(article.title)}"></div>`;
 
-  const render = (id, push) => {
-    readerRequest++;
-    const article = articles[id];
+  const render = async (id, push) => {
+    const request = ++readerRequest;
+    let article = articles[id];
     if (!article) return;
+    if (window.LUXUREAT_WP_CONTENT && article.type === "recipe") {
+      try {
+        const response = await fetch(`${window.LUXUREAT_WP_CONTENT}recipe/${lang}/${encodeURIComponent(id)}`, {cache: "no-store"});
+        if (!response.ok) throw new Error("Recipe request failed");
+        const record = await response.json();
+        const current = record.recipeArticle;
+        if (record.source !== id || record.lang !== lang || record.kind !== "recipe" || current?.source !== id || current.lang !== lang || current.type !== "recipe" || typeof current.bodySlots?.extraHtml !== "string" || !["ingredients", "steps", "nutrition"].every(key => Array.isArray(current.bodySlots[key]))) throw new Error("Recipe identity mismatch");
+        if (request !== readerRequest) return;
+        article = current;
+        articles[id] = current;
+      } catch {
+        if (request === readerRequest) location.assign(`${lang === "en" ? "/en/" : "/"}recipe/${encodeURIComponent(id.replace(/^(?:en|zh)-recipe-/, ""))}/`);
+        return;
+      }
+    }
+    if (request !== readerRequest) return;
     if (push && currentId) stack.push(currentId);
     currentId = id;
     if (location.hash !== `#reader-${id}`) history.replaceState(history.state, "", `${location.pathname}${location.search}#reader-${id}`);
@@ -751,7 +779,9 @@ function initLuxReader() {
     }
     if (article.type === "recipe" && article.recipe) {
       let recipe = article.recipe;
-      if (article.cmsHtml) {
+      const slots = article.bodySlots;
+      if (slots) recipe = {...recipe, time: slots.time, difficulty: slots.difficulty, servings: slots.servings, ingredients: slots.ingredients, steps: slots.steps, nutrition: slots.nutrition};
+      if (!window.LUXUREAT_WP_CONTENT && article.cmsHtml) {
         const cms = document.createElement("div");
         cms.innerHTML = article.cmsHtml;
         const items = (selector) => [...(cms.querySelector(selector)?.querySelectorAll("li") || [])].map((node) => node.textContent.trim());
@@ -762,8 +792,8 @@ function initLuxReader() {
         const steps = items("ol");
         recipe = { ...recipe, ingredients: ingredients.length ? ingredients : recipe.ingredients, steps: steps.length ? steps : recipe.steps, nutrition: nutrition.length ? nutrition : recipe.nutrition, time: facts[0] || recipe.time, difficulty: facts[1] || recipe.difficulty, servings: facts[2] || recipe.servings };
       }
-      const relatedContent = contentLinks[topicFor(id, article)] || {};
-      const relatedKnowledge = knowledgeForRecipe(id, article, relatedContent.knowledge);
+      const relatedContent = window.LUXUREAT_WP_CONTENT ? {} : contentLinks[topicFor(id, article)] || {};
+      const relatedKnowledge = window.LUXUREAT_WP_CONTENT ? article.relatedKnowledge || [] : knowledgeForRecipe(id, article, relatedContent.knowledge);
       const recipeLabels = article.lang === "zh"
         ? { time: "时间", difficulty: "难度", servings: "份量", ingredients: "食材", method: "准备", nutrition: "每份的估计营养成分", region: "参考产区", oil: "推荐用油", professionalTip: "专业提示", foodSafety: "食品安全", allergens: "过敏原提示", substitutions: "可替换食材", knowledge: "相关知识", products: "相关产品" }
         : { time: "Time", difficulty: "Difficulty", servings: "Serves", ingredients: "Ingredients", method: "Method", nutrition: "Estimated nutrition per serving", region: "Reference region", oil: "Suggested oil", professionalTip: "Professional tip", foodSafety: "Food safety", allergens: "Allergen note", substitutions: "Substitutions", knowledge: "Related guide", products: "Related products" };
@@ -794,28 +824,29 @@ function initLuxReader() {
           <section class="lux-recipe-body">
             <aside class="lux-recipe-ingredients">
               <h3>${recipeLabels.ingredients}</h3>
-              <ul>${recipe.ingredients.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+              <ul>${recipe.ingredients.map((item) => `<li>${slots ? item : escapeHtml(item)}</li>`).join("")}</ul>
             </aside>
             <div class="lux-recipe-method">
               <h3>${recipeLabels.method}</h3>
-              <ol>${recipe.steps.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>
+              <ol>${recipe.steps.map((item) => `<li>${slots ? item : escapeHtml(item)}</li>`).join("")}</ol>
             </div>
           </section>
           <section class="lux-recipe-nutrition">
             <header><h3>${recipeLabels.nutrition}</h3></header>
             ${recipe.nutritionNote ? `<p class="lux-recipe-nutrition-note">${escapeHtml(recipe.nutritionNote)}</p>` : ""}
-            <dl>${recipe.nutrition.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+            <dl>${recipe.nutrition.map(([label, value]) => `<div><dt>${slots ? label : escapeHtml(label)}</dt><dd>${slots ? value : escapeHtml(value)}</dd></div>`).join("")}</dl>
             ${article.video ? `<figure class="lux-recipe-video">
-              <video controls playsinline preload="none" poster="${escapeHtml(article.image)}" aria-label="${escapeHtml(article.title)} — ${article.lang === "zh" ? "菜品相关素材画面" : "related stock footage"}"><source src="${escapeHtml(article.video.src)}" type="video/mp4"></video>
+              <video controls playsinline preload="none" poster="${escapeHtml(article.video.poster || article.image)}" aria-label="${escapeHtml(article.title)} — ${article.lang === "zh" ? "菜品相关素材画面" : "related stock footage"}"><source src="${escapeHtml(article.video.src)}" type="${escapeHtml(article.video.mime || "video/mp4")}"></video>
               <figcaption>${escapeHtml(article.video.description)}</figcaption>
             </figure>` : ""}
-            ${article.extraVideos?.length ? `<div class="lux-recipe-extra-videos">${article.extraVideos.map((src, index) => `<video style="flex-grow: ${article.extraVideoRatios[index]}; aspect-ratio: ${article.extraVideoRatios[index]}" data-lux-autoplay muted loop playsinline preload="none" controls aria-label="${escapeHtml(article.title)} ${index + 1}"><source data-src="${escapeHtml(src)}" type="video/mp4"></video>`).join("")}</div>` : ""}
+            ${article.extraVideos?.length ? `<div class="lux-recipe-extra-videos">${article.extraVideos.map((src, index) => `<video style="flex-grow: ${article.extraVideoRatios[index]}; aspect-ratio: ${article.extraVideoRatios[index]}" data-lux-autoplay muted loop playsinline preload="none" controls aria-label="${escapeHtml(article.title)} ${index + 1}"><source data-src="${escapeHtml(src)}" type="${escapeHtml(article.extraVideoMimes?.[index] || "video/mp4")}"></video>`).join("")}</div>` : ""}
           </section>
           <section class="lux-recipe-details">
             ${[[recipeLabels.region, recipe.region], [recipeLabels.oil, recipe.oil], [recipeLabels.professionalTip, recipe.professionalTip], [recipeLabels.foodSafety, recipe.foodSafety], [recipeLabels.allergens, recipe.allergens], [recipeLabels.substitutions, recipe.substitutions]].filter(([, value]) => value).map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}
             ${relatedKnowledge.length ? `<div><dt>${recipeLabels.knowledge}</dt><dd><nav class="flex flex-col items-start gap-2" aria-label="${recipeLabels.knowledge}">${relatedKnowledge.map((link) => `<a class="lux-recipe-product-link" href="${escapeHtml(link.href)}">${escapeHtml(link.label)}<svg class="lux-lucide" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a>`).join("")}</nav></dd></div>` : ""}
             ${productCta ? `<div><dt>${recipeLabels.products}</dt><dd><a class="lux-recipe-product-link" href="${escapeHtml(productHref)}" data-lux-cta data-lux-cta-type="product" data-lux-cta-id="${escapeHtml(id)}" data-lux-cta-location="recipe-details">${escapeHtml(productCta)}<svg class="lux-lucide" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a></dd></div>` : ""}
           </section>
+          ${slots?.extraHtml ? `<div class="lux-cms-prose">${slots.extraHtml}</div>` : ""}
         </article>`;
       showReader(copy);
       return;
@@ -1152,7 +1183,9 @@ function initLuxReader() {
       if (recipeMatch) {
         event.preventDefault();
         const recipeId = `${target.pathname.startsWith('/en/') ? 'en' : 'zh'}-recipe-${recipeMatch[1]}`;
+        const request = readerRequest;
         if (!articles[recipeId]) await loadRecipeData();
+        if (request !== readerRequest) return;
         if (articles[recipeId]) render(recipeId, true);
         else location.assign(target.href);
         return;
@@ -1221,7 +1254,9 @@ function initLuxReader() {
   });
   closeButtons.forEach((button) => button.addEventListener("click", close));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !imageLightbox.open && !reader.hidden) close();
+    if (event.key !== "Escape" || imageLightbox.open) return;
+    if (reader.hidden) readerRequest++;
+    else close();
   });
   window.luxReaderReady = true;
   if (location.hash === "#archive") renderArchive(false);

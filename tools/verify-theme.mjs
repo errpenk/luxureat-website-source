@@ -172,7 +172,7 @@ const zhNewsPages = fs.readdirSync(path.join(themeDir, 'pages/zh/news')).filter(
 const enNewsPages = fs.readdirSync(path.join(themeDir, 'pages/en/news')).filter((file) => file.endsWith('.php'));
 assert(zhNewsPages.length === 17 && enNewsPages.length === 17, 'theme contains all seventeen bilingual Brand News detail pairs');
 const recipeDetail = read(path.join(themeDir, 'pages/zh/recipe/truffle-eggs.php'));
-assert(recipeDetail.includes('class="lux-breadcrumb"') && recipeDetail.includes('<h1 id="lux-reader-title">松露鸡蛋</h1>'), 'recipe details expose a visible breadcrumb and one primary heading');
+assert(recipeDetail.includes("luxureat_cms_detail('zh-recipe-truffle-eggs', 'zh', 'recipe')") && functionsPhp.includes('class="lux-breadcrumb"') && functionsPhp.includes('<h1 id="lux-reader-title">'), 'recipe details expose a visible breadcrumb and one primary heading');
 assert(functionsPhp.includes("get_option('home')"), 'route URLs use the unfiltered WordPress home option');
 assert(!functionsPhp.includes('home_url($pretty_paths[$path])'), 'route URLs are not rewritten by language-plugin home_url filters');
 assert(functionsPhp.includes('function luxureat_static_pretty_paths('), 'functions.php defines canonical pretty route URLs');
@@ -543,10 +543,14 @@ for (const lang of ['zh', 'en']) {
   }
 }
 assert(enProducts.includes("luxureat_static_url('en/recipe'"), 'English products ritual CTA links to rituals');
+const recipeFixtures = JSON.parse(execFileSync('php', [path.resolve(import.meta.dirname, '../qa/render_recipe_fixtures.php'), themeDir], {encoding: 'utf8', maxBuffer: 4 * 1024 * 1024}));
 for (const lang of ['zh', 'en']) {
   const recipeDir = path.join(themeDir, 'pages', lang, 'recipe');
   for (const file of fs.readdirSync(recipeDir)) {
-    const html = read(path.join(recipeDir, file));
+    const route = read(path.join(recipeDir, file));
+    assert(route.includes(`luxureat_cms_detail('${lang}-recipe-${file.slice(0, -4)}', '${lang}', 'recipe')`) && !route.includes('<article'), `${lang}/${file} reads native WP recipe content without a bundled article fallback`);
+    const html = recipeFixtures[`${lang}/${file}`];
+    assert(typeof html === 'string', `${lang}/${file} has a native media fixture`);
     const extra = html.match(/<div class="lux-recipe-extra-videos">([\s\S]*?)<\/div>/)?.[1] || '';
     assert([2, 3, 4, 5].includes((extra.match(/<video /g) || []).length), `${lang}/${file} adds related recipe clips`);
     assert(html.indexOf('lux-recipe-video') < html.indexOf('lux-recipe-extra-videos'), `${lang}/${file} keeps original video above added clips`);

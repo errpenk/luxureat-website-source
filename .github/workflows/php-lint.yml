@@ -52,9 +52,11 @@ jobs:
           php qa/verify_product_body.php
           php qa/verify_product_detail.php
           php qa/verify_product_editor.php
+          php qa/verify_recipe_runtime.php
           node qa/verify_academy_runtime.cjs
           node qa/verify_news_runtime.cjs
           node qa/verify_product_runtime.cjs
+          node qa/verify_recipe_reader.cjs
           php qa/verify_public_content.php
           php -l tools/install-media-release.php
           php qa/verify_media_installer.php

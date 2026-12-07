@@ -22,9 +22,9 @@ foreach (array('added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $
 function luxureat_content_route_available($route) {
     $catalog = luxureat_static_seo_catalog();
     $meta = $catalog[$route] ?? array();
-    if (!in_array($meta['cms_kind'] ?? '', array('blog', 'news', 'product'), true)) return true;
+    if (!in_array($meta['cms_kind'] ?? '', array('blog', 'news', 'product', 'recipe'), true)) return true;
     $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], $meta['cms_kind']);
-    return $post && $post->post_status === 'publish' && $post->post_password === '' && ($meta['cms_kind'] !== 'product' || (class_exists('DOMDocument') && luxureat_product_record($post)));
+    return $post && $post->post_status === 'publish' && $post->post_password === '' && ($meta['cms_kind'] !== 'recipe' || !is_wp_error(luxureat_recipe_record($post))) && ($meta['cms_kind'] !== 'product' || (class_exists('DOMDocument') && luxureat_product_record($post)));
 }
 
 function luxureat_blog_metadata($post) {
@@ -510,6 +510,11 @@ function luxureat_content_body($request) {
         $content = luxureat_cms_recipe_content($content, $id, get_the_post_thumbnail_url($post->ID, 'full'));
     }
     $fields = $kind === 'blog' ? luxureat_blog_metadata($post) : array();
+    if ($kind === 'recipe') {
+        $article = luxureat_recipe_article($post);
+        if (is_wp_error($article)) return $article;
+        $fields['recipeArticle'] = $article;
+    }
     if ($kind === 'product') {
         $product = json_decode(get_post_meta($post->ID, '_luxureat_product_data', true), true);
         if (!is_array($product)) return new WP_Error('luxureat_product_missing', 'Product content unavailable.', array('status' => 404));
@@ -565,8 +570,8 @@ function luxureat_content_search($request) {
                 'type' => $kind === 'story' ? 'article' : $kind,
                 'title' => html_entity_decode(get_the_title($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'href' => luxureat_static_url(trim($parts[0], '/'), isset($parts[1]) ? '#' . $parts[1] : ''),
-                'date' => in_array($kind, array('blog', 'news', 'product'), true) ? get_the_date('Y-m-d', $post) : '',
-                'sortDate' => in_array($kind, array('blog', 'news', 'product'), true) ? get_the_date('Y-m-d H:i:s', $post) : '',
+                'date' => in_array($kind, array('blog', 'news'), true) ? get_the_date('Y-m-d', $post) : '',
+                'sortDate' => in_array($kind, array('blog', 'news'), true) ? get_the_date('Y-m-d H:i:s', $post) : '',
                 'text' => html_entity_decode(wp_strip_all_tags($post->post_excerpt . ' ' . preg_replace('~>~', '> ', $post->post_content), true), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             );
         }
@@ -590,6 +595,14 @@ function luxureat_content_search($request) {
 }
 
 function luxureat_register_content_routes() {
+    register_rest_route('luxureat/v1', '/recipes/(?P<lang>zh|en)', array(
+        'methods' => 'GET', 'permission_callback' => '__return_true',
+        'callback' => function ($request) {
+            $response = new WP_REST_Response(luxureat_recipe_data($request['lang']));
+            $response->header('Cache-Control', 'no-store');
+            return $response;
+        },
+    ));
     register_rest_route('luxureat/v1', '/search/(?P<lang>zh|en)', array(
         'methods' => 'GET',
         'callback' => 'luxureat_content_search',

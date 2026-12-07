@@ -19,10 +19,10 @@ function luxureat_product_editor_groups() {
     );
 }
 
-function luxureat_product_editor_row($group, $index, $row, $fields) {
-    echo '<div data-product-row style="border:1px solid #ccd0d4;padding:12px;margin:8px 0"><input type="hidden" data-product-field="_key" name="luxureat_product[' . esc_attr($group) . '][' . esc_attr($index) . '][_key]" value="' . esc_attr($row['_key'] ?? 'new') . '">';
+function luxureat_product_editor_row($group, $index, $row, $fields, $prefix = 'luxureat_product') {
+    echo '<div data-product-row data-media-type="' . esc_attr($row['_mime'] ?? '') . '" style="border:1px solid #ccd0d4;padding:12px;margin:8px 0"><input type="hidden" data-product-field="_key" name="' . esc_attr($prefix) . '[' . esc_attr($group) . '][' . esc_attr($index) . '][_key]" value="' . esc_attr($row['_key'] ?? 'new') . '">';
     foreach ($fields as $key => $label) {
-        $name = 'luxureat_product[' . $group . '][' . $index . '][' . $key . ']';
+        $name = $prefix . '[' . $group . '][' . $index . '][' . $key . ']';
         $media = in_array($key, array('src', 'poster', 'mobileSrc', 'thumbSrc'), true);
         echo '<p>' . ($media ? '<span>' . esc_html($label) . '</span>' : '<label>' . esc_html($label)) . '<br>';
         if ($key === 'type') echo '<select data-product-field="type" name="' . esc_attr($name) . '"><option value="image"' . selected($row[$key] ?? 'image', 'image', false) . '>图片</option><option value="video"' . selected($row[$key] ?? 'image', 'video', false) . '>视频</option></select>';
@@ -35,7 +35,7 @@ function luxureat_product_editor_row($group, $index, $row, $fields) {
         }
         echo ($media ? '' : '</label>') . '</p>';
     }
-    if (in_array($group, array('brochure', 'cataloguePdf', 'specificationPdf'), true)) { echo '</div>'; return; }
+    if (in_array($group, array('brochure', 'cataloguePdf', 'specificationPdf', 'video'), true)) { echo '</div>'; return; }
     echo '<p><button type="button" class="button" data-product-move="up">上移</button> <button type="button" class="button" data-product-move="down">下移</button> <button type="button" class="button-link-delete" data-product-remove>移除这一项</button></p></div>';
 }
 

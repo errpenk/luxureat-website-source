@@ -191,3 +191,9 @@ $product->post_content = ''; check(luxureat_content_body(array('kind' => 'produc
 $product->post_status = 'draft'; check((array) luxureat_product_data('en')['products'] === array());
 $product->post_status = 'publish'; $product->post_password = 'protected'; check((array) luxureat_product_data('en')['products'] === array());
 echo "PASS product current title/summary/cover, body-free ordered language index, current WP prose/facts and intentional empty body; no stale metadata prose fallback.\n";
+
+$product->post_password = '';
+$GLOBALS['meta'][30]['_luxureat_route'] = 'en/product/test';
+$product_search = array_values(array_filter(luxureat_content_search(array('lang' => 'en'))->data, function ($item) { return $item['type'] === 'product'; }));
+check(count($product_search) === 1 && $product_search[0]['date'] === '' && $product_search[0]['sortDate'] === '');
+echo "PASS products retain the original date-free search presentation.\n";

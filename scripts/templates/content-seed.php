@@ -12,6 +12,78 @@ function luxureat_seed_matches($record) {
         'meta_query' => array(array('key' => '_luxureat_kind', 'value' => $record['kind']), array('key' => '_luxureat_source_id', 'value' => $record['id']), array('key' => '_luxureat_lang', 'value' => $record['lang']))));
 }
 
+function luxureat_seed_recipe_manifest() {
+    $manifest = json_decode(file_get_contents(__DIR__ . '/recipe-presentation-manifest.json'), true);
+    if (!is_array($manifest) || ($manifest['version'] ?? 0) !== 1 || count($manifest['records'] ?? array()) !== 50 || !is_array($manifest['assets'] ?? null)) throw new RuntimeException('Invalid recipe presentation manifest.');
+    return $manifest;
+}
+
+function luxureat_seed_recipe_presentation($originals = false) {
+    luxureat_seed_acquire_lock();
+    $log = array();
+    try {
+        $manifest = luxureat_seed_recipe_manifest();
+        $index = luxureat_seed_hash_index();
+        $remaining = $originals ? 5 : 0;
+        foreach ($manifest['records'] as $record) {
+            $matches = luxureat_seed_matches($record);
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous recipe identity: ' . $record['id']);
+            $post = $matches[0];
+            if ($post->post_status !== 'publish' || metadata_exists('post', $post->ID, '_luxureat_recipe_data')) continue;
+            $urls = array(); $ids = array();
+            $collect = function ($value) use (&$collect, &$ids, &$urls, &$index, &$remaining, &$log, $manifest) {
+                if (is_array($value)) { foreach ($value as $item) $collect($item); return; }
+                if (!is_string($value) || strpos($value, '__LUX_MEDIA__') !== 0) return;
+                $path = substr($value, strlen('__LUX_MEDIA__'));
+                if (!isset($manifest['assets'][$path])) throw new RuntimeException('Unreviewed recipe media reference.');
+                $id = luxureat_seed_attachment($path, $manifest['assets'][$path], $index, $remaining, $log);
+                if (!$id) throw new RuntimeException('Recipe original must be imported first: ' . $path);
+                $url = luxureat_product_attachment_url($id, 'video');
+                if (is_wp_error($url)) throw new RuntimeException($url->get_error_message());
+                $ids[$path] = $id; $urls[$value] = $url;
+            };
+            if ($originals) {
+                // Stop at the file limit without starting a source binding.
+                foreach (array_merge(isset($record['data']['video']) ? array($record['data']['video']['src']) : array(), $record['data']['extraVideos'] ?? array()) as $value) {
+                    $path = substr($value, strlen('__LUX_MEDIA__'));
+                    if (!isset($manifest['assets'][$path])) throw new RuntimeException('Unreviewed recipe media reference.');
+                    if (!luxureat_seed_attachment($path, $manifest['assets'][$path], $index, $remaining, $log)) return $log;
+                }
+                continue;
+            }
+            $collect($record['data']);
+            $data = luxureat_seed_replace($record['data'], $urls);
+            if (isset($record['data']['video'])) $data['video']['attachmentId'] = $ids[substr($record['data']['video']['src'], strlen('__LUX_MEDIA__'))];
+            $data['extraVideoIds'] = array_map(function ($value) use ($ids) { return $ids[substr($value, strlen('__LUX_MEDIA__'))]; }, $record['data']['extraVideos'] ?? array());
+            $owned = get_post_meta($post->ID, '_luxureat_media_ids', true);
+            if ($owned !== '' && !is_array($owned)) throw new RuntimeException('Invalid recipe media associations.');
+            foreach (array_unique($ids) as $id) {
+                $used = get_post_meta($id, '_luxureat_used_by', true);
+                if ($used !== '' && !is_array($used)) throw new RuntimeException('Invalid attachment usage metadata.');
+            }
+            clean_post_cache($post->ID);
+            if (get_post($post->ID)->post_status !== 'publish' || metadata_exists('post', $post->ID, '_luxureat_recipe_data')) throw new RuntimeException('Recipe changed during presentation preparation.');
+            update_post_meta($post->ID, '_luxureat_media_ids', array_values(array_unique(array_merge(is_array($owned) ? $owned : array(), array_values($ids)))));
+            foreach (array_unique($ids) as $id) {
+                $used = get_post_meta($id, '_luxureat_used_by', true);
+                update_post_meta($id, '_luxureat_used_by', array_values(array_unique(array_merge(is_array($used) ? $used : array(), array($post->ID)))));
+            }
+            // Commit the missing binding last so interrupted association writes are retryable.
+            if (!add_post_meta($post->ID, '_luxureat_recipe_data', wp_slash(wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), true)) throw new RuntimeException('Recipe presentation was added concurrently.');
+            $log[] = array('action' => 'recipe_presentation', 'id' => $post->ID, 'source_id' => $record['id'], 'media' => $ids);
+            if (count($log) >= 5) break;
+        }
+        return $log;
+    } finally {
+        if ($log) {
+            $history = get_option('luxureat_seed_log', array());
+            $history[] = array('at' => gmdate('c'), 'records' => $log);
+            update_option('luxureat_seed_log', $history, false);
+        }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
 function luxureat_seed_product_presentation() {
     luxureat_seed_acquire_lock();
     $log = array();
@@ -458,7 +530,15 @@ add_action('admin_menu', function () {
         wp_nonce_field('luxureat-product-facts');
         echo '<p>仅将 WordPress 既有结构字段中的数值补入同名且确实为空的正文规格位置；保留原正文备份、发布日期及所有非空内容，每批最多 10 条。</p>';
         submit_button('补齐下一批产品正文空规格');
-        echo '</form></div>';
+        echo '</form>';
+        foreach (array('recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
+            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_' . esc_attr($action) . '">';
+            wp_nonce_field('luxureat-' . str_replace('_', '-', $action));
+            echo '<p>每批最多 5 个；仅处理缺项，原有食谱正文、特色图片、日期、状态及非空展示字段保持原样。</p>';
+            submit_button($label);
+            echo '</form>';
+        }
+        echo '</div>';
     });
 });
 
@@ -517,6 +597,16 @@ add_action('admin_post_luxureat_product_facts', function () {
     catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
     wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
 });
+
+foreach (array('recipe_originals', 'recipe_presentation') as $recipe_action) {
+    add_action('admin_post_luxureat_' . $recipe_action, function () use ($recipe_action) {
+        if (!current_user_can('manage_options') || ($recipe_action === 'recipe_originals' && !current_user_can('upload_files'))) wp_die('Permission denied.', '', array('response' => 403));
+        check_admin_referer('luxureat-' . str_replace('_', '-', $recipe_action));
+        try { luxureat_seed_recipe_presentation($recipe_action === 'recipe_originals'); }
+        catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+        wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+    });
+}
 
 add_action('admin_post_luxureat_content_seed', function () {
     if (!current_user_can('manage_options') || !current_user_can('upload_files') || !current_user_can('unfiltered_html')) wp_die('Permission denied.', '', array('response' => 403));
