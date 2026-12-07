@@ -1071,13 +1071,12 @@ function luxureat_cms_seo_overrides($route) {
     } elseif ($route === 'en/news/truffelixir-sweet-world') {
         $post = get_page_by_path('trufflelixir-where-truffle-meets-the-world-of-sweets', OBJECT, 'post');
     }
-    if (!$post || $post->post_status !== 'publish') return $cache[$route];
+    if (!$post || $post->post_status !== 'publish' || ($post->post_password ?? '') !== '') return $cache[$route];
     foreach (array('title' => '_yoast_wpseo_title', 'description' => '_yoast_wpseo_metadesc') as $field => $key) {
         $value = get_post_meta($post->ID, $key, true);
         if (!is_string($value) || trim($value) === '') continue;
         if (function_exists('wpseo_replace_vars')) $value = wpseo_replace_vars($value, $post);
         $value = trim(wp_strip_all_tags($value));
-        if ($field === 'description' && in_array($route, array('zh', 'zh/product', 'zh/about-us', 'zh/contact', 'en/brand', 'en/about-us'), true) && strlen($value) < strlen($meta['description'])) continue;
         if ($value !== '') $cache[$route][$field] = $value;
     }
     if (($meta['cms_kind'] ?? '') !== 'page') {
@@ -1822,7 +1821,7 @@ if (!isset($routes[$path])) {
     exit;
 }
 
-if (!luxureat_content_route_available($path)) {
+if (!luxureat_content_route_available($path) && !luxureat_migration_is_preview($path)) {
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
     status_header(404);
     nocache_headers();

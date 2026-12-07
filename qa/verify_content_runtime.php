@@ -20,7 +20,7 @@ function luxureat_migration_pages() { return $GLOBALS['pages'] ?? array(); }
 function get_option($key, $default) { return array('en/page-live', 'en/page-draft'); }
 function wp_strip_all_tags($value, $breaks = false) { return trim(strip_tags($value)); }
 function luxureat_static_url($path, $suffix = '') { return 'https://example.test/' . $path . '/' . $suffix; }
-function luxureat_static_seo_catalog() { return array('en/blog/test' => array('cms_kind' => 'blog', 'cms_source' => 'en-academy-test', 'lang' => 'en')); }
+function luxureat_static_seo_catalog() { return array('en/page-live'=>array('cms_kind'=>'page','cms_source'=>'en/page-live','lang'=>'en'),'en/page-draft'=>array('cms_kind'=>'page','cms_source'=>'en/page-draft','lang'=>'en'),'en/page-disabled'=>array('cms_kind'=>'page','cms_source'=>'en/page-disabled','lang'=>'en'),'en/blog/test' => array('cms_kind' => 'blog', 'cms_source' => 'en-academy-test', 'lang' => 'en')); }
 function luxureat_cms_post($id, $lang, $kind) {
     if (in_array($kind, array('gallery', 'news', 'product'), true)) {
         foreach ($GLOBALS['posts'][$kind] ?? array() as $p) if (get_post_meta($p->ID, '_luxureat_source_id', true) === $id && get_post_meta($p->ID, '_luxureat_lang', true) === $lang) return $p;
@@ -67,6 +67,11 @@ $GLOBALS['pages']['en/page-live']->ID = 2;
 $GLOBALS['pages']['en/page-draft'] = clone $GLOBALS['post'];
 $GLOBALS['pages']['en/page-draft']->post_status = 'draft';
 $GLOBALS['pages']['en/page-disabled'] = clone $GLOBALS['post'];
+check(luxureat_content_route_available('en/page-live') && !luxureat_content_route_available('en/page-draft') && !luxureat_content_route_available('en/page-disabled'));
+$GLOBALS['pages']['en/page-live']->post_password='protected';check(!luxureat_content_route_available('en/page-live'));$GLOBALS['pages']['en/page-live']->post_password='';
+$GLOBALS['pages']['en/page-live']->post_content='<?invalid?>';check(!luxureat_content_route_available('en/page-live') && count(luxureat_content_search(array('lang'=>'en'))->data)===1);
+$GLOBALS['pages']['en/page-live']->post_content='';check(luxureat_content_route_available('en/page-live'));$GLOBALS['pages']['en/page-live']->post_content='<h2>Current page body</h2>';
+
 check(count(luxureat_content_search(array('lang' => 'en'))->data) === 2);
 check(count(luxureat_content_search(array('lang' => 'zh'))->data) === 0);
 $index = luxureat_academy_data('en');

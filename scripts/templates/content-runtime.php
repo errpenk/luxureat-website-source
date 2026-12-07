@@ -22,6 +22,10 @@ foreach (array('added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $
 function luxureat_content_route_available($route) {
     $catalog = luxureat_static_seo_catalog();
     $meta = $catalog[$route] ?? array();
+    if (($meta['cms_kind'] ?? '') === 'page') {
+        $source = $meta['cms_source']; $pages = luxureat_migration_pages(); $page = $pages[$source] ?? null;
+        return $page && $page->post_status === 'publish' && ($page->post_password ?? '') === '' && strpos($page->post_content, '<?') === false && in_array($source, (array) get_option('luxureat_migration_enabled', array()), true);
+    }
     if (!in_array($meta['cms_kind'] ?? '', array('blog', 'news', 'product', 'recipe'), true)) return true;
     $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], $meta['cms_kind']);
     return $post && $post->post_status === 'publish' && $post->post_password === '' && ($meta['cms_kind'] !== 'recipe' || !is_wp_error(luxureat_recipe_record($post))) && ($meta['cms_kind'] !== 'product' || (class_exists('DOMDocument') && luxureat_product_record($post)));
@@ -589,7 +593,7 @@ function luxureat_content_search($request) {
     }
     $enabled = get_option('luxureat_migration_enabled', array());
     foreach (luxureat_migration_pages() as $route => $post) {
-        if (!in_array($route, $enabled, true) || $post->post_status !== 'publish' || $post->post_password !== '' || (strpos($route, 'en') === 0 ? 'en' : 'zh') !== $lang) continue;
+        if (!in_array($route, $enabled, true) || $post->post_status !== 'publish' || $post->post_password !== '' || strpos($post->post_content, '<?') !== false || (strpos($route, 'en') === 0 ? 'en' : 'zh') !== $lang) continue;
         $title = get_post_meta($post->ID, '_yoast_wpseo_title', true);
         if ($title && function_exists('wpseo_replace_vars')) $title = wpseo_replace_vars($title, $post);
         $items[] = array(

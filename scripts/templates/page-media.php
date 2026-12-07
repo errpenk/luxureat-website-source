@@ -74,11 +74,72 @@ function luxureat_seed_page_media($originals = false) {
     }
 }
 
-foreach (array('page_originals', 'page_media') as $page_action) {
+function luxureat_page_controls_from_template($source, $content) {
+    preg_match_all('~<section class="lux-newsletter(?: [^"]*)?"[^>]*>.*?</section>~s', $source, $source_sections);
+    $newsletters = array();
+    foreach ($source_sections[0] as $section) if (preg_match('~aria-labelledby="([^"]+)"~', $section, $id)) $newsletters[$id[1]] = $section;
+    $content = preg_replace_callback('~<section class="lux-newsletter(?: [^"]*)?"[^>]*>.*?</section>~s', function ($match) use ($newsletters) {
+        $native = $match[0];
+        if (stripos($native, '<form') !== false || strpos($native, 'data-newsletter-feedback') === false || strpos($native, '<label') === false) return $native;
+        if (!preg_match('~aria-labelledby="([^"]+)"~', $native, $id) || !isset($newsletters[$id[1]]) || !preg_match('~<div class="lux-newsletter-copy">(.*?)</div>~s', $native, $copy)) throw new RuntimeException('Unreviewed newsletter structure; preserve it for review.');
+        $widget = luxureat_migration_extract('<!-- lux:header:end -->' . $newsletters[$id[1]] . '<!-- lux:footer:start -->');
+        if (is_wp_error($widget)) throw new RuntimeException('Unsupported newsletter template.');
+        preg_match('~^<section\b[^>]*>~', $native, $opening);
+        $widget = preg_replace_callback('~^<section\b[^>]*>~', function () use ($opening) { return $opening[0]; }, $widget, 1);
+        $widget = preg_replace_callback('~<div class="lux-newsletter-copy">.*?</div>~s', function () use ($copy) { return '<div class="lux-newsletter-copy">' . $copy[1] . '</div>'; }, $widget, 1);
+        // Keep manual WP media; only the known interface envelope receives current UI attributes.
+        $icon = '~<img\b(?=[^>]*class="[^"]*\blux-newsletter-icon\b)[^>]*>~';
+        if (!preg_match($icon, $native, $image)) $widget = preg_replace($icon, '', $widget, 1);
+        elseif (strpos($image[0], '/newsletter-envelope-gold.svg') === false) $widget = preg_replace_callback($icon, function () use ($image) { return $image[0]; }, $widget, 1);
+        return $widget;
+    }, $content);
+    if (strpos($content, '<strong data-caviar-count>53</strong>') !== false && strpos($content, 'data-caviar-filter="packaging"') === false && preg_match('~<button\b(?=[^>]*data-caviar-filter-group="category")(?=[^>]*data-caviar-filter="packaging")[^>]*>.*?</button>~s', $source, $button)) {
+        $content = preg_replace_callback('~(<div class="lux-product-filter-list">)(.*?)(</div>)~s', function ($match) use ($button) {
+            if (strpos($match[2], 'data-caviar-filter-group="category"') === false) throw new RuntimeException('Unreviewed category control structure.');
+            return $match[1] . rtrim($match[2]) . "\n" . $button[0] . "\n" . $match[3];
+        }, $content, 1);
+        if (preg_match('~<strong data-caviar-count>(\d+)</strong>~', $source, $count)) $content = str_replace('<strong data-caviar-count>53</strong>', '<strong data-caviar-count>' . $count[1] . '</strong>', $content);
+    }
+    return $content;
+}
+
+function luxureat_seed_page_controls() {
+    luxureat_seed_acquire_lock(); $log = array();
+    try {
+        foreach (luxureat_migration_manifest() as $route => $item) {
+            $matches = get_posts(array('post_type' => 'page', 'post_status' => array_keys(get_post_stati()), 'numberposts' => -1, 'meta_key' => '_luxureat_migration_route', 'meta_value' => $route));
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous page identity: ' . $route);
+            $post = $matches[0];
+            if ($post->post_status !== 'publish' || $post->post_password !== '') continue;
+            $file = realpath(__DIR__ . '/' . $item['file']);
+            $root = realpath(__DIR__ . '/pages');
+            if (!$root || !$file || strpos($file, $root . DIRECTORY_SEPARATOR) !== 0) throw new RuntimeException('Invalid reviewed page template.');
+            $source = file_get_contents($file);
+            $after = luxureat_page_controls_from_template($source, $post->post_content);
+            if ($after === $post->post_content) continue;
+            if (strpos($after, '<?') !== false) throw new RuntimeException('Unsupported page control markup.');
+            $backup = 'luxureat_page_controls_before_20261207_' . $post->ID;
+            if (get_option($backup, null) === null && !add_option($backup, $post->post_content, '', false)) throw new RuntimeException('Could not retain original page controls.');
+            clean_post_cache($post->ID); $current = get_post($post->ID);
+            if ($current->post_status !== 'publish' || $current->post_password !== '' || $current->post_content !== $post->post_content || $current->post_modified !== $post->post_modified) throw new RuntimeException('Page changed during control preparation.');
+            $saved = wp_update_post(wp_slash(array('ID' => $post->ID, 'post_content' => $after, 'post_date' => $post->post_date, 'post_date_gmt' => $post->post_date_gmt, 'edit_date' => true)), true);
+            if (is_wp_error($saved)) throw new RuntimeException($saved->get_error_message());
+            if (get_post($post->ID)->post_content !== $after) throw new RuntimeException('WordPress changed page control markup.');
+            $log[] = array('action' => 'page_controls', 'id' => $post->ID, 'route' => $route, 'source_sha256' => hash('sha256', $source), 'before_sha256' => hash('sha256', $post->post_content), 'after_sha256' => hash('sha256', $after));
+            if (count($log) >= 2) break;
+        }
+        return $log;
+    } finally {
+        if ($log) { $history = get_option('luxureat_seed_log', array()); $history[] = array('at' => gmdate('c'), 'records' => $log); update_option('luxureat_seed_log', $history, false); }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
+foreach (array('page_originals', 'page_media', 'page_controls') as $page_action) {
     add_action('admin_post_luxureat_' . $page_action, function () use ($page_action) {
         if (!current_user_can('manage_options') || !current_user_can('upload_files') || !current_user_can('unfiltered_html')) wp_die('Permission denied.', '', array('response' => 403));
         check_admin_referer('luxureat-' . str_replace('_', '-', $page_action));
-        try { luxureat_seed_page_media($page_action === 'page_originals'); }
+        try { if ($page_action === 'page_controls') luxureat_seed_page_controls(); else luxureat_seed_page_media($page_action === 'page_originals'); }
         catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
         wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
     });

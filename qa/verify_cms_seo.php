@@ -45,6 +45,7 @@ function check($condition, $message) { if (!$condition) throw new RuntimeExcepti
 $meta = luxureat_cms_seo_overrides('published');
 check($meta['title'] === 'Curated title' && $meta['description'] === 'Curated description', 'Use stored SEO fields without markup.');
 foreach (array('draft', 'private', 'trash') as $status) check(luxureat_cms_seo_overrides($status) === array(), 'Non-public content must not supply public SEO: ' . $status);
+check(luxureat_cms_seo_overrides('zh')['description'] === 'Curated description', 'Explicit native page SEO remains authoritative even when shorter than old theme text.');
 check($meta['keywords'] === array('Truffles', 'Food Pairing'), 'Use actual assigned post tags.');
 foreach (array('missing', 'product', 'unknown') as $route) check(luxureat_cms_seo_overrides($route) === array(), 'No draft or unrelated metadata: ' . $route);
 check(luxureat_cms_seo_overrides('template')['title'] === 'A real article | LuxurEat', 'Expand supported Yoast template variables.');
