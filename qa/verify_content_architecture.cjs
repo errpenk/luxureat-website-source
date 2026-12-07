@@ -185,9 +185,15 @@ assert(productRuntime.includes("暂无可浏览的相关产品") && productRunti
 assert(productRuntime.includes("shouldCenterEmpty") && productRuntime.includes('empty.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })'), "empty product state does not center itself when first shown");
 assert(productRuntime.includes("data-product-image-zoom") && productRuntime.includes("imageLightbox.showModal()"), "product detail image lightbox is missing");
 assert((productRuntime.match(/openImageLightbox\(/g) || []).length === 1 && productRuntime.includes('classList.toggle("is-secondary", galleryButton.dataset.productGallery !== "0")'), "product thumbnails must only switch images while the main image alone opens the lightbox");
-assert(productRuntime.includes("const pastaContent = related(") && productRuntime.includes('product.categories?.includes("pasta") ? pastaContent'), "pasta product details do not expose relevant recipe and knowledge CTAs");
-for (const slug of ["olive-pasta", "pasta-academy", "dictionary-pasta-risotto", "cooking-techniques"]) {
-  assert(productRuntime.includes(`\"${slug}\"`), `pasta CTA target is missing: ${slug}`);
+const productPresentation = JSON.parse(read("scripts/templates/product-presentation-manifest.json"));
+assert(productRuntime.includes("const content = product.relatedContent") && !productRuntime.includes("const pastaContent = related("), "product reader must use WordPress relationship fields instead of theme content rules");
+for (const [id] of Object.entries(products.products).filter(([, product]) => product.categories?.includes("pasta"))) {
+  const row = productPresentation.find(row => row.id === id);
+  assert(row?.data.relatedContent, `pasta relationships are missing: ${id}`);
+  const expectedSlugs = id.endsWith('-truffle-fettuccine') ? ["truffle-tagliolini", "truffle-truffle-aroma-pairing", "pasta-academy"] : ["olive-pasta", "pasta-academy", "dictionary-pasta-risotto", "cooking-techniques"];
+  for (const slug of expectedSlugs) {
+    assert(row.data.relatedContent.links.some(([, href]) => href.endsWith(`-${slug}`)), `pasta CTA target is missing: ${id}/${slug}`);
+  }
 }
 for (const locale of ["zh", "en"]) {
   assert(read(`${locale}/about-us.html`).includes("lux-brand-promise-link"), `${locale} brand-promise verification link is not using the deep-green treatment`);

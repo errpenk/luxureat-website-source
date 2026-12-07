@@ -509,12 +509,16 @@ const enProducts = read(path.join(themeDir, 'pages/en/product.php'));
 assert(enProducts.includes('Premium Products') && enProducts.includes('data-lux-caviar-controls'), 'English products page translates the Chinese product listing');
 assert(enProducts.includes('lux-products-main'), 'English product listing hero starts flush below the fixed nav');
 assert(runtimeJs.includes('data-product-open="${luxEscapeProductHtml(key)}"') && productDataJs.includes('products[`en-${slug}`]'), 'English product page renders registered product details from product data');
+const productFixtures = JSON.parse(execFileSync('php', [path.resolve(import.meta.dirname, '../qa/render_product_fixtures.php'), themeDir], {encoding: 'utf8', maxBuffer: 8 * 1024 * 1024}));
 for (const lang of ['zh', 'en']) {
   const productPages = path.join(themeDir, `pages/${lang}/product`);
   const files = fs.readdirSync(productPages).filter((file) => file.endsWith('.php'));
   assert(files.length === 60, `${lang} standalone product route count`);
   for (const file of files) {
-    const html = read(path.join(productPages, file));
+    const route = read(path.join(productPages, file));
+    assert(route.includes(`luxureat_render_product_detail('${lang}-${file.slice(0, -4)}', '${lang}')`) && !route.includes('<article'), `${lang}/${file} reads native WP product content without a bundled article fallback`);
+    const html = productFixtures[`${lang}/${file}`];
+    assert(typeof html === 'string', `${lang}/${file} has a renderer fixture`);
     const videoCount = (html.match(/assets\/media\/products\/videos\/[\w-]+\.mp4/g) || []).length;
     if (file.startsWith('truffelixir-')) {
       const elixirVideoCount = (html.match(/truffelixir\/videos\/[\w-]+\.mp4/g) || []).length;

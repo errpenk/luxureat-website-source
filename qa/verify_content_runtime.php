@@ -22,7 +22,7 @@ function wp_strip_all_tags($value, $breaks = false) { return trim(strip_tags($va
 function luxureat_static_url($path, $suffix = '') { return 'https://example.test/' . $path . '/' . $suffix; }
 function luxureat_static_seo_catalog() { return array('en/blog/test' => array('cms_kind' => 'blog', 'cms_source' => 'en-academy-test', 'lang' => 'en')); }
 function luxureat_cms_post($id, $lang, $kind) {
-    if (in_array($kind, array('gallery', 'news'), true)) {
+    if (in_array($kind, array('gallery', 'news', 'product'), true)) {
         foreach ($GLOBALS['posts'][$kind] ?? array() as $p) if (get_post_meta($p->ID, '_luxureat_source_id', true) === $id && get_post_meta($p->ID, '_luxureat_lang', true) === $lang) return $p;
         return null;
     }
@@ -38,6 +38,7 @@ function luxureat_origin_upload_images($value) { return $value; }
 function apply_filters($name, $value) { return $value; }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
+function is_wp_error($value) { return $value instanceof WP_Error; }
 require __DIR__ . '/../scripts/templates/content-runtime.php';
 function check($value) { if (!$value) throw new RuntimeException('Runtime content assertion failed'); }
 $request = array('source' => 'en-academy-test', 'kind' => 'blog', 'lang' => 'en');
@@ -172,3 +173,21 @@ check(!isset(luxureat_news_editor_data($news, array('displayDate' => ''))['displ
 $GLOBALS['meta'][20]['_luxureat_news_data'] = json_encode('Invalid stored type');
 check(luxureat_news_data('en') === array());
 check(luxureat_content_body(array('kind' => 'news', 'lang' => 'en', 'source' => 'news-test')) instanceof WP_REST_Response);
+
+$product = (object) array('ID' => 30, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current WP product', 'post_excerpt' => 'Edited excerpt', 'post_content' => '<p>Old summary</p><p>Current body prose</p><dl><dt>Size</dt><dd>100 g</dd></dl>');
+$GLOBALS['posts']['product'] = array($product);
+$GLOBALS['meta'][30] = array('_luxureat_lang' => 'en', '_luxureat_source_id' => 'en-test', '_luxureat_product_data' => json_encode(array('id' => 'test', 'order' => 0, 'title' => 'Stale title', 'desc' => 'Old summary', 'image' => 'https://example.test/old.webp', 'gallery' => array('https://example.test/old.webp', 'https://example.test/second.webp'), 'detailDescription' => 'Stale body prose', 'descriptionSections' => array(array('title' => 'Stale heading')), 'storageNotes' => 'Not a list field')));
+$GLOBALS['covers'][30] = 'https://example.test/new-cover.webp';
+$index = luxureat_product_data('en')['products'];
+check($index->{'en-test'}['title'] === 'Current WP product' && $index->{'en-test'}['desc'] === 'Edited excerpt' && $index->{'en-test'}['image'] === $GLOBALS['covers'][30]);
+foreach (array('gallery', 'detailDescription', 'descriptionSections', 'storageNotes', 'bodySlots') as $key) check(!isset($index->{'en-test'}[$key]));
+check((array) luxureat_product_data('zh')['products'] === array());
+$response = luxureat_content_body(array('kind' => 'product', 'lang' => 'en', 'source' => 'en-test'));
+foreach (array('details', 'descriptionSections', 'detailDescription', 'videoIds', 'showcaseVideoIds') as $key) check(!isset($response->data['product'][$key]));
+check($response->data['product']['title'] === 'Current WP product' && $response->data['product']['gallery'][0] === $GLOBALS['covers'][30]);
+check(str_contains($response->data['product']['bodySlots']['proseHtml'], 'Current body prose') && !str_contains($response->data['product']['bodySlots']['proseHtml'], 'Old summary'));
+check($response->data['product']['bodySlots']['facts'][0]['valueHtml'] === '100 g');
+$product->post_content = ''; check(luxureat_content_body(array('kind' => 'product', 'lang' => 'en', 'source' => 'en-test'))->data['product']['bodySlots'] === array('proseHtml' => '', 'facts' => array()));
+$product->post_status = 'draft'; check((array) luxureat_product_data('en')['products'] === array());
+$product->post_status = 'publish'; $product->post_password = 'protected'; check((array) luxureat_product_data('en')['products'] === array());
+echo "PASS product current title/summary/cover, body-free ordered language index, current WP prose/facts and intentional empty body; no stale metadata prose fallback.\n";

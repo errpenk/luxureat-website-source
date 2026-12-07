@@ -22,9 +22,9 @@ foreach (array('added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $
 function luxureat_content_route_available($route) {
     $catalog = luxureat_static_seo_catalog();
     $meta = $catalog[$route] ?? array();
-    if (!in_array($meta['cms_kind'] ?? '', array('blog', 'news'), true)) return true;
+    if (!in_array($meta['cms_kind'] ?? '', array('blog', 'news', 'product'), true)) return true;
     $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], $meta['cms_kind']);
-    return $post && $post->post_status === 'publish' && $post->post_password === '';
+    return $post && $post->post_status === 'publish' && $post->post_password === '' && ($meta['cms_kind'] !== 'product' || (class_exists('DOMDocument') && luxureat_product_record($post)));
 }
 
 function luxureat_blog_metadata($post) {
@@ -324,6 +324,175 @@ function luxureat_content_image_originals($content) {
     return (object) $result;
 }
 
+function luxureat_product_media_roles($data) {
+    $roles = array();
+    foreach ($data['gallery'] ?? array() as $index => $url) if (is_string($url) && $url !== '') $roles['gallery/' . $index] = array('url' => $url, 'type' => 'image');
+    foreach (array('showcaseMedia', 'storyMedia', 'storageImages') as $group) foreach ($data[$group] ?? array() as $index => $item) {
+        foreach (array('src', 'poster', 'mobileSrc', 'thumbSrc') as $key) if (!empty($item[$key]) && is_string($item[$key])) $roles[$group . '/' . $index . '/' . $key] = array('url' => $item[$key], 'type' => $key === 'src' && ($item['type'] ?? '') === 'video' ? 'video' : 'image');
+    }
+    foreach (array('videoUrls', 'showcaseVideoUrls') as $group) foreach ($data[$group] ?? array() as $index => $url) if (is_string($url) && $url !== '') $roles[$group . '/' . $index] = array('url' => $url, 'type' => 'video');
+    foreach (array('brochure', 'cataloguePdf', 'specificationPdf') as $key) if (!empty($data[$key]) && is_string($data[$key])) $roles[$key] = array('url' => $data[$key], 'type' => 'application/pdf');
+    return $roles;
+}
+
+function luxureat_content_attachment_id($post, $url) {
+    $url = strtok(luxureat_origin_upload_images($url), '?');
+    $id = attachment_url_to_postid($url);
+    if ($id) return (int) $id;
+    $owned = get_post_meta($post->ID, '_luxureat_media_ids', true);
+    foreach (is_array($owned) ? $owned : array() as $candidate) {
+        foreach (array(wp_get_attachment_url($candidate), wp_get_original_image_url($candidate)) as $known) if ($known && luxureat_origin_upload_images($known) === $url) return (int) $candidate;
+    }
+    return 0;
+}
+
+function luxureat_product_attachment_url($id, $type) {
+    if ((!is_int($id) && !(is_string($id) && ctype_digit($id))) || (int) $id < 1) return new WP_Error('luxureat_product_media', 'Invalid media attachment ID.');
+    $attachment = get_post((int) $id);
+    if (!$attachment || $attachment->post_type !== 'attachment' || !in_array($attachment->post_status, array('inherit', 'publish'), true) || $attachment->post_password !== '') return new WP_Error('luxureat_product_media', 'Media attachment unavailable.');
+    $mime = get_post_mime_type($attachment);
+    if (($type === 'application/pdf' && $mime !== $type) || ($type !== 'application/pdf' && strpos($mime, $type . '/') !== 0)) return new WP_Error('luxureat_product_media', 'Media type does not match its role.');
+    $url = ($type === 'image' ? wp_get_original_image_url($attachment->ID) : false) ?: wp_get_attachment_url($attachment->ID);
+    return $url ? luxureat_origin_upload_images($url) : new WP_Error('luxureat_product_media', 'Media URL unavailable.');
+}
+
+function luxureat_product_media_ids($post, $data) {
+    $ids = array();
+    foreach (luxureat_product_media_roles($data) as $path => $role) {
+        $id = luxureat_content_attachment_id($post, $role['url']);
+        if (!$id) return new WP_Error('luxureat_product_media', 'Unresolved WordPress media role: ' . $path);
+        $url = luxureat_product_attachment_url($id, $role['type']);
+        if (is_wp_error($url)) return $url;
+        $ids[$path] = $id;
+    }
+    return $ids;
+}
+
+function luxureat_product_resolve_media($post, $data) {
+    $stored = json_decode(get_post_meta($post->ID, '_luxureat_product_data', true), true);
+    $linked_cover = !isset($stored['galleryIds']) && isset($stored['gallery'][0]) && $stored['gallery'][0] === ($stored['image'] ?? null);
+    $roles = luxureat_product_media_roles($data);
+    foreach ($data['mediaAttachmentIds'] ?? array() as $path => $id) {
+        if (!isset($roles[$path]) || ($path === 'gallery/0' && $linked_cover)) continue;
+        $url = luxureat_product_attachment_url($id, $roles[$path]['type']);
+        if (is_wp_error($url)) return $url;
+        $value = &$data;
+        foreach (explode('/', $path) as $key) $value = &$value[$key];
+        $value = $url;
+        unset($value);
+        if ($roles[$path]['type'] === 'video') $data['mediaMimeTypes'][$url] = get_post_mime_type((int) $id);
+    }
+    return $data;
+}
+
+function luxureat_product_body_slots($content, $summaries, $references = array()) {
+    $result = array('proseHtml' => '', 'facts' => array());
+    if (trim($content) === '') return $result;
+    if (!class_exists('DOMDocument')) return new WP_Error('luxureat_product_parser', 'Product content unavailable.', array('status' => 503));
+    $document = new DOMDocument();
+    $previous = libxml_use_internal_errors(true);
+    try { $loaded = $document->loadHTML('<?xml encoding="UTF-8">' . $content, LIBXML_NONET); }
+    finally { libxml_clear_errors(); libxml_use_internal_errors($previous); }
+    if (!$loaded) return new WP_Error('luxureat_product_parser', 'Product content unavailable.', array('status' => 503));
+    $body = $document->getElementsByTagName('body')->item(0);
+    if (!$body) return $result;
+    $first = true; $after_facts = false;
+    $inner = function ($node) use ($document) {
+        $html = '';
+        foreach ($node->childNodes as $child) $html .= $document->saveHTML($child);
+        return $html;
+    };
+    foreach ($body->childNodes as $node) {
+        if ($node->nodeType !== XML_ELEMENT_NODE) {
+            if ($node->nodeType === XML_TEXT_NODE && trim($node->textContent) !== '') $result['proseHtml'] .= $document->saveHTML($node);
+            continue;
+        }
+        // The imported leading paragraph duplicates the separately editable native summary.
+        if ($first && $node->nodeName === 'p' && in_array($node->textContent, $summaries, true)) { $first = false; continue; }
+        $first = false;
+        if ($node->nodeName === 'dl' && !$after_facts) {
+            $label = null;
+            foreach ($node->childNodes as $fact) {
+                if ($fact->nodeName === 'dt') $label = $inner($fact);
+                if ($fact->nodeName === 'dd' && $label !== null) {
+                    $row = array('labelHtml' => $label, 'valueHtml' => $inner($fact));
+                    if ($fact->getAttribute('data-luxureat-nutrition') === '1') $row['nutrition'] = true;
+                    $result['facts'][] = $row; $label = null;
+                }
+            }
+            $after_facts = true;
+            continue;
+        }
+        if ($after_facts) {
+            $images = $node->getElementsByTagName('img');
+            $videos = $node->getElementsByTagName('video');
+            $video = $node->nodeName === 'video' ? $node : ($videos->length === 1 ? $videos->item(0) : null);
+            if ($node->nodeName === 'figure' && $node->getAttribute('class') === '' && $images->length === 1 && !$video && trim($node->textContent) === '') {
+                $src = $images->item(0)->getAttribute('src');
+                $src = $references['originals'][$src] ?? $src;
+                if (in_array($src, $references['media'] ?? array(), true)) continue;
+            }
+            if ($node->getAttribute('class') === '' && $video && !$images->length && trim($node->textContent) === '') {
+                $src = $video->getAttribute('src');
+                if (!$src && $video->getElementsByTagName('source')->length) $src = $video->getElementsByTagName('source')->item(0)->getAttribute('src') ?: $video->getElementsByTagName('source')->item(0)->getAttribute('data-src');
+                if (in_array($src, $references['media'] ?? array(), true)) continue;
+            }
+            $links = $node->getElementsByTagName('a');
+            if ($node->nodeName === 'p' && $node->getAttribute('class') === '' && $links->length === 1 && !$links->item(0)->hasAttribute('target') && !$links->item(0)->hasAttribute('rel') && trim($node->textContent) === trim($links->item(0)->textContent)) {
+                $href = $links->item(0)->getAttribute('href'); $label = trim($links->item(0)->textContent);
+                if (in_array(array('href' => $href, 'label' => $label), $references['links'] ?? array(), true)) continue;
+                if (in_array($href, $references['media'] ?? array(), true) && $label === basename(parse_url($href, PHP_URL_PATH))) continue;
+            }
+        }
+        $result['proseHtml'] .= $document->saveHTML($node);
+    }
+    return $result;
+}
+
+function luxureat_product_record($post) {
+    $data = json_decode(get_post_meta($post->ID, '_luxureat_product_data', true), true);
+    if (!is_array($data)) return array();
+    $lang = get_post_meta($post->ID, '_luxureat_lang', true);
+    if (!is_string($data['id'] ?? null) || !preg_match('/^[a-z0-9-]+$/', $data['id']) || get_post_meta($post->ID, '_luxureat_source_id', true) !== $lang . '-' . $data['id']) return array();
+    foreach (array('showcaseMedia', 'storyMedia') as $key) foreach ($data[$key] ?? array() as $index => $media) {
+        if (!is_numeric($media['ratio'] ?? null) || (float) $media['ratio'] <= 0 || !is_finite((float) $media['ratio'])) return array();
+        $data[$key][$index]['ratio'] = (float) $media['ratio'];
+    }
+    foreach ($data['showcaseVideoRatios'] ?? array() as $index => $ratio) {
+        if (!is_numeric($ratio) || (float) $ratio <= 0 || !is_finite((float) $ratio)) return array();
+        $data['showcaseVideoRatios'][$index] = (float) $ratio;
+    }
+    if (isset($data['formats'])) {
+        if (!$data['formats']) unset($data['formats']);
+        else {
+            foreach ($data['formats'] as $format) if (!preg_match('/^[a-z0-9-]+$/', (string) ($format['id'] ?? ''))) return array();
+            if (!in_array($data['defaultFormat'] ?? null, array_column($data['formats'], 'id'), true)) return array();
+        }
+    }
+    $image = luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'full') ?: '');
+    if (!isset($data['galleryIds']) && isset($data['gallery'][0]) && $data['gallery'][0] === ($data['image'] ?? '')) $data['gallery'][0] = $image;
+    return array_merge($data, array(
+        'title' => html_entity_decode(get_the_title($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        'desc' => html_entity_decode(get_the_excerpt($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        'image' => $image,
+        'thumbnail' => luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'medium_large') ?: ''),
+    ));
+}
+
+function luxureat_product_data($language) {
+    $rows = array();
+    foreach (luxureat_cms_posts('product') as $post) {
+        if ($post->post_status !== 'publish' || $post->post_password !== '' || get_post_meta($post->ID, '_luxureat_lang', true) !== $language) continue;
+        $data = luxureat_product_record($post);
+        if (!isset($data['order']) || !is_numeric($data['order'])) continue;
+        $rows[] = array('id' => get_post_meta($post->ID, '_luxureat_source_id', true), 'order' => (int) $data['order'], 'data' => array_intersect_key($data, array_flip(array('id', 'sku', 'title', 'desc', 'cardDesc', 'eyebrow', 'mainIngredients', 'unit', 'categories', 'category', 'typeKey', 'series', 'amount', 'currency', 'priceLabel', 'catalogOnly', 'available', 'stockQuantity', 'image', 'thumbnail'))));
+    }
+    usort($rows, function ($a, $b) { return ($a['order'] <=> $b['order']) ?: strcmp($a['id'], $b['id']); });
+    $products = array();
+    foreach ($rows as $row) $products[$row['id']] = $row['data'];
+    return array('products' => (object) $products);
+}
+
 // Fetch one public body on demand; never serve drafts or password-protected posts.
 function luxureat_content_body($request) {
     $kind = $request['kind'];
@@ -334,12 +503,32 @@ function luxureat_content_body($request) {
         return new WP_Error('luxureat_content_missing', 'Content unavailable.', array('status' => 404));
     }
     $content = luxureat_origin_upload_images(apply_filters('the_content', $post->post_content));
+    $originals = luxureat_content_image_originals($content);
     $news = $kind === 'news' ? json_decode(get_post_meta($post->ID, '_luxureat_news_data', true), true) : array();
     if (!is_array($news)) $news = array();
     if ($kind === 'recipe') {
         $content = luxureat_cms_recipe_content($content, $id, get_the_post_thumbnail_url($post->ID, 'full'));
     }
     $fields = $kind === 'blog' ? luxureat_blog_metadata($post) : array();
+    if ($kind === 'product') {
+        $product = json_decode(get_post_meta($post->ID, '_luxureat_product_data', true), true);
+        if (!is_array($product)) return new WP_Error('luxureat_product_missing', 'Product content unavailable.', array('status' => 404));
+        $references = array('media' => array_column(luxureat_product_media_roles($product), 'url'), 'links' => array(), 'originals' => (array) $originals);
+        $owned = get_post_meta($post->ID, '_luxureat_media_ids', true);
+        foreach (is_array($owned) ? $owned : array() as $attachment) {
+            $url = wp_get_original_image_url($attachment) ?: wp_get_attachment_url($attachment);
+            if ($url) $references['media'][] = luxureat_origin_upload_images($url);
+        }
+        foreach ($product['relatedLinks'] ?? array() as $link) $references['links'][] = array('href' => $link['href'], 'label' => $link['label']);
+        $slots = luxureat_product_body_slots($content, array($product['desc'] ?? '', html_entity_decode(get_the_excerpt($post), ENT_QUOTES | ENT_HTML5, 'UTF-8')), $references);
+        if (is_wp_error($slots)) return $slots;
+        $current = luxureat_product_record($post);
+        if (!$current) return new WP_Error('luxureat_product_missing', 'Product content unavailable.', array('status' => 404));
+        $resolved = luxureat_product_resolve_media($post, $current);
+        if (is_wp_error($resolved)) return $resolved;
+        foreach (array('details', 'descriptionSections', 'detailDescription', 'videoIds', 'showcaseVideoIds') as $unused) unset($resolved[$unused]);
+        $fields['product'] = array_merge($resolved, array('bodySlots' => $slots));
+    }
     if ($kind === 'news') $fields = array_merge(array_intersect_key($news, array_flip(array('author', 'sourceUrl'))), array(
         'category' => get_post_meta($post->ID, '_luxureat_news_category', true),
         'sourceLabel' => $news['source'] ?? '',
@@ -355,7 +544,7 @@ function luxureat_content_body($request) {
         'intro' => html_entity_decode($news['displayIntro'] ?? get_the_excerpt($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
         'image' => luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'full') ?: ''),
         'cmsHtml' => $content,
-        'imageOriginals' => luxureat_content_image_originals($content),
+        'imageOriginals' => $originals,
     )));
     // Revalidate after edits, including publication status changes, even for logged-in readers.
     $response->header('Cache-Control', 'no-store');
@@ -376,8 +565,8 @@ function luxureat_content_search($request) {
                 'type' => $kind === 'story' ? 'article' : $kind,
                 'title' => html_entity_decode(get_the_title($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'href' => luxureat_static_url(trim($parts[0], '/'), isset($parts[1]) ? '#' . $parts[1] : ''),
-                'date' => in_array($kind, array('blog', 'news'), true) ? get_the_date('Y-m-d', $post) : '',
-                'sortDate' => in_array($kind, array('blog', 'news'), true) ? get_the_date('Y-m-d H:i:s', $post) : '',
+                'date' => in_array($kind, array('blog', 'news', 'product'), true) ? get_the_date('Y-m-d', $post) : '',
+                'sortDate' => in_array($kind, array('blog', 'news', 'product'), true) ? get_the_date('Y-m-d H:i:s', $post) : '',
                 'text' => html_entity_decode(wp_strip_all_tags($post->post_excerpt . ' ' . preg_replace('~>~', '> ', $post->post_content), true), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             );
         }

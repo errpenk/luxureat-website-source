@@ -32,7 +32,7 @@ try {
     catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Missing or changed') !== false, 'Reject path traversal'); }
 } finally { unlink($GLOBALS['original']); }
 check(luxureat_seed_replace(array('nested' => array('__LUX_MEDIA__media/photo.webp', '$1 \\ literal')), array('__LUX_MEDIA__media/photo.webp' => 'https://example.test/original.webp')) === array('nested' => array('https://example.test/original.webp', '$1 \\ literal')), 'Preserve nested structure and literal text');
-check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
+check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_product_presentation', 'admin_post_luxureat_product_facts', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
 $presentation = json_decode(file_get_contents(get_template_directory() . '/blog-presentation-manifest.json'), true);
 check(count($presentation) === 144, 'All bilingual blog presentation records');
 foreach ($presentation as $row) {
@@ -56,3 +56,20 @@ foreach (array('file:///build/assets/media/unknown.webp', 'file:///build/assets/
     try { luxureat_seed_product_media_paths(array('image' => $bad), array('media/photo.webp' => array())); throw new LogicException('Unreviewed path accepted'); }
     catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Unreviewed') !== false, 'Unknown or relative media must stop for review'); }
 }
+
+$product_presentation = json_decode(file_get_contents(get_template_directory() . '/product-presentation-manifest.json'), true);
+check(count($product_presentation) === 120, 'All product presentation identities');
+$orders = array();
+foreach ($product_presentation as $row) {
+    check(array_keys($row['data']) === array('order', 'relatedContent') && $row['lang'] === substr($row['id'], 0, 2), 'Product presentation contains only original order and per-use relationship labels/links');
+    $orders[] = $row['data']['order'];
+}
+sort($orders); check($orders === range(0, 119), 'Original product order remains complete and unique');
+
+function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+$fact_data = array('details' => array(array('label' => 'Nutrition & storage', 'values' => array('Energy 250 kcal', 'Salt < 4 g'))));
+$original = '<p>Keep existing prose</p><dl><dt>Nutrition &amp; storage</dt><dd></dd><dt>Other</dt><dd>Manual existing value</dd></dl>';
+$filled = luxureat_product_missing_facts($original, $fact_data, 'en');
+check($filled['filled'] === array('Nutrition & storage') && strpos($filled['body'], 'Energy 250 kcal; Salt &lt; 4 g') !== false && strpos($filled['body'], '<dd>Manual existing value</dd>') !== false, 'Only exact empty fact slot gets current WP values');
+check(luxureat_product_missing_facts($filled['body'], $fact_data, 'en')['filled'] === array(), 'Fact backfill is idempotent and preserves nonempty/manual values');
+check(luxureat_product_missing_facts('<dl><dt>Changed label</dt><dd></dd></dl>', $fact_data, 'en')['filled'] === array(), 'Never infer fact identity from adjacent slots');

@@ -369,33 +369,9 @@ function detailPageHtml({ lang, pageKey, title, description, route, alternateRou
   return convertHtmlSource(html, lang);
 }
 
-function productPageHtml(product, imageDimensions) {
+function productPageHtml(product) {
   const alternate = productInputs.find((candidate) => candidate.lang !== product.lang && candidate.id === product.id);
-  const image = articleAsset(product.image);
-  const labels = product.lang === 'zh'
-    ? { back: '返回产品系列', facts: '产品信息' }
-    : { back: 'Back to Products', facts: 'Product information' };
-  const formatSelector = product.formats ? `<p class="lux-product-price">${product.lang === 'zh' ? '价格请询价' : 'Price on request'}</p><div class="lux-product-formats" data-product-formats><label>${product.lang === 'zh' ? '规格' : 'Format'}<select data-product-format>${product.formats.map((format) => `<option value="${format.id}" data-details="${escapeHtml(format.details)}"${format.id === product.defaultFormat ? ' selected' : ''}>${escapeHtml(format.label)}</option>`).join('')}</select></label><p data-format-details>${escapeHtml(product.formats.find((format) => format.id === product.defaultFormat).details)}</p><nav class="lux-product-downloads"><a href="${escapeHtml(articleAsset(product.specificationPdf))}" download>${product.lang === 'zh' ? '下载包装规格表 PDF' : 'Download the Packing Specification PDF'}</a><a href="${escapeHtml(articleAsset(product.cataloguePdf))}" download>${product.lang === 'zh' ? '下载 TinCaviar 产品目录 PDF' : 'Download the TinCaviar Product Catalogue PDF'}</a></nav></div>` : '';
-  const facts = (product.details || []).map(({ label, value, values }) => `<div${values ? ' class="lux-product-nutrition"' : ""}><dt>${escapeHtml(label)}</dt><dd>${values ? values.map(escapeHtml).join(product.lang === "zh" ? "；" : "; ") : escapeHtml(value)}</dd></div>`).join('');
-  const videos = (product.videoIds || []).map((videoId, index) => `<video data-lux-autoplay muted loop playsinline webkit-playsinline preload="none" poster="${escapeHtml(image)}" aria-label="${escapeHtml(product.title)} ${product.lang === 'zh' ? '视频' : 'video'} ${index + 1}"><source data-src="../assets/media/products/videos/${videoId}.mp4" type="video/mp4"></video>`).join('');
-  const videoRow = videos ? `<div class="lux-product-videos" aria-label="${product.lang === 'zh' ? '产品视频' : 'Product videos'}">${videos}</div>` : '';
-  const showcaseVideos = (product.showcaseVideoIds || []).map((videoId, index) => `<video style="--lux-media-ratio: ${product.showcaseVideoRatios[index]}; flex-grow: ${product.showcaseVideoRatios[index]}; aspect-ratio: ${product.showcaseVideoRatios[index]}" data-lux-autoplay muted loop playsinline webkit-playsinline preload="none" controls poster="${escapeHtml(image)}" aria-label="${escapeHtml(product.title)} ${product.lang === 'zh' ? '视频' : 'video'} ${index + 1}"><source data-src="../assets/media/products/videos/${videoId}.mp4" type="video/mp4"></video>`).join('');
-  const renderMediaContent = (items, story = false) => (items || []).map((media, index) => {
-    const style = story ? '' : `--lux-media-ratio: ${media.ratio}; flex-grow: ${media.ratio}; aspect-ratio: ${media.ratio}`;
-    const label = escapeHtml(`${product.title} ${product.lang === 'zh' ? '风味示意' : 'flavour inspiration'} ${index + 1}`);
-    return media.type === 'image'
-      ? `${story ? '<button type="button" class="lux-product-story-image" data-partnership-image>' : ''}<img style="${style}" src="${escapeHtml(articleAsset(media.src))}" alt="${label}" loading="lazy" decoding="async">${story ? '</button>' : ''}`
-      : `<video style="${style}" data-lux-autoplay muted loop playsinline webkit-playsinline preload="none" controls poster="${escapeHtml(articleAsset(media.poster))}" aria-label="${label}"><source data-src="${escapeHtml(articleAsset(media.src))}" type="video/mp4"></video>`;
-  }).join('');
-  const showcaseContent = renderMediaContent(product.showcaseMedia) || showcaseVideos;
-  const showcaseRow = showcaseContent ? `<div class="lux-product-showcase-videos${(product.showcaseMedia || product.showcaseVideoIds || []).length === 5 ? " has-five" : ""}${product.showcaseMedia ? ' is-mixed-media' : product.showcaseLayout === 'portrait' ? ' is-portrait' : ''}" aria-label="${product.lang === 'zh' ? '产品影像' : 'Product media'}">${showcaseContent}</div>` : '';
-  const storyContent = renderMediaContent(product.storyMedia, true);
-  const storageGallery = product.storageImages?.length ? `<div class="lux-product-storage-gallery${product.category === 'caviar' ? ' is-caviar' : ''}${product.storageImages.some((image) => image.type === 'video') ? ' has-videos' : ''}" style="--lux-storage-count: ${product.storageImages.length}">${product.storageImages.map((image, index) => image.type === 'video' ? `<div data-storage-image="${index}" class="${index === 0 ? 'is-active' : ''}"><video data-lux-autoplay muted loop playsinline webkit-playsinline preload="none" poster="${escapeHtml(articleAsset(image.poster))}" aria-label="${escapeHtml(product.title)} ${index + 1}"><source data-src="${escapeHtml(articleAsset(image.src))}" type="video/mp4"></video></div>` : `<picture data-storage-image="${index}" class="${index === 0 ? 'is-active' : ''}"><source media="(max-width: 720px)" srcset="${escapeHtml(articleAsset(image.mobileSrc))}"><img width="1200" height="675" loading="lazy" decoding="async" src="${escapeHtml(articleAsset(image.src))}" alt="${escapeHtml(`${product.title} · ${product.lang === 'zh' ? '料理应用参考' : 'Serving inspiration'} ${index + 1}`)}"></picture>`).join('')}<div class="lux-product-storage-thumbs">${product.storageImages.map((image, index) => `<button type="button" data-storage-index="${index}" aria-pressed="${index === 0}" aria-label="${escapeHtml(`${product.title} · ${product.lang === 'zh' ? '料理应用参考' : 'Serving inspiration'} ${index + 1}`)}"><img width="120" height="120" loading="lazy" decoding="async" src="${escapeHtml(articleAsset(image.poster || image.thumbSrc || image.mobileSrc))}" alt=""></button>`).join("")}</div></div>` : '';
-  const storageNotes = product.storageNotes ? `<div class="lux-product-storage-notes">${product.storageNotes.split(/\n\s*\n/).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</div>` : '';
-  const caviarLinks = product.brochure ? `<nav class="lux-reader-article-links"><a class="lux-recipe-product-link" href="${product.lang === 'zh' ? '/blog/caviar-after-opening/' : '/en/blog/caviar-after-opening/'}">${product.lang === 'zh' ? '鱼子酱开封后的保存方法' : 'How to Store Caviar After Opening'}<svg class="lux-lucide" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a><a class="lux-recipe-product-link" href="${escapeHtml(articleAsset(product.brochure))}" target="_blank" rel="noopener">${product.lang === 'zh' ? '阅读 LuxurEat 产品目录' : 'Read the LuxurEat product brochure'}<svg class="lux-lucide" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a></nav>` : '';
-  const storySection = product.detailDescription || storyContent ? `<section class="lux-reader-section lux-product-story-media"><h2>${product.lang === 'zh' ? '产品说明' : 'Product Information'}</h2>${product.descriptionSections ? `<div class="lux-caviar-description">${product.descriptionSections.map((section) => `<section><h3>${escapeHtml(section.title)}</h3><ul>${section.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul></section>`).join('')}</div>` : (product.detailDescription || product.desc).split(/\n\s*\n/).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${storyContent ? `<div class="lux-product-videos lux-elixir-story-videos">${storyContent}</div>` : ''}${videoRow}${product.videoNotes ? `<div class="lux-product-video-notes">${product.videoNotes.split(/\n\s*\n/).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</div>` : ''}${storageGallery}${storageNotes}${caviarLinks}${product.relatedLinks ? `<nav class="lux-reader-article-links">${product.relatedLinks.map((link) => `<a class="lux-recipe-product-link" href="${escapeHtml(link.href)}">${escapeHtml(link.label)} ↗</a>`).join('')}</nav>` : ''}</section>` : '';
-  const body = `<main class="lux-article-page"><div class="lux-product-page-share" data-product-share data-share-ui></div>${breadcrumbHtml(product.lang, 'product.html', product.lang === 'zh' ? '我们的产品' : 'Products', product.title)}<article class="lux-reader-layout lux-product-seo-page${product.series === 'TrufflElixir' ? ' is-elixir' : product.category === 'caviar' ? ' is-caviar' : ''}"><div class="lux-reader-rule"></div><section class="lux-reader-hero"><div class="lux-reader-hero-copy"><div class="lux-reader-meta-grid"><span>${escapeHtml(product.eyebrow)}</span><span>${escapeHtml(product.unit)}</span><span>${escapeHtml(product.manufacturer)}</span></div><h1 id="lux-reader-title">${escapeHtml(product.title)}</h1><p class="lux-reader-summary">${escapeHtml(product.desc)}</p>${formatSelector}${!product.formats && product.cataloguePdf ? `<nav class="lux-product-downloads"><a href="${escapeHtml(articleAsset(product.cataloguePdf))}" download>${product.lang === 'zh' ? '下载产品目录 PDF' : 'Download the Product Catalogue PDF'}</a></nav>` : ''}</div><figure class="lux-reader-cover"><img${imageDimensions.get(image) || ''} loading="eager" fetchpriority="high" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(product.title)}"></figure></section><section class="lux-reader-content"><aside class="lux-reader-aside"><a href="product.html">${labels.back}</a></aside><div class="lux-reader-copy"><section class="lux-reader-section"><h2>${labels.facts}</h2>${product.brochure ? `<figure><img loading="lazy" src="${escapeHtml(articleAsset(product.gallery[1]))}" alt="${escapeHtml(product.title)}"></figure>` : ""}${product.category === 'packaging' ? `<div class="lux-packaging-gallery">${product.gallery.map((src, index) => `<button type="button" data-partnership-image><img loading="lazy" src="${escapeHtml(articleAsset(src))}" alt="${escapeHtml(product.galleryAlts?.[index] || `${product.title} ${index + 1}`)}"></button>`).join('')}</div>` : ''}${showcaseRow}<dl class="lux-seo-facts">${facts}</dl></section>${storySection}</div></section></article></main>`;
-  const html = detailPageHtml({ lang: product.lang, pageKey: 'products', title: product.title, description: product.cardDesc || product.desc, route: productRoute(product), alternateRoute: productRoute(alternate || product), body });
+  const html = detailPageHtml({ lang: product.lang, pageKey: 'products', title: product.title, description: product.cardDesc || product.desc, route: productRoute(product), alternateRoute: productRoute(alternate || product), body: `<?php luxureat_render_product_detail('${escapePhpString(product.lang + '-' + product.id)}', '${product.lang}'); ?>` });
   return product.lang === 'zh' && product.category === 'caviar'
     ? html.replace(/(KingHwaOldSong|LuxurEatZhiSong)-(?:caviar-critical|labels-critical|site)\.woff2/g, '$1-caviar-detail.woff2').replaceAll('-site-font7', '')
     : html;
@@ -489,7 +465,7 @@ function buildSeoCatalogPhp() {
   const productRows = productInputs.map((product) => {
     const alternate = productInputs.find((candidate) => candidate.lang !== product.lang && candidate.id === product.id);
     const image = String(product.image || '').split('/assets/')[1] || 'media/brand/home-hero-truffle-poster.webp';
-    return `        '${productRoute(product)}' => array('title' => '${escapePhpString(product.title)} | LuxurEat', 'description' => '${escapePhpString(product.cardDesc || product.desc)}', 'lang' => '${product.lang}', 'alternate' => '${productRoute(alternate || product)}', 'indexable' => true, 'type' => 'WebPage', 'contentType' => 'Product', 'cms_kind' => 'product', 'cms_source' => '${escapePhpString(product.id)}', 'image' => '${escapePhpString(image)}', 'sku' => '${escapePhpString(product.sku)}', 'brand' => '${escapePhpString(product.brand || 'LuxurEat')}', 'category' => '${escapePhpString(product.eyebrow)}'),`;
+    return `        '${productRoute(product)}' => array('title' => '${escapePhpString(product.title)} | LuxurEat', 'description' => '${escapePhpString(product.cardDesc || product.desc)}', 'lang' => '${product.lang}', 'alternate' => '${productRoute(alternate || product)}', 'indexable' => true, 'type' => 'WebPage', 'contentType' => 'Product', 'cms_kind' => 'product', 'cms_source' => '${escapePhpString(product.lang + '-' + product.id)}', 'image' => '${escapePhpString(image)}', 'sku' => '${escapePhpString(product.sku)}', 'brand' => '${escapePhpString(product.brand || 'LuxurEat')}', 'category' => '${escapePhpString(product.eyebrow)}'),`;
   });
   const recipeRows = recipeInputs.map((article) => {
     const alternate = recipeInputs.find((candidate) => candidate.lang !== article.lang && candidate.slug === article.slug);
@@ -558,6 +534,8 @@ require_once __DIR__ . '/news-migration.php';
 require_once __DIR__ . '/catalog-sync.php';
 require_once __DIR__ . '/content-seed.php';
 require_once __DIR__ . '/content-runtime.php';
+require_once __DIR__ . '/product-detail.php';
+require_once __DIR__ . '/product-editor.php';
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
@@ -1349,6 +1327,12 @@ ${byPath}
         if (!isset($catalog[$handle])) {
             continue;
         }
+        if ($handle === 'product-data') {
+            wp_register_script('luxureat-product-data', false, array(), null, true);
+            wp_enqueue_script('luxureat-product-data');
+            wp_add_inline_script('luxureat-product-data', 'window.LUXUREAT_PRODUCT_DATA = ' . wp_json_encode(luxureat_product_data(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
+            continue;
+        }
         if ($handle === 'brand-news-data') {
             wp_register_script('luxureat-brand-news-data', false, array(), null, true);
             wp_enqueue_script('luxureat-brand-news-data');
@@ -1393,7 +1377,7 @@ ${byPath}
         if ($handle === 'search') {
             wp_add_inline_script('luxureat-search', 'window.LUXUREAT_WP_SEARCH = ' . wp_json_encode(rest_url('luxureat/v1/search/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
         }
-        if (in_array($handle, array('academy', 'journal'), true)) {
+        if (in_array($handle, array('academy', 'journal', 'products'), true)) {
             wp_add_inline_script('luxureat-' . $handle, 'window.LUXUREAT_WP_CONTENT = ' . wp_json_encode(rest_url('luxureat/v1/content/')) . ';', 'before');
         }
         if ($handle === 'core') {
@@ -1984,6 +1968,8 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
+  for (const name of ['product-detail.php', 'product-editor.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  fs.copyFileSync(path.join(sourceDir, 'scripts/templates/product-presentation-manifest.json'), path.join(themeDir, 'product-presentation-manifest.json'));
   for (const name of ['public-content.php', 'public-content-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const storyInputs = Object.entries(journalInputs).filter(([, article]) => article.type !== 'recipe').map(([id, article]) => ({...article, id, lang:id.startsWith('zh-') ? 'zh' : 'en', body:renderArticleContent(article.opening || []) + (article.sections || []).map(([heading, paragraphs], i) => `<h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${(article.sectionMedia?.[i] || []).map(media => `<figure><img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt || heading)}"></figure>`).join('')}`).join('') + (article.quote ? `<blockquote>${escapeHtml(article.quote)}</blockquote>` : '')}));
   write(path.join(themeDir, 'content-seed-manifest.json'), JSON.stringify(contentSeed(sourceDir, productInputs, loadData('assets/data/gallery.js', 'LUXUREAT_GALLERY_DATA'), eventInputs, storyInputs)));
@@ -2035,7 +2021,7 @@ async function build() {
     write(path.join(themeDir, 'pages', article.lang, 'blog', `${article.slug}.php`), articlePageHtml(article));
   }
   for (const product of productInputs) {
-    write(path.join(themeDir, 'pages', product.lang, 'product', `${product.id}.php`), productPageHtml(product, articleImageDimensions));
+    write(path.join(themeDir, 'pages', product.lang, 'product', `${product.id}.php`), productPageHtml(product));
   }
   for (const recipe of recipeInputs) {
     write(path.join(themeDir, 'pages', recipe.lang, 'recipe', `${recipe.slug}.php`), recipePageHtml(recipe, articleImageDimensions));

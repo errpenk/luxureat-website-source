@@ -74,8 +74,12 @@ jobs:
           php qa/verify_migration_pilot.php
           php qa/verify_content_seed.php
           php qa/verify_content_runtime.php
+          php qa/verify_product_body.php
+          php qa/verify_product_detail.php
+          php qa/verify_product_editor.php
           node qa/verify_academy_runtime.cjs
           node qa/verify_news_runtime.cjs
+          node qa/verify_product_runtime.cjs
           php qa/verify_public_content.php
 
       - name: Add GitHub deploy key

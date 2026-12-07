@@ -71,9 +71,14 @@ const academyIndex = fs.readFileSync(path.join(root, "assets/data/academy-index.
 const linkedRuntimes = `${journalRuntime}\n${productRuntime}`;
 const directRecipeSlugs = [...linkedRuntimes.matchAll(/recipe\.html\?recipe=([a-z0-9-]+)/g)].map(([, slug]) => slug);
 const helperRecipeSlugs = [...linkedRuntimes.matchAll(/recipeLink\("([a-z0-9-]+)"/g)].map(([, slug]) => slug);
-const productRecipeSlugs = [...productRuntime.matchAll(/recipeRef\("([a-z0-9-]+)"/g)].map(([, slug]) => slug);
-const productGuideSlugs = [...productRuntime.matchAll(/guideRef\("([a-z0-9-]+)"/g)].map(([, slug]) => slug);
-assert(productRuntime.includes('guideRef("caviar-after-opening"') && productRuntime.includes('product.categories?.includes("caviar")'), "caviar products do not link to the opened-caviar storage article");
+const productPresentation = JSON.parse(fs.readFileSync(path.join(root, "scripts/templates/product-presentation-manifest.json"), "utf8"));
+const productLinks = productPresentation.flatMap(row => (row.data.relatedContent?.links || []).map(([, href]) => href));
+const productRecipeSlugs = productLinks.map(href => href.match(/#reader-(?:zh|en)-recipe-([a-z0-9-]+)$/)?.[1]).filter(Boolean);
+const productGuideSlugs = productLinks.map(href => href.match(/#reader-(?:zh|en)-academy-([a-z0-9-]+)$/)?.[1]).filter(Boolean);
+for (const lang of ["zh", "en"]) for (const id of ["beluga", "amur", "royal-baerii", "russian-oscetra", "royal-kaluga", "royal-oscetra"]) {
+  const row = productPresentation.find(row => row.id === `${lang}-${id}`);
+  assert(row?.data.relatedContent.links.some(([, href]) => href.endsWith(`#reader-${lang}-academy-caviar-after-opening`)), `caviar product ${lang}-${id} must retain its opened-caviar storage guide`);
+}
 const recipeLinkSlugs = [...directRecipeSlugs, ...helperRecipeSlugs, ...productRecipeSlugs];
 for (const slug of recipeLinkSlugs) {
   for (const lang of ["zh", "en"]) assert(journalData.includes(`"${lang}-recipe-${slug}":`) || journalData.includes(`addDocumentedRecipe("${slug}"`), `mapped ${lang} recipe is missing: ${slug}`);
@@ -102,7 +107,7 @@ assert(journalRuntime.includes('class="lux-reader-article-links"') && journalRun
 assert(integrationCss.includes(".lux-reader-article-links { display: flex; flex-direction: column;"), "knowledge article links are not displayed one per line");
 assert(productRuntime.includes("productFamily") && productRuntime.includes("productUse") && productRuntime.includes(".sort((a, b) => b.score - a.score"), "product recommendations are not deterministically ranked by relevance");
 assert(journalRuntime.includes('data-lux-cta-location="article-body"') && journalRuntime.includes('data-lux-cta-location="recipe-details"'), "contextual article or recipe links are missing");
-assert(journalRuntime.includes("safeDetailHref") && journalRuntime.includes('detailHref("recipe"') && productRuntime.includes('detailHref("recipe"'), "contextual links still depend on WordPress-reserved query variables or static relative paths");
+assert(journalRuntime.includes("safeDetailHref") && journalRuntime.includes('detailHref("recipe"') && productLinks.every(href => href.startsWith('/') && !/[?&](?:p|page_id|name)=/.test(href)), "contextual links still depend on WordPress-reserved query variables or static relative paths");
 assert(journalRuntime.includes('.replace(/^([a-z-]+)\\.html(?=[?#]|$)/, (_, page) => pageHref(page))'), "contextual page links are not converted to deployed pretty URLs");
 assert(coreRuntime.includes('luxGetCookieConsent() !== "analytics"') && coreRuntime.includes('window.luxTrack("cta_click"'), "CTA analytics do not respect consent or emit the expected event");
 assert(journalRuntime.includes('get("recipe")') && productRuntime.includes('get("product")'), "public recipe or product query route is not handled");
