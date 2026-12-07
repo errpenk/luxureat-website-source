@@ -162,7 +162,8 @@ assert(functionsPhp.includes("'/catalogues/tin-caviar-brochure.pdf' =>") && func
 assert(!/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(functionsPhp), 'functions.php contains no invalid control characters');
 assert(functionsPhp.includes("preg_replace('#/+#', '/', $path)"), 'functions.php normalizes repeated slashes with a valid PHP regex');
 assert(functionsPhp.includes('function luxureat_static_url('), 'functions.php provides host-compatible route URLs');
-assert(functionsPhp.includes("'type' => 'WebPage', 'contentType' => 'Product'") && functionsPhp.includes("'type' => 'Recipe'") && functionsPhp.includes("'type' => 'NewsArticle'") && functionsPhp.includes("'@type' => 'BreadcrumbList'"), 'theme exposes catalog, Recipe, NewsArticle and breadcrumb structured data');
+const nativeSeo = read(path.join(themeDir, 'native-seo.php'));
+assert(nativeSeo.includes('function luxureat_static_seo_catalog()') && nativeSeo.includes("'contentType'=>'Product'") && nativeSeo.includes("'recipe'=>'Recipe'") && nativeSeo.includes("'news'=>'NewsArticle'") && functionsPhp.includes("'@type' => 'BreadcrumbList'"), 'theme exposes native catalog, Recipe, NewsArticle and breadcrumb structured data');
 assert(!fs.existsSync(path.join(themeDir, 'pages/zh/events')) && !fs.existsSync(path.join(themeDir, 'pages/en/events')), 'removed standalone event layouts are not generated');
 assert(functionsPhp.includes("wp_safe_redirect(luxureat_static_url($brand_route, '#event-' . rawurlencode($matches[2])), 301)"), 'legacy standalone event URLs redirect to the Brand News reader');
 const zhRecipePages = fs.readdirSync(path.join(themeDir, 'pages/zh/recipe')).filter((file) => file.endsWith('.php'));
@@ -186,7 +187,7 @@ assert(functionsPhp.includes("'zh/brand.html' => 'zh/brand'") && functionsPhp.in
 assert(functionsPhp.includes("'en/certification' => '/en/certification/'"), 'functions.php maps the English certification route');
 assert(functionsPhp.includes("'en/caviar' => 'en/product'"), 'legacy English caviar route redirects to product');
 assert(functionsPhp.includes("'en/private' => 'en/cooperation'"), 'legacy English private route redirects to cooperation');
-assert(functionsPhp.includes('function luxureat_static_seo_head()') && functionsPhp.includes("rel=\"canonical\"") && functionsPhp.includes("hreflang=\"zh-CN\"") && functionsPhp.includes('application/ld+json'), 'functions.php emits canonical, alternate-language, social and structured SEO metadata');
+assert(functionsPhp.includes('function luxureat_static_seo_head()') && functionsPhp.includes('rel="canonical"') && functionsPhp.includes('hreflang="') && functionsPhp.includes('JSON_HEX_TAG'), 'functions.php emits canonical, alternate-language, social and safe structured SEO metadata');
 assert(functionsPhp.includes('luxureat_static_disable_yoast_output') && functionsPhp.includes("remove_action('wpseo_head'") && functionsPhp.includes('Front_End_Integration::class'), 'static routes use the theme SEO output without duplicate Yoast metadata');
 assert(!functionsPhp.includes("add_query_arg('luxureat_path'"), 'functions.php does not generate query-based route URLs');
 assert(!functionsPhp.includes('wp_ajax_nopriv_luxureat_account') && !functionsPhp.includes('wc_create_new_customer') && !functionsPhp.includes('wp_signon('), 'functions.php does not expose consumer account registration or login endpoints');

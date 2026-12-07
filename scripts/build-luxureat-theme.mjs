@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import process from 'node:process';
 import sharp from 'sharp';
@@ -228,8 +229,8 @@ function convertHtmlSource(html, lang) {
     ]) footer = footer.replace(pattern, () => sharedSlot(role));
     return footer;
   });
-  html = html.replace(/<title>([^<]*)<\/title>/i, (_tag, title) => `<title><?php echo esc_html(luxureat_static_seo_value('title', '${escapePhpString(title)}')); ?></title>`);
-  html = html.replace(/<meta name="description" content="([^"]*)">/i, (_tag, description) => `<meta name="description" content="<?php echo esc_attr(luxureat_static_seo_value('description', '${escapePhpString(description)}')); ?>">`);
+  html = html.replace(/<title>([^<]*)<\/title>/i, (_tag, title) => `<title><?php echo esc_html(luxureat_static_seo_value('title')); ?></title>`);
+  html = html.replace(/<meta name="description" content="([^"]*)">/i, (_tag, description) => `<meta name="description" content="<?php echo esc_attr(luxureat_static_seo_value('description')); ?>">`);
   html = html.replace(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>\s*/gi, '');
   html = html.replace(/(<figure class="lux-reader-cover"><img\b[^>]*\bsizes=)"[^"]*"/g, '$1"(max-width: 708px) calc(100vw - 28px), (max-width: 840px) 680px, (max-width: 1220px) calc(42.5vw - 34px), 485px"');
   html = html.replace(/<img\b[^>]*>/g, (tag) => /\bloading="lazy"/.test(tag)
@@ -487,7 +488,6 @@ function buildSeoCatalogPhp() {
 
 function functionsPhp() {
   const { catalog, byPath } = buildAssetCatalogPhp();
-  const seoCatalog = buildSeoCatalogPhp();
   const eventIds = [...new Set(eventInputs.map((event) => event.id))];
   return `<?php
 if (!defined('ABSPATH')) {
@@ -545,6 +545,7 @@ require_once __DIR__ . '/page-media.php';
 require_once __DIR__ . '/page-background.php';
 require_once __DIR__ . '/shared-content.php';
 require_once __DIR__ . '/collection-pages.php';
+require_once __DIR__ . '/native-seo.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
@@ -948,7 +949,7 @@ function luxureat_static_publish_root_metadata() {
             continue;
         }
 
-        $contents = file_get_contents($source);
+        $contents = $filename === 'sitemap.xml' ? luxureat_seo_sitemap() : file_get_contents($source);
         $target_hash = is_readable($target) ? hash_file('sha256', $target) : false;
         if ($contents === false || (is_string($target_hash) && hash_equals(hash('sha256', $contents), $target_hash))) {
             continue;
@@ -986,6 +987,12 @@ function luxureat_static_search_metadata_endpoint() {
         return;
     }
 
+    if ($request_path === '/sitemap.xml') {
+        status_header(200); nocache_headers();
+        header('Content-Type: application/xml; charset=UTF-8');
+        if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo luxureat_seo_sitemap();
+        exit;
+    }
     $file = get_template_directory() . '/' . $files[$request_path][0];
     if (!is_file($file) || !is_readable($file)) {
         return;
@@ -1062,55 +1069,6 @@ function luxureat_baidu_site_verification() {
 }
 add_action('template_redirect', 'luxureat_baidu_site_verification', -100);
 
-function luxureat_static_seo_catalog() {
-    return array(
-${seoCatalog}
-    );
-}
-
-function luxureat_cms_seo_overrides($route) {
-    static $cache = array();
-    if (isset($cache[$route])) return $cache[$route];
-    $cache[$route] = array();
-    $catalog = luxureat_static_seo_catalog();
-    if (!isset($catalog[$route])) return $cache[$route];
-    $meta = $catalog[$route];
-    $post = null;
-    if (isset($meta['cms_source'], $meta['cms_kind'])) {
-        if ($meta['cms_kind'] === 'page') {
-            static $pages = null;
-            if ($pages === null) $pages = function_exists('luxureat_migration_pages') ? luxureat_migration_pages() : array();
-            if (in_array($route, (array) get_option('luxureat_migration_enabled', array()), true)) $post = $pages[$route] ?? null;
-        } else {
-            $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], $meta['cms_kind']);
-        }
-    } elseif ($route === 'en/news/truffelixir-sweet-world') {
-        $post = get_page_by_path('trufflelixir-where-truffle-meets-the-world-of-sweets', OBJECT, 'post');
-    }
-    if (!$post || $post->post_status !== 'publish' || ($post->post_password ?? '') !== '') return $cache[$route];
-    foreach (array('title' => '_yoast_wpseo_title', 'description' => '_yoast_wpseo_metadesc') as $field => $key) {
-        $value = get_post_meta($post->ID, $key, true);
-        if (!is_string($value) || trim($value) === '') continue;
-        if (function_exists('wpseo_replace_vars')) $value = wpseo_replace_vars($value, $post);
-        $value = trim(wp_strip_all_tags($value));
-        if ($value !== '') $cache[$route][$field] = $value;
-    }
-    if (($meta['cms_kind'] ?? '') !== 'page') {
-        $tags = wp_get_post_terms($post->ID, 'post_tag', array('fields' => 'names'));
-        if (!is_wp_error($tags) && $tags) $cache[$route]['keywords'] = $tags;
-    }
-    return $cache[$route];
-}
-
-function luxureat_static_seo_value($field, $fallback) {
-    $path = luxureat_static_current_path();
-    $aliases = luxureat_static_aliases();
-    $route = isset($aliases[$path]) ? $aliases[$path] : $path;
-    if ($route === '' || $route === '__home') $route = 'zh';
-    $values = luxureat_cms_seo_overrides($route);
-    return isset($values[$field]) ? $values[$field] : html_entity_decode($fallback, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
-
 function luxureat_cms_canonical($canonical) {
     if (!is_singular('post') || is_preview()) return $canonical;
     $post = get_queried_object();
@@ -1121,7 +1079,7 @@ function luxureat_cms_canonical($canonical) {
     if (!$source || !$lang || !$kind) return $canonical;
     foreach (luxureat_static_seo_catalog() as $route => $meta) {
         if (($meta['cms_source'] ?? '') === $source && ($meta['cms_kind'] ?? '') === $kind && $meta['lang'] === $lang) {
-            return luxureat_static_url($route);
+            return luxureat_seo_canonical($post, $route);
         }
     }
     return $canonical;
@@ -1181,11 +1139,10 @@ function luxureat_static_seo_head() {
         return;
     }
 
-    $meta = array_replace($catalog[$route], luxureat_cms_seo_overrides($route));
+    $meta = $catalog[$route];
     if (!luxureat_content_route_available($route)) return;
-    $post = null;
-    if (!empty($meta['cms_source']) && ($meta['cms_kind'] ?? '') !== 'page') {
-        $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], $meta['cms_kind']);
+    $post = get_post($meta['native_id']);
+    if (($meta['cms_kind'] ?? '') !== 'page') {
         if ($post) {
             $meta['datePublished'] = get_the_date('c', $post);
             $meta['dateModified'] = get_the_modified_date('c', $post);
@@ -1196,33 +1153,41 @@ function luxureat_static_seo_head() {
         if (is_wp_error($article)) return;
         $meta = array_replace($meta, luxureat_recipe_seo($article));
     }
-    $alternate = isset($catalog[$meta['alternate']]) ? $catalog[$meta['alternate']] : null;
-    $zh_route = $meta['lang'] === 'zh' ? $route : $meta['alternate'];
-    $canonical = luxureat_static_url($route);
-    if (in_array($route, array('zh/product', 'en/product'), true) && isset($_GET['category'])) {
-        echo '<meta name="robots" content="noindex, follow">' . "\n";
-    }
-    $image = $post ? luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'full') ?: '') : (!empty($meta['image']) ? get_template_directory_uri() . '/assets/' . $meta['image'] : '');
+    $canonical = luxureat_seo_canonical($post, $route);
+    $robots = array();
+    if (!$meta['indexable'] || (in_array($route, array('zh/product', 'en/product'), true) && isset($_GET['category']))) $robots[] = 'noindex';
+    if (get_post_meta($post->ID, '_yoast_wpseo_meta-robots-nofollow', true) === '1') $robots[] = 'nofollow';
+    foreach (explode(',', (string) get_post_meta($post->ID, '_yoast_wpseo_meta-robots-adv', true)) as $token) if (in_array(trim($token), array('noimageindex', 'noarchive', 'nosnippet'), true)) $robots[] = trim($token);
+    if ($robots) echo '<meta name="robots" content="' . esc_attr(implode(', ', array_unique($robots))) . '">' . "\n";
+    $image = luxureat_seo_image($post);
+    $twitter_image = metadata_exists('post', $post->ID, '_yoast_wpseo_twitter-image') || metadata_exists('post', $post->ID, '_yoast_wpseo_twitter-image-id') ? luxureat_seo_image($post, 'twitter') : $image;
+    $site = get_option('wpseo_titles', array());
+    $site_name = $site['website_name'] ?? get_bloginfo('name');
+    $publisher = array('@type'=>'Organization', 'name'=>$site['company_name'] ?? $site_name, 'url'=>luxureat_static_url('zh'));
+    $logo = !empty($site['company_logo_id']) ? wp_get_attachment_image_url((int) $site['company_logo_id'], 'full') : '';
+    if ($logo) $publisher['logo'] = array('@type'=>'ImageObject', 'url'=>$logo);
     echo '<link rel="canonical" href="' . esc_url($canonical) . '">' . "\n";
-    echo '<link rel="alternate" hreflang="zh-CN" href="' . esc_url(luxureat_static_url($zh_route)) . '">' . "\n";
-    if ($alternate) {
-        $en_route = $meta['lang'] === 'en' ? $route : $meta['alternate'];
-        echo '<link rel="alternate" hreflang="en" href="' . esc_url(luxureat_static_url($en_route)) . '">' . "\n";
+    if ($meta['indexable']) {
+        echo '<link rel="alternate" hreflang="' . ($meta['lang'] === 'zh' ? 'zh-CN' : 'en') . '" href="' . esc_url($canonical) . '">' . "\n";
+        $alternate = $catalog[$meta['alternate']] ?? null;
+        if ($alternate && $alternate['indexable'] && luxureat_content_route_available($meta['alternate'])) {
+            echo '<link rel="alternate" hreflang="' . ($alternate['lang'] === 'zh' ? 'zh-CN' : 'en') . '" href="' . esc_url(luxureat_seo_canonical(get_post($alternate['native_id']), $meta['alternate'])) . '">' . "\n";
+        }
     }
     $content_type = isset($meta['contentType']) ? $meta['contentType'] : $meta['type'];
     $is_article = in_array($meta['type'], array('Article', 'NewsArticle'), true);
     $og_type = $is_article ? 'article' : ($content_type === 'Product' ? 'product' : 'website');
     echo '<meta property="og:type" content="' . esc_attr($og_type) . '">' . "\n";
-    echo '<meta property="og:site_name" content="LuxurEat">' . "\n";
+    echo '<meta property="og:site_name" content="' . esc_attr($site_name) . '">' . "\n";
     echo '<meta property="og:locale" content="' . esc_attr($meta['lang'] === 'zh' ? 'zh_CN' : 'en_US') . '">' . "\n";
-    echo '<meta property="og:title" content="' . esc_attr($meta['title']) . '">' . "\n";
-    echo '<meta property="og:description" content="' . esc_attr($meta['description']) . '">' . "\n";
+    echo '<meta property="og:title" content="' . esc_attr(luxureat_seo_text($post, '_yoast_wpseo_opengraph-title', $meta['title'])) . '">' . "\n";
+    echo '<meta property="og:description" content="' . esc_attr(luxureat_seo_text($post, '_yoast_wpseo_opengraph-description', $meta['description'])) . '">' . "\n";
     echo '<meta property="og:url" content="' . esc_url($canonical) . '">' . "\n";
     if ($image !== '') echo '<meta property="og:image" content="' . esc_url($image) . '">' . "\n";
     echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-    echo '<meta name="twitter:title" content="' . esc_attr($meta['title']) . '">' . "\n";
-    echo '<meta name="twitter:description" content="' . esc_attr($meta['description']) . '">' . "\n";
-    if ($image !== '') echo '<meta name="twitter:image" content="' . esc_url($image) . '">' . "\n";
+    echo '<meta name="twitter:title" content="' . esc_attr(luxureat_seo_text($post, '_yoast_wpseo_twitter-title', $meta['title'])) . '">' . "\n";
+    echo '<meta name="twitter:description" content="' . esc_attr(luxureat_seo_text($post, '_yoast_wpseo_twitter-description', $meta['description'])) . '">' . "\n";
+    if ($twitter_image !== '') echo '<meta name="twitter:image" content="' . esc_url($twitter_image) . '">' . "\n";
     $schema = array(
         '@context' => 'https://schema.org',
         '@type' => $content_type,
@@ -1233,7 +1198,7 @@ function luxureat_static_seo_head() {
         'url' => $canonical,
         'image' => $image !== '' ? $image : null,
         'inLanguage' => $content_type === 'Product' ? null : ($meta['lang'] === 'zh' ? 'zh-CN' : 'en'),
-        'isPartOf' => $content_type === 'Product' ? null : array('@type' => 'WebSite', 'name' => 'LuxurEat', 'url' => luxureat_static_url('zh')),
+        'isPartOf' => $content_type === 'Product' ? null : array('@type' => 'WebSite', 'name' => $site_name, 'url' => luxureat_static_url('zh')),
         'sku' => $content_type === 'Product' ? $meta['sku'] : null,
         'brand' => $content_type === 'Product' ? array('@type' => 'Brand', 'name' => $meta['brand']) : null,
         'category' => in_array($content_type, array('Product', 'Recipe'), true) ? $meta['category'] : null,
@@ -1248,15 +1213,15 @@ function luxureat_static_seo_head() {
         'recipeIngredient' => $meta['type'] === 'Recipe' ? $meta['ingredients'] : null,
         'recipeInstructions' => $meta['type'] === 'Recipe' ? array_map(function ($step) { return array('@type' => 'HowToStep', 'text' => $step); }, $meta['instructions']) : null,
         'nutrition' => $meta['type'] === 'Recipe' && $meta['nutrition'] ? array('@type' => 'NutritionInformation', 'description' => $meta['nutrition']) : null,
-        'author' => $meta['type'] === 'Recipe' || $is_article ? array('@type' => 'Organization', 'name' => isset($meta['author']) ? $meta['author'] : 'LuxurEat', 'url' => luxureat_static_url('zh')) : null,
+        'author' => $meta['type'] === 'Recipe' || $is_article ? array('@type' => 'Organization', 'name' => isset($meta['author']) ? $meta['author'] : $publisher['name'], 'url' => luxureat_static_url('zh')) : null,
         'datePublished' => $is_article && !empty($meta['datePublished']) ? $meta['datePublished'] : null,
         'dateModified' => $is_article && !empty($meta['datePublished']) ? ($meta['dateModified'] ?? $meta['datePublished']) : null,
-        'publisher' => $is_article || $content_type === 'WebPage' ? array('@type' => 'Organization', 'name' => 'LuxurEat', 'url' => luxureat_static_url('zh'), 'logo' => array('@type' => 'ImageObject', 'url' => get_template_directory_uri() . '/assets/media/brand/luxureat-logo.png')) : null,
+        'publisher' => $is_article || $content_type === 'WebPage' ? $publisher : null,
     );
     $schema = array_filter($schema, function ($value) { return $value !== null; });
-    echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
+    echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "\n";
     if ($route === 'zh') {
-        echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'LuxurEat', 'alternateName' => array('LuxurEat China', '露意膳'), 'url' => luxureat_static_url('zh')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
+        echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $site_name, 'url' => luxureat_static_url('zh')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "\n";
     }
     $parent_slugs = array('Article' => 'blog', 'NewsArticle' => 'brand', 'Product' => 'product', 'Event' => 'brand', 'Recipe' => 'recipe');
     if (isset($parent_slugs[$content_type])) {
@@ -1278,7 +1243,7 @@ function luxureat_static_seo_head() {
                 array('@type' => 'ListItem', 'position' => 3, 'name' => preg_replace('/ \\| LuxurEat$/', '', $meta['title']), 'item' => $canonical),
             ),
         );
-        echo '<script type="application/ld+json">' . wp_json_encode($breadcrumb, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
+        echo '<script type="application/ld+json">' . wp_json_encode($breadcrumb, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "\n";
     }
 }
 remove_action('wp_head', 'rel_canonical');
@@ -1952,6 +1917,9 @@ async function build() {
 
   write(path.join(themeDir, 'style.css'), styleCss());
   write(path.join(themeDir, 'functions.php'), functionsPhp());
+  const seoImage = 'media/brand/home-hero-truffle-poster.webp';
+  const seoImageHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(sourceDir, 'assets', seoImage))).digest('hex');
+  write(path.join(themeDir, 'seo-seed-manifest.php'), `<?php\nreturn array('records' => array(\n${buildSeoCatalogPhp()}\n), 'image' => array('sha256' => '${seoImageHash}'));\n`);
   const blogPresentationFields = ['lang', 'slug', 'topic', 'topicLabel', 'artClass', 'eyebrow', 'meta', 'archive', 'asideSummary', 'relatedSlugs', 'related', 'column', 'wideCover', 'keyword'];
   write(path.join(themeDir, 'blog-presentation-manifest.json'), JSON.stringify(articleInputs.map(article => ({ kind: 'blog', id: `${article.lang}-academy-${article.slug}`, lang: article.lang, data: { ...Object.fromEntries(blogPresentationFields.filter(key => article[key] !== undefined).map(key => [key, article[key]])), sourceOrder: academyInputs.order.indexOf(article.slug) } }))));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/page-migration.php'), path.join(themeDir, 'page-migration.php'));
@@ -1976,7 +1944,7 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
-  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php', 'collection-pages.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php', 'collection-pages.php', 'native-seo.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json', 'shared-content-manifest.json', 'collection-pages-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const backgrounds = JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/templates/page-background-manifest.json'), 'utf8'));
   const backgroundCssFile = path.join(themeDir, 'assets/css/market-services.css');

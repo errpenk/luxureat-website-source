@@ -5,11 +5,13 @@ function luxureat_content_changed($id) {
     $post = get_post($id);
     if (!$post || $post->post_type === 'revision') return;
     if ($post->post_type !== 'attachment' && !get_post_meta($id, '_luxureat_kind', true) && !get_post_meta($id, '_luxureat_migration_route', true)) return;
+    $GLOBALS['luxureat_seo_catalog'] = null;
     static $queued = false;
     if ($queued) return;
     $queued = true;
     // Shared cards, custom routes and search must refresh after the complete editor request.
     add_action('shutdown', function () {
+        if (function_exists('luxureat_static_publish_root_metadata')) luxureat_static_publish_root_metadata();
         if (function_exists('wp_cache_clear_cache')) wp_cache_clear_cache();
     });
 }
@@ -21,7 +23,8 @@ foreach (array('added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $
 
 function luxureat_content_route_available($route) {
     $catalog = luxureat_static_seo_catalog();
-    $meta = $catalog[$route] ?? array();
+    if (!isset($catalog[$route])) return false;
+    $meta = $catalog[$route];
     if (($meta['cms_kind'] ?? '') === 'page') {
         $source = $meta['cms_source']; $pages = luxureat_migration_pages(); $page = $pages[$source] ?? null;
         return $page && $page->post_status === 'publish' && ($page->post_password ?? '') === '' && strpos($page->post_content, '<?') === false && in_array($source, (array) get_option('luxureat_migration_enabled', array()), true);
