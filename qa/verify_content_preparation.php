@@ -21,3 +21,17 @@ check(strpos($body,"get_option('luxureat_seed_log'")!==false&&strpos($body,"'_lu
 $controls=file_get_contents(__DIR__.'/../scripts/templates/content-preparation/page-media.php');
 check(strpos($controls,"realpath(get_template_directory() . '/pages')")!==false&&strpos($controls,"array('zh', 'en', 'zh/product', 'en/product')")!==false,'Resolve audited control templates from the active theme and only the four reviewed routes.');
 echo "PASS isolated admin-only preparation, all capabilities/nonce guards, original metadata keys, no automatic public hooks and ordered bounded migration steps.\n";
+
+$seo=file_get_contents(__DIR__.'/../scripts/templates/content-preparation/native-seo.php');
+check(preg_match('~foreach \(\$values as \$key=>\$value\) \{(.*?)\n            \}~s',$seo,$match)===1,'Native SEO storage loop exists.');
+$store=[];$discard=false;$writes=0;
+function metadata_exists($type,$id,$key){return array_key_exists($key,$GLOBALS['store']);}
+function get_post_meta($id,$key,$single){return$GLOBALS['store'][$key]??'';}
+function wp_slash($value){return$value;}
+function add_post_meta($id,$key,$value,$unique){$GLOBALS['writes']++;if($GLOBALS['discard']||!is_string($value))return true;$GLOBALS['store'][$key]=$value;return 1;}
+$post=(object)['ID'=>42];$values=['_yoast_wpseo_opengraph-image-id'=>123];$fields=[];eval('foreach ($values as $key=>$value) {'.$match[1].'}');
+check(($store['_yoast_wpseo_opengraph-image-id']??null)==='123'&&$writes===1,'Yoast text sanitizers receive string IDs that actually persist.');
+$store=[];$discard=true;$fields=[];
+try{eval('foreach ($values as $key=>$value) {'.$match[1].'}');throw new LogicException('Discarded metadata must stop the batch');}catch(RuntimeException$e){check(strpos($e->getMessage(),'SEO field was not persisted;')===0&&$fields===[],'A true filter return is not proof of persistence; stop before counting or retrying.');}
+$store=['_yoast_wpseo_opengraph-image-id'=>''];$writes=0;$fields=[];eval('foreach ($values as $key=>$value) {'.$match[1].'}');check($writes===0&&$fields===[],'Retain existing intentional empty values.');
+echo"PASS Yoast string-ID compatibility, actual metadata readback, discarded-write stop and existing-empty preservation.\n";
