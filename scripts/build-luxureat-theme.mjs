@@ -551,6 +551,7 @@ require_once __DIR__ . '/legacy-media.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
+require_once __DIR__ . '/content-preparation.php';
 
 function luxureat_static_routes() {
     $routes = require get_template_directory() . '/routes.php';
@@ -1925,6 +1926,8 @@ async function build() {
   write(path.join(themeDir, 'seo-seed-manifest.php'), `<?php\nreturn array('records' => array(\n${buildSeoCatalogPhp()}\n), 'image' => array('sha256' => '${seoImageHash}'));\n`);
   const blogPresentationFields = ['lang', 'slug', 'topic', 'topicLabel', 'artClass', 'eyebrow', 'meta', 'archive', 'asideSummary', 'relatedSlugs', 'related', 'column', 'wideCover', 'keyword'];
   write(path.join(themeDir, 'blog-presentation-manifest.json'), JSON.stringify(articleInputs.map(article => ({ kind: 'blog', id: `${article.lang}-academy-${article.slug}`, lang: article.lang, data: { ...Object.fromEntries(blogPresentationFields.filter(key => article[key] !== undefined).map(key => [key, article[key]])), sourceOrder: academyInputs.order.indexOf(article.slug) } }))));
+  fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-preparation.php'), path.join(themeDir, 'content-preparation.php'));
+  fs.cpSync(path.join(sourceDir, 'scripts/templates/content-preparation'), path.join(themeDir, 'content-preparation'), {recursive:true});
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/page-migration.php'), path.join(themeDir, 'page-migration.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/news-migration.php'), path.join(themeDir, 'news-migration.php'));
   const newsManifest = brandNewsInputs.map((item) => {

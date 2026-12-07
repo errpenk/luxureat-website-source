@@ -97,6 +97,7 @@ jobs:
           node qa/verify_event_reader.cjs
           node qa/verify_story_reader.cjs
           php qa/verify_public_content.php
+          php qa/verify_content_preparation.php
 
       - name: Add GitHub deploy key
         env:
