@@ -18,10 +18,13 @@ const vm = require('node:vm');
   registry['zh-academy-valid'] = {sections:[]};
   assert.equal(await vm.runInContext('loadAcademyArticle("zh-academy-valid")',context), true);
   const builder=fs.readFileSync('scripts/build-luxureat-theme.mjs','utf8');
-  const pathExpression=builder.match(/articleAsset\(src\)\.replace\([^\n]+?'\)/)[0];
-  for(const src of ['../assets/video.mp4','../../assets/video.mp4']) {
-    assert.equal(vm.runInNewContext(pathExpression,{src,articleAsset:x=>x}),'/assets/video.mp4');
+  const recipes=JSON.parse(fs.readFileSync('scripts/templates/recipe-presentation-manifest.json','utf8'));
+  assert.equal(recipes.records.length,50);
+  for(const name of Object.keys(recipes.assets)) assert(/^media\/[a-zA-Z0-9/._-]+\.mp4$/.test(name) && !name.split('/').includes('..'),name);
+  for(const record of recipes.records) for(const value of [record.data.video?.src,...(record.data.extraVideos||[])].filter(Boolean)) {
+    assert(value.startsWith('__LUX_MEDIA__') && Object.hasOwn(recipes.assets,value.slice('__LUX_MEDIA__'.length)),value);
   }
+  assert(!builder.includes("get_template_directory_uri() . '/assets/media/recipes/'"),'Recipe media must use validated WordPress attachments instead of constructing theme paths');
   const dataContext={window:{},URL,document:{currentScript:{src:'https://luxureat.cn/assets/data/products.js'}}};
   vm.runInNewContext(fs.readFileSync('assets/data/products.js','utf8'),dataContext);
   const data=dataContext.window.LUXUREAT_PRODUCT_DATA.products;
