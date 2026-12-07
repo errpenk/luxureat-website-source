@@ -1,0 +1,36 @@
+<?php
+define('ABSPATH', __DIR__);
+$hooks = array();
+function add_action($name, $callback) { $GLOBALS['hooks'][] = $name; }
+function get_post_stati() { return array_combine(array('publish', 'draft', 'private', 'trash'), array('publish', 'draft', 'private', 'trash')); }
+function get_posts($args) { $GLOBALS['query'] = $args; return array(); }
+function get_template_directory() { return __DIR__ . '/../.deploy/luxureat-static'; }
+function wp_get_original_image_path($id) { return $GLOBALS['original']; }
+require __DIR__ . '/../.deploy/luxureat-static/content-seed.php';
+function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
+$manifest = luxureat_seed_manifest();
+$identities = array();
+foreach ($manifest['records'] as $record) {
+    $key = $record['kind'] . ':' . $record['id'] . ':' . $record['lang'];
+    check(!isset($identities[$key]), 'Duplicate identity'); $identities[$key] = true;
+    luxureat_seed_matches($record);
+    check(count($GLOBALS['query']['meta_query']) === 3 && in_array('trash', $GLOBALS['query']['post_status'], true), 'Match kind, stable ID and language, including non-public/trash records');
+    foreach ($record['media'] as $name) check(isset($manifest['assets'][$name]), 'Unmapped source media');
+    check(strpos(json_encode($record), 'file:') === false, 'Build-host paths must never enter WordPress');
+}
+foreach ($manifest['assets'] as $name => $asset) check(hash_file('sha256', get_template_directory() . '/assets/' . $name) === $asset['sha256'], 'Original checksum mismatch');
+$GLOBALS['original'] = tempnam(sys_get_temp_dir(), 'lux-seed-test-');
+try {
+    file_put_contents($GLOBALS['original'], 'correct original');
+    $asset = array('sha256' => hash('sha256', 'correct original'));
+    $index = array($asset['sha256'] => array(7)); $remaining = 0; $log = array();
+    check(luxureat_seed_attachment('media/photo.webp', $asset, $index, $remaining, $log) === 7, 'Reuse identical original');
+    file_put_contents($GLOBALS['original'], 'same filename, different bytes');
+    check(luxureat_seed_attachment('media/photo.webp', $asset, $index, $remaining, $log) === 0, 'Reject stale hash index and mismatched original');
+    $remaining = 1;
+    try { luxureat_seed_attachment('media/../../screenshot.png', $asset, $index, $remaining, $log); throw new LogicException('Traversal accepted'); }
+    catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Missing or changed') !== false, 'Reject path traversal'); }
+} finally { unlink($GLOBALS['original']); }
+check(luxureat_seed_replace(array('nested' => array('__LUX_MEDIA__media/photo.webp', '$1 \\ literal')), array('__LUX_MEDIA__media/photo.webp' => 'https://example.test/original.webp')) === array('nested' => array('https://example.test/original.webp', '$1 \\ literal')), 'Preserve nested structure and literal text');
+check($hooks === array('admin_menu', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
+echo count($manifest['records']) . " manifest identities verified; hash matching, path containment, nested media and explicit-only migration passed.\n";

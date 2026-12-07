@@ -3,7 +3,7 @@ $source = file_get_contents(__DIR__ . '/../.deploy/luxureat-static/functions.php
 if (!preg_match('/function luxureat_cms_seo_overrides\(.*?(?=function luxureat_static_disable_yoast_output)/s', $source, $match)) throw new RuntimeException('SEO helpers missing.');
 function luxureat_static_seo_catalog() {
     $rows = array();
-    foreach (array('published', 'empty', 'draft', 'missing', 'template', 'tag-error') as $route) $rows[$route] = array('cms_source' => $route, 'cms_kind' => 'blog', 'lang' => 'en');
+    foreach (array('published', 'empty', 'draft', 'private', 'trash', 'missing', 'template', 'tag-error') as $route) $rows[$route] = array('cms_source' => $route, 'cms_kind' => 'blog', 'lang' => 'en');
     foreach (array('zh', 'page-live', 'page-draft', 'page-disabled') as $route) $rows[$route] = array('cms_source' => $route, 'cms_kind' => 'page', 'lang' => 'zh', 'description' => 'Static page description');
     $rows['product'] = array('type' => 'Product');
     $rows['en/news/truffelixir-sweet-world'] = array('type' => 'NewsArticle');
@@ -11,7 +11,7 @@ function luxureat_static_seo_catalog() {
 }
 function luxureat_cms_post($source, $lang, $kind) {
     if ($source === 'missing') return null;
-    return (object) array('ID' => $source, 'post_status' => $source === 'draft' ? 'draft' : 'publish', 'post_title' => 'A real article');
+    return (object) array('ID' => $source, 'post_status' => in_array($source, array('draft', 'private', 'trash'), true) ? $source : 'publish', 'post_title' => 'A real article');
 }
 function get_option($key, $fallback) { return array('zh', 'page-live', 'page-draft'); }
 function luxureat_migration_pages() {
@@ -44,7 +44,7 @@ eval($match[0]);
 function check($condition, $message) { if (!$condition) throw new RuntimeException($message); }
 $meta = luxureat_cms_seo_overrides('published');
 check($meta['title'] === 'Curated title' && $meta['description'] === 'Curated description', 'Use stored SEO fields without markup.');
-check(luxureat_cms_seo_overrides('draft')['title'] === 'Curated title', 'Imported blog drafts edit their existing public theme route.');
+foreach (array('draft', 'private', 'trash') as $status) check(luxureat_cms_seo_overrides($status) === array(), 'Non-public content must not supply public SEO: ' . $status);
 check($meta['keywords'] === array('Truffles', 'Food Pairing'), 'Use actual assigned post tags.');
 foreach (array('missing', 'product', 'unknown') as $route) check(luxureat_cms_seo_overrides($route) === array(), 'No draft or unrelated metadata: ' . $route);
 check(luxureat_cms_seo_overrides('template')['title'] === 'A real article | LuxurEat', 'Expand supported Yoast template variables.');
