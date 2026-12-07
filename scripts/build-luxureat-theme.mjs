@@ -4,6 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import sharp from 'sharp';
 import vm from 'node:vm';
+import { contentSeed } from './content-seed.mjs';
 import { pages, scripts } from '../site.config.mjs';
 
 const sourceDir = path.resolve(process.argv[2] || process.cwd());
@@ -55,7 +56,8 @@ const eventInputs = loadData('assets/data/events.js', 'LUXUREAT_EVENT_DATA').eve
   lang,
   copy: event[lang],
 })));
-const recipeInputs = Object.entries(loadData('assets/data/journal.js', 'LUXUREAT_ARTICLE_DATA').articles)
+const journalInputs = loadData('assets/data/journal.js', 'LUXUREAT_ARTICLE_DATA').articles;
+const recipeInputs = Object.entries(journalInputs)
   .filter(([, article]) => article.type === 'recipe' && article.recipe)
   .map(([id, article]) => ({ ...article, id, slug: id.replace(/^(?:zh|en)-recipe-/, '') }));
 const brandNewsInputs = loadData('assets/data/brand-news.js', 'LUXUREAT_BRAND_NEWS').flatMap((item) => ['zh', 'en'].map((lang) => ({
@@ -597,6 +599,7 @@ add_filter('the_content', 'luxureat_cms_responsive_images', PHP_INT_MAX);
 require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/news-migration.php';
 require_once __DIR__ . '/catalog-sync.php';
+require_once __DIR__ . '/content-seed.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
 function luxureat_static_routes() {
@@ -608,7 +611,7 @@ function luxureat_cms_posts($kind) {
     static $cache = array();
     if (isset($cache[$kind])) return $cache[$kind];
     $posts = get_posts(array(
-        'post_type' => 'post', 'post_status' => array('publish', 'draft'),
+        'post_type' => 'post', 'post_status' => 'publish',
         'numberposts' => -1, 'meta_key' => '_luxureat_kind', 'meta_value' => $kind,
     ));
     $result = array();
@@ -1167,8 +1170,7 @@ function luxureat_cms_seo_overrides($route) {
     } elseif ($route === 'en/news/truffelixir-sweet-world') {
         $post = get_page_by_path('trufflelixir-where-truffle-meets-the-world-of-sweets', OBJECT, 'post');
     }
-    // Imported blog/product drafts deliberately supply their existing public theme routes.
-    if (!$post || ($post->post_status !== 'publish' && !in_array($meta['cms_kind'] ?? '', array('blog', 'product'), true))) return $cache[$route];
+    if (!$post || $post->post_status !== 'publish') return $cache[$route];
     foreach (array('title' => '_yoast_wpseo_title', 'description' => '_yoast_wpseo_metadesc') as $field => $key) {
         $value = get_post_meta($post->ID, $key, true);
         if (!is_string($value) || trim($value) === '') continue;
@@ -1979,6 +1981,9 @@ async function build() {
   });
   write(path.join(themeDir, 'news-manifest.json'), JSON.stringify(newsManifest));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
+  fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
+  const storyInputs = Object.entries(journalInputs).filter(([, article]) => article.type !== 'recipe').map(([id, article]) => ({...article, id, lang:id.startsWith('zh-') ? 'zh' : 'en', body:renderArticleContent(article.opening || []) + (article.sections || []).map(([heading, paragraphs], i) => `<h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${(article.sectionMedia?.[i] || []).map(media => `<figure><img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt || heading)}"></figure>`).join('')}`).join('') + (article.quote ? `<blockquote>${escapeHtml(article.quote)}</blockquote>` : '')}));
+  write(path.join(themeDir, 'content-seed-manifest.json'), JSON.stringify(contentSeed(sourceDir, productInputs, loadData('assets/data/gallery.js', 'LUXUREAT_GALLERY_DATA'), eventInputs, storyInputs)));
   for (const name of ['editorial-maintenance.php', 'editorial-data.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const mediaPath = url => String(url || '').split('/assets/')[1]?.split('?')[0] || '';
   const catalogRecords = productInputs.filter(product => ['caviar', 'packaging'].includes(product.category)).map(product => {
