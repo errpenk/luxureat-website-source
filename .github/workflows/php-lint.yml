@@ -55,6 +55,7 @@ jobs:
           php qa/verify_recipe_runtime.php
           php qa/verify_event_runtime.php
           php qa/verify_story_runtime.php
+          php qa/verify_page_media.php
           node qa/verify_academy_runtime.cjs
           node qa/verify_news_runtime.cjs
           node qa/verify_product_runtime.cjs

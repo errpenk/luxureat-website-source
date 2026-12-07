@@ -332,7 +332,7 @@ function luxureat_seed_hash_index() {
 }
 
 function luxureat_seed_attachment($name, $asset, &$index, &$remaining, &$log) {
-    if (!preg_match('~^(?:(?:media|documents)/[a-zA-Z0-9/._-]+\.(?:webp|png|jpe?g|mp4|webm|pdf)|[a-zA-Z0-9_-]+\.ics)$~', $name)) throw new RuntimeException('Unsupported media: ' . $name);
+    if (!preg_match('~^(?:(?:media|documents)/[a-zA-Z0-9/._-]+\.(?:webp|png|jpe?g|avif|mp4|m4v|webm|pdf)|[a-zA-Z0-9_-]+\.ics)$~', $name)) throw new RuntimeException('Unsupported media: ' . $name);
     foreach ($index[$asset['sha256']] ?? array() as $id) {
         $file = luxureat_seed_original($id);
         if ($file && is_readable($file) && hash_equals($asset['sha256'], hash_file('sha256', $file))) return (int) $id;
@@ -656,7 +656,7 @@ add_action('admin_menu', function () {
         echo '<p>仅将 WordPress 既有结构字段中的数值补入同名且确实为空的正文规格位置；保留原正文备份、发布日期及所有非空内容，每批最多 10 条。</p>';
         submit_button('补齐下一批产品正文空规格');
         echo '</form>';
-        foreach (array('story_format' => '恢复两篇原有故事引用标签的粗体格式', 'story_presentation' => '补齐品牌故事缺失顺序及卡片关联', 'event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
+        foreach (array('page_originals' => '补齐页面媒体原件（每批最多 5 个）', 'page_media' => '关联已核对的页面媒体（每批最多 2 页）', 'story_format' => '恢复两篇原有故事引用标签的粗体格式', 'story_presentation' => '补齐品牌故事缺失顺序及卡片关联', 'event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_' . esc_attr($action) . '">';
             wp_nonce_field('luxureat-' . str_replace('_', '-', $action));
             echo '<p>每批最多 5 个；仅处理缺项，原有食谱正文、特色图片、日期、状态及非空展示字段保持原样。</p>';
