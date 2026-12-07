@@ -73,6 +73,7 @@ jobs:
           php qa/verify_page_image_sizes.php
           php qa/verify_migration_pilot.php
           php qa/verify_content_seed.php
+          php qa/verify_public_content.php
 
       - name: Add GitHub deploy key
         env:

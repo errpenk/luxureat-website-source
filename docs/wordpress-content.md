@@ -29,3 +29,11 @@ Each batch creates at most four drafts or five new media originals. Media is reu
 The generated `content-seed-manifest.json` is controlled migration input, never a frontend data source. Draft IDs and media mappings are recorded in the private `luxureat_seed_log` WordPress option. No import runs on frontend requests, admin initialization, cron or theme deployment. The older automatic homepage and logo refresh hooks have also been removed.
 
 This is the storage preparation phase. Theme JSON, theme photos, search data, reader fallbacks and remaining content bindings still require the audited source switch. Do not describe the site as WordPress-only until those reads have been removed and the end-to-end WordPress edit tests, full visual/interaction regression and rollback checks pass.
+
+## Preserve previously public imports (owner clarification, 2026-12-07)
+
+The owner explicitly clarified: originally public content must stay public, while original drafts remain unchanged. The 154 records created during storage preparation represent existing public products, gallery items, events and brand stories. They are not new editorial drafts or a manual publication backlog.
+
+Tools → LuxurEat 原公开内容状态 lists an exact allowlist of those 154 production IDs, with stable type/source/language/route and seed-version checks. The explicit batch action publishes at most ten matching drafts at a time, retaining creation dates, text and media. It rejects missing, mismatched, password-protected, private or trashed records before writing. It never runs on page loads, admin initialization, cron or theme deployment. Its private log is `luxureat_public_content_log`. Original draft IDs are excluded entirely. Native URLs of these new records redirect to their original public routes; canonical URLs use the original parent/detail route. Native WordPress archives and blog searches exclude these new records so they do not appear as newly written blog posts.
+
+This state correction does not itself finish the WordPress-only runtime migration. The existing public frontend remains unchanged until the separately tested source switch is ready.
