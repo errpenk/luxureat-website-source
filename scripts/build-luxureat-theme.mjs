@@ -546,6 +546,7 @@ require_once __DIR__ . '/page-background.php';
 require_once __DIR__ . '/shared-content.php';
 require_once __DIR__ . '/collection-pages.php';
 require_once __DIR__ . '/native-seo.php';
+require_once __DIR__ . '/legacy-media.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
@@ -1944,7 +1945,7 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
-  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php', 'collection-pages.php', 'native-seo.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php', 'collection-pages.php', 'native-seo.php', 'legacy-media.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json', 'shared-content-manifest.json', 'collection-pages-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const backgrounds = JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/templates/page-background-manifest.json'), 'utf8'));
   const backgroundCssFile = path.join(themeDir, 'assets/css/market-services.css');
