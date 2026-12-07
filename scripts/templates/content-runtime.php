@@ -33,6 +33,60 @@ function luxureat_blog_metadata($post) {
     return array_intersect_key($data, array_flip(array('lang', 'slug', 'topic', 'topicLabel', 'artClass', 'eyebrow', 'meta', 'archive', 'asideSummary', 'relatedSlugs', 'related', 'column', 'wideCover', 'keyword', 'sourceOrder')));
 }
 
+function luxureat_blog_editor_fields() {
+    return array('eyebrow' => '栏目眉题', 'column' => '栏目', 'archive' => '系列', 'topic' => '专题标识', 'topicLabel' => '专题名称', 'meta' => '辅助说明', 'asideSummary' => '侧栏摘要', 'keyword' => '关键词');
+}
+
+add_action('add_meta_boxes_post', function ($post) {
+    if (get_post_meta($post->ID, '_luxureat_kind', true) !== 'blog') return;
+    add_meta_box('luxureat-blog-presentation', 'LuxurEat 博客展示', function ($post) {
+        $data = luxureat_blog_metadata($post);
+        wp_nonce_field('luxureat-blog-editor', 'luxureat_blog_nonce');
+        echo '<p>标题、摘要、正文和特色图片使用 WordPress 原有编辑栏。以下字段对应现有页面插槽。</p>';
+        foreach (luxureat_blog_editor_fields() as $key => $label) {
+            echo '<p><label for="lux-blog-' . esc_attr($key) . '">' . esc_html($label) . '</label><br><input class="widefat" id="lux-blog-' . esc_attr($key) . '" name="luxureat_blog[' . esc_attr($key) . ']" value="' . esc_attr($data[$key] ?? '') . '"></p>';
+        }
+        echo '<p><label for="lux-blog-related">相关阅读来源 ID（同语种，以逗号分隔）</label><br><textarea class="widefat" id="lux-blog-related" name="luxureat_blog[related]">' . esc_textarea(implode(', ', $data['related'] ?? array())) . '</textarea></p>';
+        echo '<p><label for="lux-blog-order">排列顺序（数字越小越靠前；相同时按日期）</label><br><input id="lux-blog-order" type="number" name="menu_order" value="' . (int) $post->menu_order . '"></p>';
+        echo '<p>语言：' . esc_html(get_post_meta($post->ID, '_luxureat_lang', true)) . '；来源 ID：' . esc_html(get_post_meta($post->ID, '_luxureat_source_id', true)) . '。保留这些关联及现有公开地址。</p>';
+    }, 'post', 'normal');
+});
+
+function luxureat_blog_editor_data($post, $input) {
+    if (!is_array($input)) return new WP_Error('luxureat_blog_fields', 'Invalid blog fields.');
+    $data = json_decode(get_post_meta($post->ID, '_luxureat_blog_data', true), true);
+    if (!is_array($data)) $data = array();
+    foreach (luxureat_blog_editor_fields() as $key => $label) {
+        if (!array_key_exists($key, $input)) continue;
+        if (!is_string($input[$key])) return new WP_Error('luxureat_blog_fields', 'Invalid blog field.');
+        $data[$key] = sanitize_text_field($input[$key]);
+    }
+    if (array_key_exists('related', $input)) {
+        if (!is_string($input['related'])) return new WP_Error('luxureat_blog_fields', 'Invalid related IDs.');
+        $ids = preg_split('/[\s,，]+/u', trim($input['related']), -1, PREG_SPLIT_NO_EMPTY);
+        $lang = get_post_meta($post->ID, '_luxureat_lang', true);
+        foreach ($ids as $id) if (!preg_match('/^' . preg_quote($lang, '/') . '-academy-[a-z0-9-]+$/', $id)) return new WP_Error('luxureat_blog_fields', 'Related IDs must use the same language.');
+        $data['related'] = array_values(array_unique($ids));
+    }
+    return $data;
+}
+
+add_action('save_post_post', function ($id, $post) {
+    if (get_post_meta($id, '_luxureat_kind', true) !== 'blog' || wp_is_post_revision($id) || wp_is_post_autosave($id) || !current_user_can('edit_post', $id)) return;
+    $nonce = $_POST['luxureat_blog_nonce'] ?? '';
+    if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'luxureat-blog-editor') || !isset($_POST['luxureat_blog'])) return;
+    $data = luxureat_blog_editor_data($post, wp_unslash($_POST['luxureat_blog']));
+    if (is_wp_error($data)) {
+        add_filter('redirect_post_location', function ($url) { return add_query_arg('luxureat_blog_error', '1', $url); });
+        return;
+    }
+    update_post_meta($id, '_luxureat_blog_data', wp_slash(wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
+}, 10, 2);
+
+add_action('admin_notices', function () {
+    if (($_GET['luxureat_blog_error'] ?? '') === '1') echo '<div class="notice notice-error"><p>博客展示字段未保存：请检查同语种相关阅读来源 ID 和输入内容。原有展示字段已保留。</p></div>';
+});
+
 function luxureat_academy_data($language) {
     $rows = array();
     foreach (luxureat_cms_posts('blog') as $post) {

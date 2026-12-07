@@ -1,7 +1,7 @@
 <?php
 define('ABSPATH', __DIR__);
 class WP_Error {
-    public function __construct(public $code, public $message, public $data) {}
+    public function __construct(public $code, public $message, public $data = null) {}
 }
 class WP_REST_Response {
     public $headers = array();
@@ -31,6 +31,7 @@ function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url(...$args) { return false; }
 function luxureat_origin_upload_images($value) { return $value; }
 function apply_filters($name, $value) { return $value; }
+function sanitize_text_field($value) { return trim(strip_tags($value)); }
 require __DIR__ . '/../scripts/templates/content-runtime.php';
 function check($value) { if (!$value) throw new RuntimeException('Runtime content assertion failed'); }
 $request = array('source' => 'en-academy-test', 'kind' => 'blog', 'lang' => 'en');
@@ -85,3 +86,14 @@ check(count($GLOBALS['hooks']['shutdown']) === 1);
 check($GLOBALS['purges'] === 1);
 foreach (array('clean_post_cache', 'before_delete_post', 'added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $hook) check(count($GLOBALS['hooks'][$hook]) === 1);
 echo "PASS shared-route cache purge queued once after content/media changes; revisions ignored.\n";
+
+$GLOBALS['meta'][3] = array('_luxureat_lang' => 'en', '_luxureat_blog_data' => json_encode(array('slug' => 'kept-route', 'sourceOrder' => 17, 'wideCover' => true, 'column' => 'Existing column', 'custom_field' => 'Existing manual value')));
+$editor_post = (object) array('ID' => 3);
+$edited = luxureat_blog_editor_data($editor_post, array('column' => '<b>Updated column</b>', 'related' => 'en-academy-one, en-academy-two en-academy-one'));
+check($edited['column'] === 'Updated column' && $edited['related'] === array('en-academy-one', 'en-academy-two'));
+check($edited['slug'] === 'kept-route' && $edited['sourceOrder'] === 17 && $edited['wideCover'] === true && $edited['custom_field'] === 'Existing manual value');
+check(luxureat_blog_editor_data($editor_post, array('related' => 'zh-academy-other')) instanceof WP_Error);
+check(luxureat_blog_editor_data($editor_post, array('column' => array('unexpected'))) instanceof WP_Error);
+$cleared = luxureat_blog_editor_data($editor_post, array('column' => '', 'related' => ''));
+check($cleared['column'] === '' && $cleared['related'] === array());
+echo "PASS blog editor preserves identity/order/manual fields; validates same-language related IDs; supports intentional empty fields.\n";
