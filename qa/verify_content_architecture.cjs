@@ -260,9 +260,11 @@ assert(read("zh/about-us.html").includes("阅读详情") && !read("zh/about-us.h
 assert(read("en/about-us.html").includes("LuxurEat (露意膳) is a Chinese company established."), "English company description punctuation is outdated");
 const accountRuntime = read("assets/js/core.js");
 const engagementRuntime = read("assets/js/engagement.js");
-assert(accountRuntime.includes('luxureat_cookie_consent') && accountRuntime.includes('data-cookie-choice="necessary"') && accountRuntime.includes('data-cookie-choice="analytics"'), "bilingual cookie consent controls are missing");
-assert(accountRuntime.includes('luxGetCookieConsent() !== "analytics"') && accountRuntime.includes('data-footer-modal="cookie"'), "analytics is not gated by consent or Cookie Policy cannot be opened");
-assert(engagementRuntime.includes('cookie: ["Cookie Policy"') && engagementRuntime.includes("termsZh") && engagementRuntime.includes("shippingZh"), "bilingual Cookie, sale or shipping policies are incomplete");
+const sharedSeed = JSON.parse(read("scripts/templates/shared-content-manifest.json"));
+assert(accountRuntime.includes('luxureat_cookie_consent') && accountRuntime.includes('[data-cookie-choice]') && accountRuntime.includes('window.LUXUREAT_SHARED?.cookieHtml'), "native cookie content and consent handler are missing");
+assert(accountRuntime.includes('luxGetCookieConsent() !== "analytics"') && ["zh", "en"].every(lang => sharedSeed.records.some(item => item.lang === lang && item.role === "cookie-banner" && ['data-cookie-choice="necessary"', 'data-cookie-choice="analytics"', 'data-footer-modal="cookie"'].every(control => item.body.includes(control)))), "analytics consent gate or audited native consent controls are incomplete");
+assert(["zh", "en"].every(lang => ["privacy", "cookie", "terms", "shipping"].every(role => sharedSeed.records.some(item => item.lang === lang && item.role === role && item.body.includes("<h2")))), "audited bilingual policy migration inputs are incomplete");
+assert(engagementRuntime.includes("window.LUXUREAT_SHARED?.endpoint") && engagementRuntime.includes('cache: "no-store"') && !engagementRuntime.includes("const privacyZh"), "footer content must read current WordPress blocks without historical policy fallback");
 assert(engagementRuntime.includes('panel.classList.toggle("is-legal", isLegal)'), "legal footer dialogs do not expose their positioning state");
 assert(!engagementRuntime.includes("data-account-form") && !engagementRuntime.includes("data-account-password"), "consumer account form UI remains in the optional runtime");
 assert(!accountRuntime.includes("luxProtectMaterialIcons"), "static Material Symbols still use a document-wide mutation observer");
@@ -371,7 +373,7 @@ for (const locale of ["zh", "en"]) {
   assert(home.includes("data-lux-deferred-scripts") && !home.includes('defer src="../assets/data/products.js'), `${locale} homepage noncritical scripts still block DOMContentLoaded`);
 }
 assert(accountRuntime.includes("data-lux-deferred-scripts"), "mobile-first-load script deferral logic is incomplete");
-assert(!accountRuntime.includes("luxDeferredScripts.textContent") && accountRuntime.includes('["../data/products.js", "../data/journal.js"]') && accountRuntime.includes('deferredUrl("../data/events.js")'), "deferred script loading is not restricted to the trusted local catalog");
+assert(!accountRuntime.includes("luxDeferredScripts.textContent") && accountRuntime.includes('window.LUXUREAT_SHARED?.catalogEndpoint') && accountRuntime.includes('loadCatalog("events")') && !/\.\.\/data\/(?:products|journal|events)\.js/.test(accountRuntime), "home lazy loading must use current WordPress metadata and code-only runtime scripts");
 assert(accountRuntime.includes('event.target.closest?.("[data-reader-open]")') && accountRuntime.includes("trigger.click()"), "the first deferred article click is not replayed after its runtime loads");
 assert(journalRuntime.includes('document.readyState === "loading"') && journalRuntime.includes("initLuxReader()"), "the reader runtime does not cover deferred and post-load initialization");
 assert(productRuntime.includes('document.readyState === "complete"') && productRuntime.includes("initLuxProductDetails()"), "the product runtime does not cover deferred and post-load initialization");
@@ -379,8 +381,8 @@ assert(read("assets/js/academy.js").includes('document.readyState === "loading"'
 assert(productRuntime.includes('key: "price-asc"') && productRuntime.includes('key: "price-desc"') && productRuntime.includes("lux-sort-selected-icon"), "bilingual price sorting or its Lucide selection icon is incomplete");
 assert(integrationStyles.includes(".lux-about-story .lux-reader-quote") && integrationStyles.includes(".lux-reader-pull p") && integrationStyles.includes("grid-template-columns: 112px minmax(0, 1fr)"), "requested quote hierarchy or compact mobile product view is incomplete");
 assert(integrationStyles.includes(".lux-footer .lux-footer-brand-main > p") && integrationStyles.includes("font-size: var(--lux-type-body-sm) !important"), "footer description does not match navigation sizing");
-assert(coreScript.includes('cookie: "Cookie Policy"') && coreScript.includes('cookie: "Cookie政策"'), "cookie policy labels are not bilingual");
-assert(coreScript.indexOf('data-cookie-choice="analytics"') < coreScript.indexOf('data-cookie-choice="necessary"'), "analytics cookie choice is not first");
+assert(sharedSeed.records.some(item => item.lang === 'en' && item.role === 'cookie-banner' && item.body.includes('>Cookie Policy</button>')) && sharedSeed.records.some(item => item.lang === 'zh' && item.role === 'cookie-banner' && item.body.includes('>Cookie政策</button>')), 'audited cookie policy labels are bilingual');
+assert(sharedSeed.records.filter(item => item.role === 'cookie-banner').every(item => item.body.indexOf('data-cookie-choice="analytics"') < item.body.indexOf('data-cookie-choice="necessary"')), 'audited native cookie actions retain their order');
 assert(coreScript.includes("Max-Age=31536000") && coreScript.includes("luxValidCookieConsents") && coreScript.includes('SameSite=Lax'), "cookie consent is not persisted safely across visits");
 assert(newsletterStyles.includes("backdrop-filter:blur(16px)") && newsletterStyles.includes('html[lang^="zh"] body .lux-cookie-banner :is(p,button){font-family:var(--lux-zh-body)!important}') && newsletterStyles.includes('html[lang^="en"] body .lux-cookie-banner :is(p,button){font-family:var(--lux-en-body)!important}'), "cookie banner glass or locale typography is missing");
 assert(newsletterStyles.includes("max-width:720px;margin-right:auto") && !newsletterStyles.includes("max-width:720px;margin-left:auto"), "cookie banner is not anchored to the lower-left corner");
@@ -442,7 +444,7 @@ assert(!zhCertification.includes('aria-label="全球合作图片导航"') && !en
 assert(read("assets/js/certification-ui.js").includes('main.removeAttribute("srcset")') && read("assets/js/certification-ui.js").includes("main.srcset = preview.srcset"), "partnership gallery does not replace the responsive main-image source");
 assert(accountRuntime.includes("function initLuxGiftScroller()") && accountRuntime.includes("grid.addEventListener(\"mouseleave\", start)"), "gifting catalogue autoplay is missing");
 assert(journalRuntime.includes("aboutMount.querySelectorAll(\"[data-about-carousel]\")"), "About Us carousel autoplay is missing");
-assert(read("assets/js/events.js").includes('meet: "Meet Us"'), "English Exhibition Atlas heading is not Meet Us");
+assert(sharedSeed.records.some(item => item.lang === 'en' && item.role === 'event-atlas' && item.body.includes('<h2>Meet Us</h2>')) && read('assets/js/events.js').includes('window.LUXUREAT_SHARED?.eventAtlasHtml'), 'exhibition atlas native seed and WordPress reader are connected');
 assert(integrationStyles.includes('font-family: "Material Symbols Outlined" !important'), "material icon font is not protected");
 assert(integrationStyles.includes('.material-symbols-outlined::before') && integrationStyles.includes('content: attr(data-icon)'), "material icons do not render from non-translatable attributes");
 assert(!/<span\b[^>]*\bmaterial-symbols-outlined\b[^>]*>\s*[a-z0-9_]+\s*<\/span>/i.test(productRuntime + journalRuntime), "a dynamic material icon still exposes translatable ligature text");

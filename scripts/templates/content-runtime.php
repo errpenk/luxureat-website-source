@@ -609,7 +609,24 @@ function luxureat_content_search($request) {
     return $response;
 }
 
+function luxureat_content_catalog($request) {
+    $lang = $request['lang']; $kind = $request['kind'];
+    if (!in_array($lang, array('zh', 'en'), true) || !in_array($kind, array('products', 'journal', 'events'), true)) {
+        $response = new WP_REST_Response(array('code'=>'luxureat_catalog_unavailable'), 404);
+    } else {
+        if ($kind === 'products') $data = luxureat_product_data($lang);
+        elseif ($kind === 'events') $data = luxureat_event_data($lang);
+        else $data = array('articles'=>(object) array_merge((array) luxureat_story_data($lang)['articles'], (array) luxureat_recipe_data($lang)['articles']));
+        $response = new WP_REST_Response($data);
+    }
+    $response->header('Cache-Control', 'no-store');
+    return $response;
+}
+
 function luxureat_register_content_routes() {
+    register_rest_route('luxureat/v1', '/catalog/(?P<lang>zh|en)/(?P<kind>products|journal|events)', array(
+        'methods'=>'GET', 'permission_callback'=>'__return_true', 'callback'=>'luxureat_content_catalog',
+    ));
     register_rest_route('luxureat/v1', '/recipes/(?P<lang>zh|en)', array(
         'methods' => 'GET', 'permission_callback' => '__return_true',
         'callback' => function ($request) {

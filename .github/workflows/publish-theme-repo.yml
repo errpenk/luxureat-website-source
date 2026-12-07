@@ -82,6 +82,11 @@ jobs:
           php qa/verify_story_runtime.php
           php qa/verify_page_media.php
           php qa/verify_page_backgrounds.php
+          php qa/verify_shared_content.php
+          php qa/verify_script_defer.php
+          node qa/verify_shared_dialog.cjs
+          node qa/verify_home_catalog.cjs
+          php qa/verify_content_catalog.php
           node qa/verify_academy_runtime.cjs
           node qa/verify_news_runtime.cjs
           node qa/verify_product_runtime.cjs

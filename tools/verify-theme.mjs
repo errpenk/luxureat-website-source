@@ -224,7 +224,7 @@ assert(indexPhp.includes('$request_path === $path') && indexPhp.includes('$canon
 const pagePhp = read(path.join(themeDir, 'page.php'));
 assert(pagePhp.includes('the_content()') && pagePhp.includes("body_class('lux-wp-page-shell')"), 'page.php preserves the generic branded WordPress page shell');
 assert(!functionsPhp.includes('woocommerce_account_menu_items') && !functionsPhp.includes('luxureat_static_account_language') && !functionsPhp.includes('woocommerce_get_endpoint_url'), 'custom WooCommerce customer-account navigation and language handling are removed');
-assert(pagePhp.includes('luxureat-logo.png') && !pagePhp.includes('is_checkout') && !pagePhp.includes('wc_get_checkout_url'), 'page.php preserves branding without consumer checkout behavior');
+assert(pagePhp.includes('luxureat_shared_logo_url($page_language)') && !pagePhp.includes('is_checkout') && !pagePhp.includes('wc_get_checkout_url'), 'page.php reads native branding without consumer checkout behavior');
 assert(!pagePhp.includes('is_account_page') && !pagePhp.includes('My account') && !pagePhp.includes('我的账户'), 'page.php contains no consumer account presentation');
 
 const routesPhp = read(path.join(themeDir, 'routes.php'));
@@ -323,7 +323,7 @@ assert(!runtimeJs.includes('data-account-form') && !runtimeJs.includes('data-acc
 assert(!runtimeJs.includes('account=verified') && !runtimeJs.includes('account=verification-failed'), 'runtime scripts contain no consumer account verification query handling');
 assert(runtimeJs.includes('data-event-carousel-index'), 'latest events provide clickable thumbnails');
 assert(runtimeJs.includes('event.thumbnail || event.displayPoster || event.poster'), 'event thumbnails use delivery-sized poster assets');
-assert(runtimeJs.includes('"/en/brand/"') && runtimeJs.includes('`${newsIndexHref}#event-${encodeURIComponent(event.id)}`') && runtimeJs.includes('data-event-open="${escapeHtml(event.id)}"') && runtimeJs.includes('href="${newsIndexHref}#exhibition-map"'), 'home event details open the shared reader with a Brand News hash fallback');
+assert(runtimeJs.includes('"/en/brand/"') && runtimeJs.includes('`${newsIndexHref}#event-${encodeURIComponent(event.id)}`') && runtimeJs.includes('data-event-open="${escapeHtml(event.id)}"') && runtimeJs.includes('window.LUXUREAT_SHARED?.eventAtlasHtml'), 'home event details open the shared reader with a Brand News hash fallback');
 assert(runtimeJs.includes('Number.isFinite(product.stockQuantity)') && !runtimeJs.includes('product.stockQuantity === null ? labels.inStock'), 'unknown stock quantities are not rendered');
 assert(runtimeJs.includes('LuxureatNewsletter') && runtimeJs.includes('luxureat_newsletter'), 'newsletter uses its dedicated localized WordPress endpoint');
 assert(runtimeJs.includes('crypto.subtle.digest') && runtimeJs.includes('bot_challenge') && runtimeJs.includes('bot_nonce') && runtimeJs.includes('bot_proof'), 'newsletter solves and submits the bot challenge');
@@ -691,15 +691,9 @@ assert(enHome.includes("luxureat_static_url('en/product'"), 'English navigation 
 assert(enHome.includes('>Certification</a>') && !enHome.includes('>Quality &amp; Certification</a>'), 'English navigation uses the concise Certification label');
 assert(zhGifting.indexOf("luxureat_static_url('zh/certification'") < zhGifting.indexOf("luxureat_static_url('zh/cooperation'"), 'Chinese nav puts certification before gifting');
 assert(zhGifting.includes('data-contact-form') && zhGifting.includes('name="inquiry_type"'), 'Chinese gifting quote form is connected to the contact workflow');
-assert(zhHome.includes('小红书') && zhHome.includes('data-footer-modal="wechat"') && zhHome.includes('微博'), 'Chinese footer exposes localized social actions');
-assert(enHome.includes('Rednote') && enHome.includes('WeChat') && enHome.includes('Weibo'), 'English footer exposes social actions');
-assert(['rednote.svg', 'wechat.svg', 'douyin.svg', 'weibo.svg'].every((icon) => zhHome.includes(`media/social/${icon}`) && enHome.includes(`media/social/${icon}`)), 'bilingual footers use all four supplied social SVG icons');
-assert(zhHome.includes('© 2026 LuxurEat（露意膳）｜露意膳（上海）贸易有限公司 版权所有 ｜ 统一社会信用代码：91310000MAERED2X1W'), 'Chinese footer keeps the copyright and social credit code on one line');
-assert(enHome.includes('© 2026 LuxurEat (露意膳)｜LuxurEat (Shanghai) Trading Co., Ltd. All Rights Reserved ｜ Unified Social Credit Code: 91310000MAERED2X1W'), 'English footer mirrors the one-line company copyright');
-assert(hasExactHref(zhHome, 'https://xhslink.com/m/AfATtrqiQvu') && hasExactHref(zhHome, 'https://v.douyin.com/9H5RI6LEdaU'), 'Chinese footer uses the updated Rednote and Douyin links');
-assert(hasExactHref(enHome, 'https://xhslink.com/m/AfATtrqiQvu') && hasExactHref(enHome, 'https://v.douyin.com/9H5RI6LEdaU'), 'English footer uses the updated Rednote and Douyin links');
-assert(hasExactHref(zhHome, 'mailto:china@luxureat.com') && hasExactHref(zhHome, 'mailto:roberto@ugolinigroup.com') && zhHome.includes('tel:+8615721452475'), 'Chinese footer routes each displayed email to itself');
-assert(hasExactHref(enHome, 'mailto:china@luxureat.com') && hasExactHref(enHome, 'mailto:roberto@ugolinigroup.com') && enHome.includes('tel:+8615721452475'), 'English footer routes each displayed email to itself');
+for (const [html, lang] of [[zhHome, 'zh'], [enHome, 'en']]) {
+  assert(['header-logo', 'footer-brand', 'footer-social', 'footer-contact', 'footer-bottom'].every(role => html.includes(`luxureat_shared_html('${role}', '${lang}')`)), 'header and footer editable content reads current WordPress blocks');
+}
 assert(!zhHome.includes('?cc=') && !enHome.includes('?cc='), 'bilingual footer email links do not add a CC recipient');
 assert(zhHome.includes('data-newsletter-form') && enHome.includes('data-newsletter-form'), 'bilingual pages include the footer newsletter form');
 const themeFunctions = read(path.join(themeDir, 'functions.php'));

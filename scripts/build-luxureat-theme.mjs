@@ -216,6 +216,18 @@ function rewriteHref(href, currentLang) {
 
 function convertHtmlSource(html, lang) {
   html = stripKnownLocalIncludes(html);
+  const sharedSlot = (role) => `<?php echo luxureat_shared_html('${role}', '${lang}'); ?>`;
+  html = html.replace(/(<a class="lux-brand"[^>]*>)<img[^>]+>(<\/a>)/, (_all, start, end) => start + sharedSlot('header-logo') + end);
+  html = html.replace(/(<link rel="icon" type="image\/png" href=")\.\.\/assets\/media\/brand\/luxureat-logo.png(">)/, (_all, start, end) => start + `<?php echo esc_url(luxureat_shared_logo_url('${lang}')); ?>` + end);
+  html = html.replace(/<footer class="lux-footer">[\s\S]*?<\/footer>/, (footer) => {
+    for (const [role, pattern] of [
+    ['footer-brand', /<div class="lux-footer-brand-main">[\s\S]*?<\/div>/],
+    ['footer-social', /<div class="lux-footer-social">[\s\S]*?<\/div>/],
+    ['footer-contact', /<div><a href="mailto:[\s\S]*?<\/div>/],
+    ['footer-bottom', /<div class="lux-footer-bottom">[\s\S]*?<\/div>/],
+    ]) footer = footer.replace(pattern, () => sharedSlot(role));
+    return footer;
+  });
   html = html.replace(/<title>([^<]*)<\/title>/i, (_tag, title) => `<title><?php echo esc_html(luxureat_static_seo_value('title', '${escapePhpString(title)}')); ?></title>`);
   html = html.replace(/<meta name="description" content="([^"]*)">/i, (_tag, description) => `<meta name="description" content="<?php echo esc_attr(luxureat_static_seo_value('description', '${escapePhpString(description)}')); ?>">`);
   html = html.replace(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>\s*/gi, '');
@@ -531,6 +543,7 @@ require_once __DIR__ . '/story-runtime.php';
 require_once __DIR__ . '/story-editor.php';
 require_once __DIR__ . '/page-media.php';
 require_once __DIR__ . '/page-background.php';
+require_once __DIR__ . '/shared-content.php';
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
@@ -1360,13 +1373,14 @@ ${byPath}
                 'window.LUXUREAT_CMS = window.LUXUREAT_CMS || {}; window.LUXUREAT_CMS[' . wp_json_encode($kind) . '] = ' . wp_json_encode(luxureat_cms_payload($kind, strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';',
                 'after');
         }
-        if ($handle === 'journal') {
-            wp_add_inline_script('luxureat-journal', 'window.LUXUREAT_WP_RECIPE_INDEX = ' . wp_json_encode(rest_url('luxureat/v1/recipes/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
+        if (in_array($handle, array('journal', 'core'), true)) {
+            wp_add_inline_script('luxureat-' . $handle, 'window.LUXUREAT_WP_RECIPE_INDEX = ' . wp_json_encode(rest_url('luxureat/v1/recipes/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
         }
+        if ($handle === 'core') wp_add_inline_script('luxureat-core', 'window.LUXUREAT_SHARED = ' . wp_json_encode(luxureat_shared_payload(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';', 'before');
         if ($handle === 'search') {
             wp_add_inline_script('luxureat-search', 'window.LUXUREAT_WP_SEARCH = ' . wp_json_encode(rest_url('luxureat/v1/search/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
         }
-        if (in_array($handle, array('academy', 'journal', 'products'), true)) {
+        if (in_array($handle, array('academy', 'journal', 'products', 'core'), true)) {
             wp_add_inline_script('luxureat-' . $handle, 'window.LUXUREAT_WP_CONTENT = ' . wp_json_encode(rest_url('luxureat/v1/content/')) . ';', 'before');
         }
         if ($handle === 'core') {
@@ -1624,11 +1638,14 @@ add_action('wp_ajax_luxureat_contact', 'luxureat_static_contact_ajax');
 
 
 function luxureat_static_defer_scripts($tag, $handle) {
-    if (strpos($handle, 'luxureat-') !== 0 || strpos($tag, ' defer') !== false) {
+    if (strpos($handle, 'luxureat-') !== 0) {
         return $tag;
     }
-
-    return str_replace(' src=', ' defer src=', $tag);
+    $scripts = new WP_HTML_Tag_Processor($tag);
+    while ($scripts->next_tag('SCRIPT')) {
+        if ($scripts->get_attribute('src') !== null && $scripts->get_attribute('defer') === null) $scripts->set_attribute('defer', true);
+    }
+    return $scripts->get_updated_html();
 }
 add_filter('script_loader_tag', 'luxureat_static_defer_scripts', 10, 2);
 
@@ -1855,7 +1872,7 @@ $is_zh_page = $page_language === 'zh';
 <?php wp_body_open(); ?>
 <header class="lux-wp-page-header">
     <a class="lux-wp-page-brand" href="<?php echo esc_url(home_url('/')); ?>">
-        <img src="<?php echo esc_url(get_template_directory_uri() . '/assets/media/brand/luxureat-logo.png'); ?>" alt="LuxurEat">
+        <img src="<?php echo esc_url(luxureat_shared_logo_url($page_language)); ?>" alt="LuxurEat">
         <span>LuxurEat <i aria-hidden="true">｜</i> <small>露意膳</small></span>
     </a>
     <nav class="lux-wp-page-actions" aria-label="<?php echo esc_attr($is_zh_page ? '页面导航' : 'Page navigation'); ?>">
@@ -1957,8 +1974,8 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
-  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
-  for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php', 'shared-content.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json', 'shared-content-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const backgrounds = JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/templates/page-background-manifest.json'), 'utf8'));
   const backgroundCssFile = path.join(themeDir, 'assets/css/market-services.css');
   let backgroundCss = fs.readFileSync(backgroundCssFile, 'utf8');
