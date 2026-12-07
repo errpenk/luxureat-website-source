@@ -15,7 +15,7 @@ $GLOBALS['denied']=[];try{$hooks['admin_post_luxureat_native_prepare'][0]();thro
 require __DIR__.'/../scripts/templates/content-preparation/functions.php';
 check(count($hooks)===2&&count($native_hooks)===0,'Preparation definitions add no public, automatic migration or request shutdown hooks.');
 check(function_exists('luxureat_prepare_seed_page_media')&&function_exists('luxureat_prepare_seed_seo')&&!function_exists('luxureat_seed_page_media'),'Preparation helpers are isolated from the active renderer.');
-$steps=luxureat_preparation_steps();check(count($steps)===21&&end($steps)==='seo','Media and content precede final native SEO association.');
+$steps=luxureat_preparation_steps();check(count($steps)===22&&end($steps)==='legacy_media','Media and content precede final native SEO association.');
 $body=file_get_contents(__DIR__.'/../scripts/templates/content-preparation/content-seed.php');
 check(strpos($body,"get_option('luxureat_seed_log'")!==false&&strpos($body,"'_luxureat_product_data'")!==false,'Preserve actual native options and metadata keys.');
 echo "PASS isolated admin-only preparation, all capabilities/nonce guards, original metadata keys, no automatic public hooks and ordered bounded migration steps.\n";
