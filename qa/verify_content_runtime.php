@@ -22,13 +22,18 @@ function wp_strip_all_tags($value, $breaks = false) { return trim(strip_tags($va
 function luxureat_static_url($path, $suffix = '') { return 'https://example.test/' . $path . '/' . $suffix; }
 function luxureat_static_seo_catalog() { return array('en/blog/test' => array('cms_kind' => 'blog', 'cms_source' => 'en-academy-test', 'lang' => 'en')); }
 function luxureat_cms_post($id, $lang, $kind) {
+    if ($kind === 'gallery') {
+        foreach ($GLOBALS['posts']['gallery'] ?? array() as $p) if (get_post_meta($p->ID, '_luxureat_source_id', true) === $id && get_post_meta($p->ID, '_luxureat_lang', true) === $lang) return $p;
+        return null;
+    }
     $post = $GLOBALS['post'];
     return $id === 'en-academy-test' && $lang === 'en' && $kind === 'blog' ? $post : null;
 }
 function get_the_date($format, $post) { return '2026-12-07'; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
-function get_the_post_thumbnail_url(...$args) { return false; }
+function get_the_post_thumbnail_url($id, $size) { return $GLOBALS['covers'][$id] ?? false; }
+function esc_url_raw($url) { return preg_match('~^https?://~', $url) ? $url : ''; }
 function luxureat_origin_upload_images($value) { return $value; }
 function apply_filters($name, $value) { return $value; }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
@@ -97,3 +102,38 @@ check(luxureat_blog_editor_data($editor_post, array('column' => array('unexpecte
 $cleared = luxureat_blog_editor_data($editor_post, array('column' => '', 'related' => ''));
 check($cleared['column'] === '' && $cleared['related'] === array());
 echo "PASS blog editor preserves identity/order/manual fields; validates same-language related IDs; supports intentional empty fields.\n";
+
+// Exercise decisions through the WordPress tag-processor API; core owns HTML parsing.
+class WP_HTML_Tag_Processor {
+    private $tags;
+    private $index = -1;
+    function __construct($body) { $this->tags = json_decode($body, true) ?: array(); }
+    function next_tag($name) { while (isset($this->tags[++$this->index])) if ($this->tags[$this->index]['tag'] === $name) return true; return false; }
+    function get_attribute($name) { return $this->tags[$this->index][$name] ?? null; }
+}
+$gallery = (object) array('ID' => 10, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current gallery title', 'post_content' => json_encode(array(array('tag' => 'VIDEO', 'poster' => 'https://example.test/uploads/body-poster.webp'), array('tag' => 'SOURCE', 'data-src' => 'https://example.test/uploads/current-video.mp4'))));
+$GLOBALS['posts']['gallery'] = array($gallery);
+$GLOBALS['meta'][10] = array('_luxureat_kind' => 'gallery', '_luxureat_lang' => 'en', '_luxureat_source_id' => 'gallery-test', '_luxureat_event_id' => 'edited-event', '_luxureat_date' => '2026-12-07', '_luxureat_gallery_data' => json_encode(array('src' => 'https://old-theme.test/stale.mp4', 'poster' => 'https://old-theme.test/stale.webp', 'width' => 1280, 'height' => 720, 'sequence' => 3)));
+$GLOBALS['covers'][10] = 'https://example.test/uploads/edited-cover.webp';
+$items = luxureat_gallery_data('en');
+check(count($items) === 1 && $items[0]['src'] === 'https://example.test/uploads/current-video.mp4');
+check($items[0]['poster'] === 'https://example.test/uploads/body-poster.webp' && $items[0]['thumbnail'] === $GLOBALS['covers'][10]);
+check($items[0]['kind'] === 'video' && $items[0]['eventId'] === 'edited-event' && $items[0]['date'] === '2026-12-07' && $items[0]['sequence'] === 3 && $items[0]['width'] === 1280);
+check($items[0]['en']['title'] === 'Current gallery title' && $items[0]['zh']['title'] === '' && luxureat_gallery_data('zh') === array());
+$gallery->post_content = json_encode(array(array('tag' => 'IMG', 'src' => 'https://example.test/uploads/current-photo.webp', 'alt' => 'Current per-use ALT')));
+$items = luxureat_gallery_data('en');
+check($items[0]['kind'] === 'photo' && $items[0]['src'] === 'https://example.test/uploads/current-photo.webp' && $items[0]['poster'] === '' && $items[0]['imageAlt'] === 'Current per-use ALT');
+$gallery->post_content = '[]'; check(luxureat_gallery_data('en') === array());
+$gallery->post_content = json_encode(array(array('tag' => 'IMG', 'src' => 'javascript:bad'))); check(luxureat_gallery_data('en') === array());
+$gallery->post_content = json_encode(array(array('tag' => 'IMG', 'src' => 'https://example.test/uploads/current-photo.webp')));
+$gallery->post_password = 'protected'; check(luxureat_gallery_data('en') === array());
+$gallery->post_password = ''; $gallery->post_status = 'draft'; check(luxureat_gallery_data('en') === array());
+$gallery->post_status = 'publish'; $GLOBALS['meta'][10]['_luxureat_gallery_data'] = json_encode(array('width' => '" unsafe', 'height' => 720)); check(luxureat_gallery_data('en') === array());
+echo "PASS gallery media from current WordPress body; separate thumbnail/poster/original roles; current title/event/date, geometry and public-language isolation; no legacy-media fallback.\n";
+
+$GLOBALS['meta'][10]['_luxureat_gallery_data'] = json_encode(array('width' => 1280, 'height' => 720, 'sequence' => 3, 'custom' => 'keep', 'collection' => array('zh' => array('galleryTitle' => '保留'), 'en' => array('galleryTitle' => 'Old'))));
+$edited = luxureat_gallery_editor_data($gallery, array('width' => '1920', 'height' => '1080', 'sequence' => '1', 'eventId' => 'edited-event', 'date' => '', 'place' => 'Updated place', 'collection' => array('galleryTitle' => 'New')));
+check($edited['width'] === 1920 && $edited['height'] === 1080 && $edited['sequence'] === 1 && $edited['date'] === '' && $edited['custom'] === 'keep');
+check($edited['place']['en'] === 'Updated place' && $edited['collection']['en']['galleryTitle'] === 'New' && $edited['collection']['zh']['galleryTitle'] === '保留');
+foreach (array(array('width' => '0'), array('sequence' => '-1'), array('height' => array()), array('eventId' => '../other'), array('date' => '2026-02-31')) as $bad) check(luxureat_gallery_editor_data($gallery, $bad) instanceof WP_Error);
+echo "PASS gallery editor dimensions/order/date validation, per-language place/collection fields and preservation of unrelated metadata.\n";

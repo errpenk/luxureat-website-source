@@ -12,6 +12,31 @@ function luxureat_seed_matches($record) {
         'meta_query' => array(array('key' => '_luxureat_kind', 'value' => $record['kind']), array('key' => '_luxureat_source_id', 'value' => $record['id']), array('key' => '_luxureat_lang', 'value' => $record['lang']))));
 }
 
+function luxureat_seed_gallery_presentation() {
+    $log = array();
+    foreach (luxureat_seed_manifest()['records'] as $record) {
+        if ($record['kind'] !== 'gallery') continue;
+        $matches = luxureat_seed_matches($record);
+        if (count($matches) !== 1) throw new RuntimeException('Ambiguous gallery identity: ' . $record['id']);
+        $post = $matches[0];
+        if ($post->post_status !== 'publish' || metadata_exists('post', $post->ID, '_luxureat_gallery_data')) continue;
+        $data = $record['data'];
+        // Existing WordPress body and featured image supply media, including manual replacements.
+        unset($data['src'], $data['poster'], $data['thumb']);
+        if (strpos(wp_json_encode($data), '__LUX_MEDIA__') !== false) throw new RuntimeException('Gallery has an unreviewed media role: ' . $record['id']);
+        if (add_post_meta($post->ID, '_luxureat_gallery_data', wp_slash(wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), true)) {
+            $log[] = array('action' => 'gallery_presentation', 'id' => $post->ID, 'source_id' => $record['id']);
+        }
+        if (count($log) >= 10) break;
+    }
+    if ($log) {
+        $history = get_option('luxureat_seed_log', array());
+        $history[] = array('at' => gmdate('c'), 'records' => $log);
+        update_option('luxureat_seed_log', $history, false);
+    }
+    return $log;
+}
+
 function luxureat_seed_blog_presentation() {
     $records = json_decode(file_get_contents(__DIR__ . '/blog-presentation-manifest.json'), true);
     if (!is_array($records) || count($records) !== 144) throw new RuntimeException('Invalid blog presentation manifest.');
@@ -184,6 +209,10 @@ add_action('admin_menu', function () {
         wp_nonce_field('luxureat-blog-presentation');
         echo '<p>为已有公开博客补齐缺失的栏目、关联与排列字段；每批最多 10 条，不改标题、正文、图片、日期和发布状态，不覆盖已有字段。</p>';
         submit_button('补齐下一批博客展示字段');
+        echo '</form><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_gallery_presentation">';
+        wp_nonce_field('luxureat-gallery-presentation');
+        echo '<p>为已有公开画廊补齐缺失的展示字段，每批最多 10 条；正文、封面、媒体文件及现有字段保持不动。</p>';
+        submit_button('补齐下一批画廊展示字段');
         echo '</form></div>';
     });
 });
@@ -192,6 +221,14 @@ add_action('admin_post_luxureat_blog_presentation', function () {
     if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
     check_admin_referer('luxureat-blog-presentation');
     try { luxureat_seed_blog_presentation(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+});
+
+add_action('admin_post_luxureat_gallery_presentation', function () {
+    if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-gallery-presentation');
+    try { luxureat_seed_gallery_presentation(); }
     catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
     wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
 });

@@ -1379,6 +1379,12 @@ ${byPath}
         if (!isset($catalog[$handle])) {
             continue;
         }
+        if ($handle === 'gallery-data') {
+            wp_register_script('luxureat-gallery-data', false, array(), null, true);
+            wp_enqueue_script('luxureat-gallery-data');
+            wp_add_inline_script('luxureat-gallery-data', 'window.LUXUREAT_GALLERY_DATA = ' . wp_json_encode(luxureat_gallery_data(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
+            continue;
+        }
         if ($handle === 'academy-index') {
             wp_register_script('luxureat-academy-index', false, array(), null, true);
             wp_enqueue_script('luxureat-academy-index');
