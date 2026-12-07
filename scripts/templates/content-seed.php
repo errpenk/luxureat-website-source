@@ -136,7 +136,121 @@ function luxureat_seed_replace($value, $urls) {
     return is_string($value) ? strtr($value, $urls) : $value;
 }
 
-function luxureat_seed_batch() {
+function luxureat_seed_product_media_paths($data, $assets) {
+    $paths = array();
+    array_walk_recursive($data, function ($value) use (&$paths, $assets) {
+        if (!is_string($value) || !preg_match('~(?:file:|/themes/|/assets/(?:media|documents)/)~', $value)) return;
+        if (!preg_match('~^(?:file|https?)://[^?#]*/assets/((?:media|documents)/[a-zA-Z0-9/._-]+)([?#].*)?$~', $value, $match) || !isset($assets[$match[1]])) throw new RuntimeException('Unreviewed product media reference.');
+        $paths[$value] = array('path' => $match[1], 'suffix' => $match[2] ?? '');
+    });
+    return $paths;
+}
+
+function luxureat_seed_product_originals() {
+    luxureat_seed_acquire_lock();
+    $log = array();
+    try {
+        $manifest = luxureat_seed_manifest();
+        $index = luxureat_seed_hash_index();
+        $remaining = 5; $checked = array();
+        foreach ($manifest['records'] as $record) {
+            if ($record['kind'] !== 'product') continue;
+            $matches = luxureat_seed_matches($record);
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous product identity: ' . $record['id']);
+            $post = $matches[0];
+            if ($post->post_status !== 'publish') continue;
+            $data = json_decode(get_post_meta($post->ID, '_luxureat_product_data', true), true);
+            if (!is_array($data)) throw new RuntimeException('Invalid product metadata: ' . $record['id']);
+            foreach (luxureat_seed_product_media_paths($data, $manifest['assets']) as $media) {
+                $name = $media['path'];
+                if (isset($checked[$name])) continue;
+                if (!luxureat_seed_attachment($name, $manifest['assets'][$name], $index, $remaining, $log)) return $log;
+                $checked[$name] = true;
+            }
+        }
+        return $log;
+    } finally {
+        if ($log) {
+            $history = get_option('luxureat_seed_log', array());
+            $history[] = array('at' => gmdate('c'), 'records' => $log);
+            update_option('luxureat_seed_log', $history, false);
+        }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
+function luxureat_seed_product_media() {
+    luxureat_seed_acquire_lock();
+    $log = array();
+    try {
+        $manifest = luxureat_seed_manifest();
+        $index = luxureat_seed_hash_index();
+        $plan = array(); $resolved = array();
+        foreach ($manifest['records'] as $record) {
+            if ($record['kind'] !== 'product') continue;
+            $matches = luxureat_seed_matches($record);
+            if (count($matches) !== 1) throw new RuntimeException('Ambiguous product identity: ' . $record['id']);
+            $post = $matches[0];
+            if ($post->post_status !== 'publish') continue;
+            $values = get_post_meta($post->ID, '_luxureat_product_data');
+            if (count($values) !== 1 || !is_array($data = json_decode($values[0], true))) throw new RuntimeException('Invalid product metadata: ' . $record['id']);
+            $paths = luxureat_seed_product_media_paths($data, $manifest['assets']);
+            if (!$paths) continue;
+            $owned = get_post_meta($post->ID, '_luxureat_media_ids', true);
+            if (!is_array($owned)) throw new RuntimeException('Invalid product media association: ' . $record['id']);
+            $urls = array(); $used = array();
+            foreach ($paths as $old => $media) {
+                $name = $media['path'];
+                if (!isset($resolved[$name])) {
+                    $asset = $manifest['assets'][$name];
+                    $candidates = $index[$asset['sha256']] ?? array();
+                    $preferred = array($asset['sha256'] => array_merge(array_intersect($owned, $candidates), array_diff($candidates, $owned)));
+                    $remaining = 0; $unused = array();
+                    $id = luxureat_seed_attachment($name, $asset, $preferred, $remaining, $unused);
+                    if (!$id) throw new RuntimeException('No verified existing WordPress original: ' . $name);
+                    $url = wp_get_original_image_url($id) ?: wp_get_attachment_url($id);
+                    if (!$url) throw new RuntimeException('Missing attachment URL: ' . $name);
+                    $resolved[$name] = array('id' => $id, 'url' => $url);
+                }
+                $used[$name] = $resolved[$name]['id'];
+                $urls[$old] = $resolved[$name]['url'] . $media['suffix'];
+            }
+            $plan[] = array('id' => $post->ID, 'source_id' => $record['id'], 'before' => $values[0], 'data' => luxureat_seed_replace($data, $urls), 'media' => $used, 'owned' => $owned, 'uses' => count($paths));
+            if (count($plan) >= 2) break;
+        }
+        // Validate the batch before writes, then compare the old value to protect concurrent edits.
+        foreach ($plan as $row) foreach (array_unique($row['media']) as $id) {
+            $used = get_post_meta($id, '_luxureat_used_by', true);
+            if ($used !== '' && !is_array($used)) throw new RuntimeException('Invalid attachment usage metadata: ' . $id);
+        }
+        foreach ($plan as $row) {
+            $backup = 'luxureat_product_media_before_20261207_' . $row['id'];
+            if (get_option($backup, null) === null && !add_option($backup, array('data' => $row['before'], 'media_ids' => $row['owned']), '', false)) throw new RuntimeException('Could not retain product mapping backup.');
+            if (get_post_meta($row['id'], '_luxureat_product_data', true) !== $row['before']) throw new RuntimeException('Product changed during media mapping; reload before retrying.');
+            $ids = array_values(array_unique(array_merge($row['owned'], array_values($row['media']))));
+            if ($ids !== $row['owned'] && !update_post_meta($row['id'], '_luxureat_media_ids', $ids, $row['owned'])) throw new RuntimeException('Product media associations changed; reload before retrying.');
+            foreach (array_unique($row['media']) as $id) {
+                $used = get_post_meta($id, '_luxureat_used_by', true);
+                if (!is_array($used)) $used = array();
+                $used[] = $row['id'];
+                update_post_meta($id, '_luxureat_used_by', array_values(array_unique($used)));
+            }
+            // Commit the source binding last; interrupted association writes are additive and retryable.
+            if (!update_post_meta($row['id'], '_luxureat_product_data', wp_slash(wp_json_encode($row['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), $row['before'])) throw new RuntimeException('Product changed during media mapping; reload before retrying.');
+            $log[] = array('action' => 'product_media', 'id' => $row['id'], 'source_id' => $row['source_id'], 'media' => $row['media'], 'distinct_legacy_urls' => $row['uses']);
+        }
+        return $log;
+    } finally {
+        if ($log) {
+            $history = get_option('luxureat_seed_log', array());
+            $history[] = array('at' => gmdate('c'), 'records' => $log);
+            update_option('luxureat_seed_log', $history, false);
+        }
+        delete_option('luxureat_seed_lock');
+    }
+}
+
+function luxureat_seed_acquire_lock() {
     $previous_lock = get_option('luxureat_seed_lock');
     if ($previous_lock && time() - (int) $previous_lock > 300) {
         global $wpdb;
@@ -144,6 +258,10 @@ function luxureat_seed_batch() {
     }
     $locked = add_option('luxureat_seed_lock', time(), '', false);
     if (!$locked) throw new RuntimeException('Another migration request is running.');
+}
+
+function luxureat_seed_batch() {
+    luxureat_seed_acquire_lock();
     $log = array();
     try {
         $manifest = luxureat_seed_manifest();
@@ -237,6 +355,14 @@ add_action('admin_menu', function () {
         wp_nonce_field('luxureat-news-presentation');
         echo '<p>为已有公开新闻补齐作者、来源、关联及既有独立展示摘要，每批最多 10 条；不覆盖现有文章、摘要、媒体或展示字段。</p>';
         submit_button('补齐下一批新闻展示字段');
+        echo '</form><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_product_originals">';
+        wp_nonce_field('luxureat-product-originals');
+        echo '<p>只补齐已有公开产品确实使用、且媒体库没有相同 SHA-256 原件的文件；每批最多 5 个。不改文章或现有媒体，原件保持完整。</p>';
+        submit_button('补齐下一批产品缺失媒体原件');
+        echo '</form><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_product_media">';
+        wp_nonce_field('luxureat-product-media');
+        echo '<p>将已核验的产品旧媒体路径关联到 SHA-256 相同的现有附件；每批最多 2 条，不上传媒体，不改正文、标题、日期或有效字段。保留修改前映射。</p>';
+        submit_button('关联下一批产品媒体');
         echo '</form></div>';
     });
 });
@@ -261,6 +387,22 @@ add_action('admin_post_luxureat_news_presentation', function () {
     if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
     check_admin_referer('luxureat-news-presentation');
     try { luxureat_seed_news_presentation(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+});
+
+add_action('admin_post_luxureat_product_media', function () {
+    if (!current_user_can('manage_options')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-product-media');
+    try { luxureat_seed_product_media(); }
+    catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
+    wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
+});
+
+add_action('admin_post_luxureat_product_originals', function () {
+    if (!current_user_can('manage_options') || !current_user_can('upload_files')) wp_die('Permission denied.', '', array('response' => 403));
+    check_admin_referer('luxureat-product-originals');
+    try { luxureat_seed_product_originals(); }
     catch (Throwable $error) { wp_die(esc_html($error->getMessage()), 'Content migration stopped', array('response' => 500)); }
     wp_safe_redirect(admin_url('tools.php?page=luxureat-content-seed')); exit;
 });

@@ -32,7 +32,7 @@ try {
     catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Missing or changed') !== false, 'Reject path traversal'); }
 } finally { unlink($GLOBALS['original']); }
 check(luxureat_seed_replace(array('nested' => array('__LUX_MEDIA__media/photo.webp', '$1 \\ literal')), array('__LUX_MEDIA__media/photo.webp' => 'https://example.test/original.webp')) === array('nested' => array('https://example.test/original.webp', '$1 \\ literal')), 'Preserve nested structure and literal text');
-check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
+check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_product_media', 'admin_post_luxureat_product_originals', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
 $presentation = json_decode(file_get_contents(get_template_directory() . '/blog-presentation-manifest.json'), true);
 check(count($presentation) === 144, 'All bilingual blog presentation records');
 foreach ($presentation as $row) {
@@ -49,3 +49,10 @@ foreach ($news as $row) {
     if (isset($row['data']['displayIntro'])) $separate++;
 }
 check($separate === 6, 'Only existing separate public intro uses are retained');
+
+$paths = luxureat_seed_product_media_paths(array('image' => 'file:///build/assets/media/photo.webp', 'nested' => array('https://example.test/wp-content/themes/theme/assets/documents/book.pdf#page=2'), 'manual' => 'https://example.test/uploads/current.webp'), array('media/photo.webp' => array(), 'documents/book.pdf' => array()));
+check($paths === array('file:///build/assets/media/photo.webp' => array('path' => 'media/photo.webp', 'suffix' => ''), 'https://example.test/wp-content/themes/theme/assets/documents/book.pdf#page=2' => array('path' => 'documents/book.pdf', 'suffix' => '#page=2')), 'Product media paths preserve exact roles and URL fragments; uploaded/manual URLs untouched');
+foreach (array('file:///build/assets/media/unknown.webp', 'file:///build/assets/media/../private.webp', '../assets/media/photo.webp') as $bad) {
+    try { luxureat_seed_product_media_paths(array('image' => $bad), array('media/photo.webp' => array())); throw new LogicException('Unreviewed path accepted'); }
+    catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Unreviewed') !== false, 'Unknown or relative media must stop for review'); }
+}
