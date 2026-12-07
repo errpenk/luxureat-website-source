@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('assets/js/products.js', 'utf8');
+const source = fs.readFileSync('theme/assets/js/products.js', 'utf8');
 const loader = source.slice(source.indexOf('  let detailRequest ='), source.indexOf('    if (push && !detail.hidden'));
 const close = source.slice(source.indexOf('  const close = () => {', source.indexOf('  let detailRequest =')), source.indexOf('\n  window.addEventListener("resize", syncRecentNav)'));
 const listeners = source.slice(source.indexOf('  window.addEventListener("popstate",'), source.indexOf('\n  const initialId ='));

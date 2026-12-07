@@ -6,7 +6,7 @@ function get_post_meta($id,$key,$single){return$id===12?['media/public-photo.web
 function wp_get_original_image_url($id){return$id===12?'https://example.test/wp-content/uploads/original.webp':false;}
 function wp_get_attachment_url($id){return'https://example.test/wp-content/uploads/document.pdf';}
 function luxureat_origin_upload_images($url){return$url;}
-require __DIR__.'/../scripts/templates/legacy-media.php';
+require __DIR__.'/../theme/legacy-media.php';
 function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
 check(luxureat_legacy_media_url('media/public-photo.webp')==='https://example.test/wp-content/uploads/original.webp','Original aliases use current registered originals.');
 check(luxureat_legacy_media_url('media/public-photo-720.webp')===luxureat_legacy_media_url('media/public-photo.webp'),'Registered derivative aliases resolve to their original family.');

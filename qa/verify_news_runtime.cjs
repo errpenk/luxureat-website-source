@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('assets/js/journal.js', 'utf8');
+const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
 const renderer = source.slice(source.indexOf('  const renderBrandNews ='), source.indexOf('\n  const open ='));
 async function run(record, {ok = true, cancel = false} = {}) {
   const calls = [], navigations = [];
@@ -33,6 +33,13 @@ async function run(record, {ok = true, cancel = false} = {}) {
   assert(result.context.body.innerHTML.includes(record.cmsHtml));
   assert(result.context.body.innerHTML.includes('Publisher'));
   assert(!result.context.body.innerHTML.includes('Forbidden theme body'));
+  await result.context.render('news-test');
+  assert.equal(result.calls.length, 2, 'Reopening cached news must fetch the current public record again');
+  result.context.shown = false;
+  result.context.fetch = async () => ({ok: false});
+  await result.context.render('news-test');
+  assert.equal(result.navigations.length, 1, 'Unpublished news must use its current protected server response');
+  assert.equal(result.context.shown, false, 'A cached body cannot bypass a failed public read');
   const empty = await run({...record, cmsHtml: ''});
   assert.equal(empty.context.shown, true);
   assert(!empty.context.body.innerHTML.includes('Forbidden theme body'));

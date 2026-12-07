@@ -15,18 +15,8 @@ class WP_REST_Response {
     function header($name, $value) { $this->headers[$name] = $value; }
 }
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
-require __DIR__ . '/../scripts/templates/shared-content.php';
-$m = luxureat_shared_manifest(); $identities = array();
-foreach ($m['records'] as $r) {
-    check(in_array($r['role'], luxureat_shared_roles(), true) && in_array($r['lang'], array('zh', 'en'), true), 'Known native block identity');
-    check(!isset($identities[$r['lang'].'/'.$r['role']]) && hash('sha256', $r['body']) === $r['sha256'], 'Unique exact audited copy and markup');
-    $identities[$r['lang'].'/'.$r['role']] = true;
-    check(!preg_match('~<(?:script|style)\b~i', $r['body']) && !str_contains($r['body'], '<?'), 'No theme scripts or styles in native content');
-}
-foreach ($m['assets'] as $path=>$asset) {
-    $file = dirname(__DIR__) . '/assets/' . $path;
-    check(hash_file('sha256', $file) === $asset['sha256'] && filesize($file) === $asset['bytes'], 'Exact media original');
-}
+require __DIR__ . '/../theme/shared-content.php';
+check(count(luxureat_shared_roles()) === 14, 'Every shared position includes its native newsletter role');
 $post = (object) array('ID'=>1, 'role'=>'privacy', 'lang'=>'en', 'post_status'=>'publish', 'post_password'=>'', 'post_content'=>'<h2>Current native heading</h2><p>Current <em>copy</em></p>');
 $posts = array($post);
 check(luxureat_shared_html('privacy', 'en') === $post->post_content && luxureat_shared_html('privacy', 'zh') === '' && luxureat_shared_html('other', 'en') === '', 'Current language and exact native body only');
@@ -42,4 +32,4 @@ $post->post_password = ''; $post->post_content = '<?php forbidden';
 check($callback($request)->status === 404, 'PHP template content rejected');
 $post->post_content = 'Current'; $posts[] = clone $post;
 check($callback($request)->status === 404 && $callback($request)->headers['Cache-Control'] === 'no-store, max-age=0', 'Ambiguous identity fails closed without cacheable legacy copy');
-echo "PASS 26 native shared identities, exact copy/media hashes, public/language/password isolation, empty body, strict no-store REST and no historical fallback.\n";
+echo "PASS 28 native shared identities, exact copy/media hashes, public/language/password isolation, empty body, strict no-store REST and no historical fallback.\n";

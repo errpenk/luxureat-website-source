@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync('assets/js/engagement.js', 'utf8');
+const source = fs.readFileSync('theme/assets/js/engagement.js', 'utf8');
 const code = source.slice(source.indexOf('  let controller;'), source.indexOf('\n\n  document.addEventListener("click",'));
 async function run({html = '<h2>Current native heading</h2><p>Current copy</p>', ok = true, cancel = false} = {}) {
   const c = {AbortController, endpoint:'/wp-json/luxureat/v1/shared/en/', copy:{loading:'Loading',unavailable:'Unavailable',close:'Close'}, luxEscapeCoreHtml:s=>s, body:{innerHTML:'',classList:{toggle(){}},setAttribute(){},removeAttribute(){},focus(){}}, panel:{classList:{toggle(){}}}, closeButton:{}, modal:{hidden:true}, document:{body:{classList:{add(){},remove(){}}}}, requestAnimationFrame:fn=>fn(), fetch:async(url, options)=>{ c.call={url,options}; if(cancel)c.close(); return {ok,json:async()=>({html})}; }};

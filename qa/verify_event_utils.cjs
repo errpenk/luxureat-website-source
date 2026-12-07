@@ -1,14 +1,8 @@
-const fs = require('node:fs');
-const vm = require('node:vm');
-const assert = require('node:assert/strict');
-const original = {URL, window: {}, document: {currentScript: {src: 'https://example.test/assets/data/events.js'}}};
-const current = {window: {}};
-vm.runInNewContext(fs.readFileSync('assets/data/events.js', 'utf8'), original);
-vm.runInNewContext(fs.readFileSync('assets/js/event-utils.js', 'utf8'), current);
-const events = original.window.LUXUREAT_EVENT_DATA.events;
-for (const date of ['2026-05-01', '2026-05-20', '2026-09-04', '2026-12-07']) {
-  for (const fn of ['getHomeEvents', 'groupBrandEvents']) assert.equal(JSON.stringify(original.window.LUXUREAT_EVENT_UTILS[fn](events, date)), JSON.stringify(current.window.LUXUREAT_EVENT_UTILS[fn](events, date)));
-  for (const event of events) assert.equal(original.window.LUXUREAT_EVENT_UTILS.getEventStatus(event, date), current.window.LUXUREAT_EVENT_UTILS.getEventStatus(event, date));
-}
-assert(!fs.readFileSync('assets/js/event-utils.js', 'utf8').includes('LUXUREAT_EVENT_DATA'));
-console.log('PASS separated event utilities preserve status/group/order behavior and contain no event records.');
+const fs=require('node:fs');const vm=require('node:vm');const assert=require('node:assert/strict');
+const source=fs.readFileSync('theme/assets/js/event-utils.js','utf8');const c={window:{}};vm.runInNewContext(source,c);const u=c.window.LUXUREAT_EVENT_UTILS;
+const events=[{id:'past',startDate:'2026-03-01',endDate:'2026-03-02'},{id:'current',startDate:'2026-05-01',endDate:'2026-05-03'},{id:'upcoming',startDate:'2026-09-01',endDate:'2026-09-02'}];
+assert.equal(u.getEventStatus(events[0],'2026-05-02'),'past');assert.equal(u.getEventStatus(events[1],'2026-05-03'),'current');assert.equal(u.getEventStatus(events[1],'2026-05-04'),'past');assert.equal(u.getEventStatus(events[2],'2026-05-02'),'upcoming');
+assert.equal(JSON.stringify(u.getHomeEvents(events,'2026-05-02').map(x=>x.id)),JSON.stringify(['current','upcoming']));
+assert.equal(JSON.stringify(u.groupBrandEvents(events,'2026-05-02').active.map(x=>x.id)),JSON.stringify(['upcoming','current']));assert.equal(u.groupBrandEvents(events,'2026-05-02').past[0].id,'past');
+assert.equal(u.getBeijingToday(new Date('2026-05-01T16:30:00Z')),'2026-05-02');assert(!source.includes('LUXUREAT_EVENT_DATA'));
+console.log('PASS native event dates, inclusive end boundary, home/archive ordering and Beijing time without bundled event records.');

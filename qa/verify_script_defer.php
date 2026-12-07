@@ -8,7 +8,7 @@ class WP_HTML_Tag_Processor {
     function set_attribute($name, $value) { $this->tags[$this->index]['attrs'][$name] = $value; }
     function get_updated_html() { return json_encode($this->tags); }
 }
-$php = file_get_contents(__DIR__ . '/../scripts/build-luxureat-theme.mjs');
+$php = file_get_contents(__DIR__ . '/../theme/functions.php');
 preg_match('/function luxureat_static_defer_scripts\(\$tag, \$handle\) \{.*?\n\}/s', $php, $match);
 if (!$match) throw new RuntimeException('Missing script integration.');
 eval($match[0]);

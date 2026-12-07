@@ -39,7 +39,7 @@ function apply_filters($name, $value) { return $value; }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 function is_wp_error($value) { return $value instanceof WP_Error; }
-require __DIR__ . '/../scripts/templates/content-runtime.php';
+require __DIR__ . '/../theme/content-runtime.php';
 function check($value) { if (!$value) throw new RuntimeException('Runtime content assertion failed'); }
 $request = array('source' => 'en-academy-test', 'kind' => 'blog', 'lang' => 'en');
 $GLOBALS['post'] = (object) array('ID' => 1, 'menu_order' => 0, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Edited &amp; current', 'post_excerpt' => 'Current summary', 'post_content' => '<h2>Current body</h2>');

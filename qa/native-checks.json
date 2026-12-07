@@ -1,0 +1,33 @@
+{
+  "php": [
+    "verify_cms_seo",
+    "verify_media_delivery",
+    "verify_page_image_sizes",
+    "verify_content_runtime",
+    "verify_product_body",
+    "verify_product_detail",
+    "verify_product_editor",
+    "verify_recipe_runtime",
+    "verify_event_runtime",
+    "verify_story_runtime",
+    "verify_script_defer",
+    "verify_content_catalog",
+    "verify_collection_pages",
+    "verify_legacy_media",
+    "verify_shared_content",
+    "verify_page_backgrounds",
+    "verify_native_links_and_metadata"
+  ],
+  "node": [
+    "verify_academy_runtime",
+    "verify_news_runtime",
+    "verify_product_runtime",
+    "verify_recipe_reader",
+    "verify_event_utils",
+    "verify_event_reader",
+    "verify_story_reader",
+    "verify_shared_dialog",
+    "verify_home_catalog",
+    "verify_contact_form"
+  ]
+}

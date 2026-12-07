@@ -14,9 +14,9 @@ function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/edited-featured.webp'; }
 function apply_filters($name, $value) { return $value; }
-require __DIR__ . '/../scripts/templates/content-runtime.php';
-require __DIR__ . '/../scripts/templates/event-runtime.php';
-require __DIR__ . '/../scripts/templates/story-runtime.php';
+require __DIR__ . '/../theme/content-runtime.php';
+require __DIR__ . '/../theme/event-runtime.php';
+require __DIR__ . '/../theme/story-runtime.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Story runtime assertion failed'); }
 $post = (object) array('ID'=>1,'post_status'=>'publish','post_password'=>'','post_title'=>'Current native title','post_excerpt'=>'Current summary','post_content'=>'<p>Opening <em>format</em></p><h2>Section 一</h2><p>Current prose</p><table><tr><td>Keep table</td></tr></table><figure><img src="https://example.test/current.webp" alt="Current use ALT"></figure><figure><img src="https://example.test/captioned.webp"><figcaption>Authored caption</figcaption></figure><blockquote>Current quote</blockquote>');
 $GLOBALS['posts']=array($post);$GLOBALS['attachments'][7]=(object)array('ID'=>7,'post_type'=>'attachment','post_status'=>'inherit','post_password'=>'','post_mime_type'=>'image/webp');
@@ -31,7 +31,7 @@ function sanitize_text_field($v) { return trim(strip_tags($v)); }
 function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
 function esc_url_raw($v, $protocols = array()) { return filter_var($v,FILTER_VALIDATE_URL) ? $v : ''; }
 function luxureat_cms_post($id,$lang,$kind) { return $id === 'en-story-one' && $kind==='story' ? $GLOBALS['posts'][0] : null; }
-require __DIR__ . '/../scripts/templates/story-editor.php';
+require __DIR__ . '/../theme/story-editor.php';
 $GLOBALS['attachments'][7]->post_status='inherit';
 $data=json_decode($GLOBALS['meta'][1]['_luxureat_story_data'],true);$data['manual']='Keep unknown';$data['aboutPresentation']=array('labels'=>array('title'=>'About'),'divider'=>array('attachmentId'=>7,'section'=>2,'manual'=>'Keep divider'),'tour'=>array('url'=>'https://example.test/vr/','section'=>1));$GLOBALS['meta'][1]['_luxureat_story_data']=json_encode($data);
 $edited=luxureat_story_editor_data($post,array('order'=>'-2','cardText'=>"First\n\nSecond",'archiveGroup'=>'New group','related'=>'en-story-one','tocLabels'=>"One\nTwo",'cardImage'=>array(array('src'=>'')),'divider'=>array(array('src'=>'7')),'about'=>array('divider'=>array('section'=>'3','alt'=>'Current divider ALT'),'tour'=>array('url'=>'https://example.test/current/','caption'=>'Current caption'))));

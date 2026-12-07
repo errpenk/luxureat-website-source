@@ -5,18 +5,10 @@ on:
     branches:
       - main
     paths:
-      - 'zh/**'
-      - 'en/**'
-      - 'assets/**'
-      - 'integration.css'
-      - 'site.config.mjs'
-      - 'scripts/**'
-      - 'tools/**'
-      - 'robots.txt'
-      - 'llms.txt'
-      - '.well-known/ard.json'
-      - 'google053137c136af2773.html'
-      - 'sogousiteverification.txt'
+      - 'theme/**'
+      - 'scripts/build-luxureat-theme.mjs'
+      - 'tools/verify-theme.mjs'
+      - 'qa/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/publish-theme-repo.yml'
@@ -45,58 +37,13 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install image optimizer
-        run: npm ci
+      - name: Build and verify native visual theme
+        run: npm run theme:check
 
-      - name: Optimize uploaded images
-        run: npm run images:optimize
-
-      - name: Check generated page structure
-        run: npm run site:check
-
-      - name: Check media loading
-        run: node qa/verify_media_delivery.cjs && node qa/verify_home_delivery.cjs && node qa/verify_video_loading.cjs
-
-      - name: Build WordPress theme
+      - name: Verify native readers, editors and metadata
         run: |
-          node scripts/build-luxureat-theme.mjs "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.deploy"
-
-      - name: Verify built theme
-        run: |
-          node tools/verify-theme.mjs "$GITHUB_WORKSPACE/.deploy"
-          python3 qa/verify_readability.py
-
-      - name: Lint generated PHP
-        run: |
-          find "$GITHUB_WORKSPACE/.deploy/luxureat-static" -name '*.php' -print0 | xargs -0 -n 1 php -l
-          php qa/verify_media_delivery.php
-          php qa/verify_page_image_sizes.php
-          php qa/verify_migration_pilot.php
-          php qa/verify_content_seed.php
-          php qa/verify_content_runtime.php
-          php qa/verify_product_body.php
-          php qa/verify_product_detail.php
-          php qa/verify_product_editor.php
-          php qa/verify_recipe_runtime.php
-          php qa/verify_event_runtime.php
-          php qa/verify_story_runtime.php
-          php qa/verify_page_media.php
-          php qa/verify_page_backgrounds.php
-          php qa/verify_shared_content.php
-          php qa/verify_script_defer.php
-          node qa/verify_shared_dialog.cjs
-          node qa/verify_home_catalog.cjs
-          php qa/verify_content_catalog.php
-          php qa/verify_collection_pages.php
-          php qa/verify_legacy_media.php
-          node qa/verify_academy_runtime.cjs
-          node qa/verify_news_runtime.cjs
-          node qa/verify_product_runtime.cjs
-          node qa/verify_recipe_reader.cjs
-          node qa/verify_event_utils.cjs
-          node qa/verify_event_reader.cjs
-          node qa/verify_story_reader.cjs
-          php qa/verify_public_content.php
+          find theme -name '*.php' -print0 | xargs -0 -n 1 php -l
+          python3 qa/run-native-checks.py
 
       - name: Add GitHub deploy key
         env:

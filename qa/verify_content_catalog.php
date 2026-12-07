@@ -8,7 +8,7 @@ function luxureat_product_data($lang) { return array('products'=>(object) array(
 function luxureat_event_data($lang) { return array('events'=>array(array('id'=>'event', $lang=>array('title'=>'Current event')))); }
 function luxureat_story_data($lang) { return array('articles'=>(object) array($lang.'-story'=>array('title'=>'Current story'))); }
 function luxureat_recipe_data($lang) { return array('articles'=>(object) array($lang.'-recipe'=>array('title'=>'Current recipe'))); }
-$source = file_get_contents(__DIR__ . '/../scripts/templates/content-runtime.php');
+$source = file_get_contents(__DIR__ . '/../theme/content-runtime.php');
 preg_match('/function luxureat_content_catalog\(\$request\) \{.*?\n\}/s', $source, $match);
 if (!$match) throw new RuntimeException('Missing native home catalog integration.');
 eval($match[0]);

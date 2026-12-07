@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const source=fs.readFileSync('assets/js/journal.js','utf8');
+const source=fs.readFileSync('theme/assets/js/journal.js','utf8');
 const loader=source.slice(source.indexOf('  const loadStoryArticle = async'),source.indexOf('  let aboutArticle ='));
 const start=source.indexOf('  const render = async (id, push)');const prefix=source.slice(start,source.indexOf('    if (push && currentId) stack.push(currentId);',start));
 const article={source:'en-story-one',lang:'en',type:'story',title:'Current native title',opening:[],sections:[],sectionMedia:[],quoteHtml:''};

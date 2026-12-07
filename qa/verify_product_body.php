@@ -4,8 +4,8 @@ function add_action(...$args) {}
 class WP_Error {
     function __construct(public $code, public $message, public $data) {}
 }
-require __DIR__ . '/../scripts/templates/content-runtime.php';
-require __DIR__ . '/../scripts/templates/product-detail.php';
+require __DIR__ . '/../theme/content-runtime.php';
+require __DIR__ . '/../theme/product-detail.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Product body slot assertion failed.'); }
 $body = '<p>Original summary</p><h2>WordPress heading 更新</h2><ul><li>Keep <em>formatting</em> &amp; text</li></ul><dl><dt>Size</dt><dd><strong>100 g</strong></dd><dt>Origin</dt><dd>Italy</dd></dl><figure><img src="https://example.test/body-gallery.webp" alt="Separate gallery role"></figure>';
 $slots = luxureat_product_body_slots($body, array('Original summary', 'Edited native excerpt'), array('media' => array('https://example.test/body-gallery.webp')));

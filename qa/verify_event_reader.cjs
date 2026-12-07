@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync('assets/js/journal.js', 'utf8');
+const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
 const start = source.indexOf('  const renderEvent = async');
 const prefix = source.slice(start, source.indexOf('    if (push && currentId) stack.push(currentId);', start));
 const record = {source: 'event-one', lang: 'en', kind: 'event', cmsHtml: '<section><h3>Current WP heading</h3><p>Current prose</p></section><blockquote>Current quote</blockquote>', event: {id: 'event-one', en: {articleTitle: 'Current WP title'}}};

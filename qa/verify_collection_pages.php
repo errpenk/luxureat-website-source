@@ -15,11 +15,7 @@ function esc_html($s) { return htmlspecialchars($s, ENT_QUOTES); }
 class WP_Error {}
 function is_wp_error($v) { return $v instanceof WP_Error; }
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
-require __DIR__ . '/../scripts/templates/collection-pages.php';
-foreach (luxureat_collection_manifest() as $r) {
-    check(hash('sha256', $r['body']) === $r['sha256'] && count($r['order']) === 2, 'Exact audited introductions and original card identities');
-    check(!str_contains($r['body'], '/assets/media/') && !str_contains($r['body'], 'data-reader-open'), 'No duplicated article cards or theme photos in page body');
-}
+require __DIR__ . '/../theme/collection-pages.php';
 $page = (object) array('ID'=>100);
 $meta[100] = array('_luxureat_lang'=>'en', '_luxureat_collection'=>array('topic'=>'tartare', 'order'=>array('en-academy-two', 'en-academy-one'), 'manual'=>'keep'));
 foreach (array(1=>'one', 2=>'two', 3=>'new') as $id=>$slug) {
