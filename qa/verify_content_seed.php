@@ -32,7 +32,7 @@ try {
     catch (RuntimeException $error) { check(strpos($error->getMessage(), 'Missing or changed') !== false, 'Reject path traversal'); }
 } finally { unlink($GLOBALS['original']); }
 check(luxureat_seed_replace(array('nested' => array('__LUX_MEDIA__media/photo.webp', '$1 \\ literal')), array('__LUX_MEDIA__media/photo.webp' => 'https://example.test/original.webp')) === array('nested' => array('https://example.test/original.webp', '$1 \\ literal')), 'Preserve nested structure and literal text');
-check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
+check($hooks === array('admin_menu', 'admin_post_luxureat_blog_presentation', 'admin_post_luxureat_gallery_presentation', 'admin_post_luxureat_news_presentation', 'admin_post_luxureat_content_seed'), 'No automatic imports on page loads, admin initialization or cron');
 $presentation = json_decode(file_get_contents(get_template_directory() . '/blog-presentation-manifest.json'), true);
 check(count($presentation) === 144, 'All bilingual blog presentation records');
 foreach ($presentation as $row) {
@@ -40,3 +40,12 @@ foreach ($presentation as $row) {
     check($row['lang'] === substr($row['id'], 0, 2) && $row['data']['sourceOrder'] >= 0, 'Presentation language and source order');
 }
 echo count($manifest['records']) . " manifest identities verified; hash matching, path containment, nested media and explicit-only migration passed.\n";
+
+$news = json_decode(file_get_contents(get_template_directory() . '/news-presentation-manifest.json'), true);
+check(count($news) === 34, 'All bilingual news presentation records');
+$separate = 0;
+foreach ($news as $row) {
+    check(!array_intersect(array_keys($row['data']), array('title', 'intro', 'image', 'opening', 'sections', 'cmsHtml')), 'News metadata must not replace original WP content');
+    if (isset($row['data']['displayIntro'])) $separate++;
+}
+check($separate === 6, 'Only existing separate public intro uses are retained');

@@ -401,40 +401,10 @@ function productPageHtml(product, imageDimensions) {
     : html;
 }
 
-function brandNewsPageHtml(item, imageDimensions) {
+function brandNewsPageHtml(item) {
   const alternate = brandNewsInputs.find((candidate) => candidate.lang !== item.lang && candidate.id === item.id);
   const article = item.article;
-  const cover = articleAsset(item.cardImage);
-  const linkedEvent = eventInputs.find((event) => event.lang === item.lang && event.id === item.eventId);
-  const relatedStory = brandNewsInputs.find((story) => story.lang === item.lang && story.id === item.relatedNewsId);
-  const renderMedia = (entry) => {
-    if (entry.type === 'video') {
-      const video = articleAsset(item.video);
-      const poster = articleAsset(item.videoPoster || item.cardImage);
-      return `<figure class="lux-brand-news-media is-video"><video controls playsinline webkit-playsinline preload="metadata" width="${item.videoWidth || 1080}" height="${item.videoHeight || 1920}" poster="${escapeHtml(poster)}"><source src="${escapeHtml(video)}" type="video/mp4"></video>${item.videoSourceUrl ? `<figcaption>${item.lang === 'zh' ? '视频来源：' : 'Video source: '}<a href="${escapeHtml(item.videoSourceUrl)}" target="_blank" rel="noopener">arsial.lazio</a></figcaption>` : ''}</figure>`;
-    }
-    const source = articleAsset(entry.src);
-    const alt = entry.alt?.[item.lang] || article.title;
-    const imageCredit = entry.sourceUrl
-      ? `<figcaption>${item.lang === 'zh' ? '图片来源：' : 'Image source: '}<a href="${escapeHtml(entry.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(entry.sourceName?.[item.lang] || entry.sourceUrl)}</a></figcaption>`
-      : entry.note?.[item.lang] ? `<figcaption>${escapeHtml(entry.note[item.lang])}</figcaption>` : '';
-    return `<figure class="lux-brand-news-media"><img${imageDimensions.get(source) || ''} loading="lazy" decoding="async" src="${escapeHtml(source)}" alt="${escapeHtml(alt)}">${imageCredit}</figure>`;
-  };
-  let sections = (article.sections || []).map(([heading, paragraphs, media = []]) => `<section class="lux-reader-section"><h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${media.map(renderMedia).join('')}</section>`).join('');
-  const linkedEventImage = linkedEvent ? articleAsset(linkedEvent.thumbnail || linkedEvent.poster || linkedEvent.image) : '';
-  sections += (item.relatedLinks || []).map((link) => `<p><a class="lux-brand-news-source" href="${escapeHtml(link[`${item.lang}Href`])}">${escapeHtml(link[item.lang])}<svg class="lux-lucide notranslate" translate="no" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a></p>`).join('');
-  sections += (item.documents || []).map((document) => `<p><a class="lux-brand-news-source" href="${escapeHtml(`../assets/${document.path}`)}" target="_blank" rel="noopener">${escapeHtml(document[item.lang])}</a></p>`).join('');
-  const linkedEventHtml = linkedEvent
-    ? `<a class="lux-brand-news-event-link" href="<?php echo esc_url(luxureat_static_url('${linkedEvent.lang}/brand', '#event-${linkedEvent.id}')); ?>"><img${imageDimensions.get(linkedEventImage) || ''} loading="lazy" decoding="async" src="${escapeHtml(linkedEventImage)}" alt=""><span><small>Exhibitions &amp; Events</small><strong>${escapeHtml(linkedEvent.copy.articleTitle)}</strong></span><span aria-hidden="true">→</span></a>`
-    : '';
-  const relatedStoryHtml = relatedStory
-    ? `<a class="lux-brand-news-event-link" href="<?php echo esc_url(luxureat_static_url('${brandNewsRoute(relatedStory)}')); ?>"><img${imageDimensions.get(articleAsset(relatedStory.cardImage)) || ''} loading="lazy" decoding="async" src="${escapeHtml(articleAsset(relatedStory.cardImage))}" alt=""><span><small>${item.lang === 'zh' ? '相关阅读' : 'Related Article'}</small><strong>${escapeHtml(relatedStory.article.title)}</strong></span><span aria-hidden="true">→</span></a>`
-    : '';
-  const body = `<main class="lux-article-page">${breadcrumbHtml(item.lang, 'brand.html', item.lang === 'zh' ? '品牌新闻' : 'Brand News', article.title)}<article class="lux-brand-news-reader lux-brand-news-seo-page">
-    <figure class="lux-brand-news-hero"><img${imageDimensions.get(cover) || ''} loading="eager" fetchpriority="high" decoding="async" src="${escapeHtml(cover)}" alt="${escapeHtml(article.title)}"></figure>
-    <div class="lux-brand-news-sheet"><header><p class="lux-brand-news-meta"><span>${escapeHtml(article.date)}</span><span>${escapeHtml(article.category)}</span><span>${escapeHtml(article.author)}</span></p><h1 id="lux-reader-title">${escapeHtml(article.title)}</h1><p class="lux-brand-news-intro">${escapeHtml(article.intro)}</p>${article.sourceUrl ? `<a class="lux-brand-news-source" href="${escapeHtml(article.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(article.source)}<svg class="lux-lucide notranslate" translate="no" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></svg></a>` : ''}</header><div class="lux-brand-news-copy">${renderArticleContent(article.opening || [])}${sections}${linkedEventHtml}${relatedStoryHtml}</div></div>
-  </article></main>`;
-  return detailPageHtml({ lang: item.lang, pageKey: 'news', title: article.title, searchTitle: article.seoTitle, description: article.metaDescription || article.intro, route: brandNewsRoute(item), alternateRoute: brandNewsRoute(alternate || item), body: `<?php if (!luxureat_cms_detail('${escapePhpString(item.id)}', '${item.lang}', 'news')): ?>${body}<?php endif; ?>` });
+  return detailPageHtml({ lang: item.lang, pageKey: 'news', title: article.title, searchTitle: article.seoTitle, description: article.metaDescription || article.intro, route: brandNewsRoute(item), alternateRoute: brandNewsRoute(alternate || item), body: `<?php if (!luxureat_cms_detail('${escapePhpString(item.id)}', '${item.lang}', 'news')): ?><main class="lux-article-page"><p role="status">${item.lang === 'zh' ? '内容暂时无法加载，请稍后重试。' : 'Content is temporarily unavailable. Please try again.'}</p></main><?php endif; ?>` });
 }
 
 function recipePageHtml(article, imageDimensions) {
@@ -1379,6 +1349,12 @@ ${byPath}
         if (!isset($catalog[$handle])) {
             continue;
         }
+        if ($handle === 'brand-news-data') {
+            wp_register_script('luxureat-brand-news-data', false, array(), null, true);
+            wp_enqueue_script('luxureat-brand-news-data');
+            wp_add_inline_script('luxureat-brand-news-data', 'window.LUXUREAT_BRAND_NEWS = ' . wp_json_encode(luxureat_news_data(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';');
+            continue;
+        }
         if ($handle === 'gallery-data') {
             wp_register_script('luxureat-gallery-data', false, array(), null, true);
             wp_enqueue_script('luxureat-gallery-data');
@@ -1417,8 +1393,8 @@ ${byPath}
         if ($handle === 'search') {
             wp_add_inline_script('luxureat-search', 'window.LUXUREAT_WP_SEARCH = ' . wp_json_encode(rest_url('luxureat/v1/search/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
         }
-        if ($handle === 'academy') {
-            wp_add_inline_script('luxureat-academy', 'window.LUXUREAT_WP_CONTENT = ' . wp_json_encode(rest_url('luxureat/v1/content/')) . ';', 'before');
+        if (in_array($handle, array('academy', 'journal'), true)) {
+            wp_add_inline_script('luxureat-' . $handle, 'window.LUXUREAT_WP_CONTENT = ' . wp_json_encode(rest_url('luxureat/v1/content/')) . ';', 'before');
         }
         if ($handle === 'core') {
             wp_localize_script('luxureat-core', 'LuxureatNewsletter', array(
@@ -1997,6 +1973,14 @@ async function build() {
     return { id: item.id, lang: item.lang, date: item.date, title: item.article.title, intro: item.article.intro, category: item.article.category, seoTitle: item.article.seoTitle, metaDescription: item.article.metaDescription, focusKeyword: item.article.focusKeyword, route: brandNewsRoute(item), cover: mediaPath(item.cardImage), body };
   });
   write(path.join(themeDir, 'news-manifest.json'), JSON.stringify(newsManifest));
+  write(path.join(themeDir, 'news-presentation-manifest.json'), JSON.stringify(brandNewsInputs.map((item, index) => ({
+    kind: 'news', id: item.id, lang: item.lang, data: {
+      sourceOrder: Math.floor(index / 2), author: item.article.author || '', source: item.article.source || '', sourceUrl: item.article.sourceUrl || '',
+      eventId: item.eventId || '', relatedNewsId: item.relatedNewsId || '',
+      ...(['truffelixir-sweet-world', 'tincaviar-original-tins', 'fuyuan-sturgeon-caviar-origin'].includes(item.id) ? {displayIntro: item.article.intro} : {}),
+      ...(item.id === 'truffelixir-sweet-world' && item.lang === 'zh' ? {displayDate: item.article.date} : {}),
+    },
+  }))));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
@@ -2057,7 +2041,7 @@ async function build() {
     write(path.join(themeDir, 'pages', recipe.lang, 'recipe', `${recipe.slug}.php`), recipePageHtml(recipe, articleImageDimensions));
   }
   for (const item of brandNewsInputs) {
-    write(path.join(themeDir, 'pages', item.lang, 'news', `${item.id}.php`), brandNewsPageHtml(item, articleImageDimensions));
+    write(path.join(themeDir, 'pages', item.lang, 'news', `${item.id}.php`), brandNewsPageHtml(item));
   }
 
   execFileSync('zip', ['-qr', zipFile, 'luxureat-static', '-x', '*.DS_Store', '__MACOSX/*'], {

@@ -22,8 +22,8 @@ foreach (array('added_post_meta', 'updated_post_meta', 'deleted_post_meta') as $
 function luxureat_content_route_available($route) {
     $catalog = luxureat_static_seo_catalog();
     $meta = $catalog[$route] ?? array();
-    if (($meta['cms_kind'] ?? '') !== 'blog') return true;
-    $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], 'blog');
+    if (!in_array($meta['cms_kind'] ?? '', array('blog', 'news'), true)) return true;
+    $post = luxureat_cms_post($meta['cms_source'], $meta['lang'], $meta['cms_kind']);
     return $post && $post->post_status === 'publish' && $post->post_password === '';
 }
 
@@ -181,6 +181,7 @@ function luxureat_gallery_editor_data($post, $input) {
     if (!is_array($data)) return new WP_Error('luxureat_gallery_fields', 'Gallery presentation is missing.');
     foreach (array('width', 'height', 'sequence') as $key) {
         if (!isset($input[$key])) continue;
+        if ($key === 'sequence' && $input[$key] === '') { unset($data[$key]); continue; }
         if (!is_string($input[$key]) || !preg_match('/^\d+$/', $input[$key]) || (int) $input[$key] < ($key === 'sequence' ? 0 : 1)) return new WP_Error('luxureat_gallery_fields', 'Invalid gallery dimensions or sequence.');
         $data[$key] = (int) $input[$key];
     }
@@ -220,6 +221,109 @@ add_action('admin_notices', function () {
     if (($_GET['luxureat_gallery_error'] ?? '') === '1') echo '<div class="notice notice-error"><p>画廊展示字段未保存：请检查尺寸、顺序、活动 ID 和日期。原有展示字段已保留。</p></div>';
 });
 
+function luxureat_news_data($language) {
+    $rows = array();
+    foreach (luxureat_cms_posts('news') as $post) {
+        if ($post->post_status !== 'publish' || $post->post_password !== '' || get_post_meta($post->ID, '_luxureat_lang', true) !== $language) continue;
+        $data = json_decode(get_post_meta($post->ID, '_luxureat_news_data', true), true);
+        if (!is_array($data)) continue;
+        $copy = array(
+            'title' => html_entity_decode(get_the_title($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'intro' => html_entity_decode($data['displayIntro'] ?? get_the_excerpt($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+            'date' => $data['displayDate'] ?? get_the_date($language === 'zh' ? 'Y年n月j日' : 'F j, Y', $post),
+            'category' => get_post_meta($post->ID, '_luxureat_news_category', true),
+            'author' => $data['author'] ?? '', 'source' => $data['source'] ?? '', 'sourceUrl' => $data['sourceUrl'] ?? '',
+        );
+        $rows[] = array('post' => $post, 'data' => array(
+            'id' => get_post_meta($post->ID, '_luxureat_source_id', true),
+            'date' => get_the_date('Y-m-d', $post),
+            'cardImage' => luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'medium_large') ?: ''),
+            'eventId' => $data['eventId'] ?? '', 'relatedNewsId' => $data['relatedNewsId'] ?? '',
+            $language => $copy,
+        ), 'sourceOrder' => $data['sourceOrder'] ?? PHP_INT_MAX);
+    }
+    usort($rows, function ($a, $b) {
+        return ((int) $a['post']->menu_order <=> (int) $b['post']->menu_order) ?: strcmp($b['data']['date'], $a['data']['date']) ?: ($a['sourceOrder'] <=> $b['sourceOrder']);
+    });
+    return array_column($rows, 'data');
+}
+
+add_action('add_meta_boxes_post', function ($post) {
+    if (get_post_meta($post->ID, '_luxureat_kind', true) !== 'news') return;
+    add_meta_box('luxureat-news-presentation', 'LuxurEat 新闻展示', function ($post) {
+        $data = json_decode(get_post_meta($post->ID, '_luxureat_news_data', true), true);
+        if (!is_array($data)) $data = array();
+        wp_nonce_field('luxureat-news-editor', 'luxureat_news_nonce');
+        echo '<p>标题、摘要、正文、特色图片、日期和 Yoast 使用原有编辑栏。独立展示摘要用于保留历史卡片与弹层中不同于文章摘要的文字。</p>';
+        $data['category'] = get_post_meta($post->ID, '_luxureat_news_category', true);
+        foreach (array('author' => '作者署名', 'category' => '展示分类', 'source' => '来源名称', 'sourceUrl' => '来源链接', 'eventId' => '关联活动来源 ID', 'relatedNewsId' => '相关阅读来源 ID', 'displayDate' => '独立显示日期（留空跟随文章发布日期）') as $key => $label) {
+            echo '<p><label>' . esc_html($label) . '<br><input class="widefat" name="luxureat_news[' . esc_attr($key) . ']" value="' . esc_attr($data[$key] ?? '') . '"></label></p>';
+        }
+        echo '<p><label><input type="checkbox" name="luxureat_news[separateIntro]" value="1" ' . checked(array_key_exists('displayIntro', $data), true, false) . '>使用独立展示摘要（不勾选时跟随文章摘要）</label><br><textarea class="widefat" rows="4" name="luxureat_news[displayIntro]">' . esc_textarea($data['displayIntro'] ?? '') . '</textarea></p>';
+        echo '<p><label>排列顺序（数字越小越靠前；相同时按日期）<br><input type="number" name="menu_order" value="' . (int) $post->menu_order . '"></label></p>';
+    }, 'post', 'normal');
+});
+
+function luxureat_news_editor_data($post, $input) {
+    if (!is_array($input)) return new WP_Error('luxureat_news_fields', 'Invalid news fields.');
+    $data = json_decode(get_post_meta($post->ID, '_luxureat_news_data', true), true);
+    if (!is_array($data)) $data = array();
+    foreach (array('author', 'source', 'sourceUrl', 'eventId', 'relatedNewsId', 'displayIntro', 'displayDate') as $key) {
+        if (!array_key_exists($key, $input)) continue;
+        if (!is_string($input[$key])) return new WP_Error('luxureat_news_fields', 'Invalid news field.');
+        $value = $key === 'displayIntro' ? sanitize_textarea_field($input[$key]) : sanitize_text_field($input[$key]);
+        if (in_array($key, array('eventId', 'relatedNewsId'), true) && $value !== '' && !preg_match('/^[a-z0-9-]+$/', $value)) return new WP_Error('luxureat_news_fields', 'Invalid related ID.');
+        if ($key === 'sourceUrl' && $value !== '') {
+            $value = esc_url_raw($value, array('http', 'https'));
+            if ($value === '') return new WP_Error('luxureat_news_fields', 'Invalid source URL.');
+        }
+        $data[$key] = $value;
+    }
+    if (isset($input['displayDate']) && $data['displayDate'] === '') unset($data['displayDate']);
+    if (empty($input['separateIntro'])) unset($data['displayIntro']);
+    if (isset($input['category']) && !is_string($input['category'])) return new WP_Error('luxureat_news_fields', 'Invalid category.');
+    return $data;
+}
+
+add_action('save_post_post', function ($id, $post) {
+    if (get_post_meta($id, '_luxureat_kind', true) !== 'news' || wp_is_post_revision($id) || wp_is_post_autosave($id) || !current_user_can('edit_post', $id)) return;
+    $nonce = $_POST['luxureat_news_nonce'] ?? '';
+    if (!is_string($nonce) || !wp_verify_nonce(wp_unslash($nonce), 'luxureat-news-editor') || !isset($_POST['luxureat_news'])) return;
+    $input = wp_unslash($_POST['luxureat_news']);
+    $data = luxureat_news_editor_data($post, $input);
+    if (is_wp_error($data)) {
+        add_filter('redirect_post_location', function ($url) { return add_query_arg('luxureat_news_error', '1', $url); });
+        return;
+    }
+    update_post_meta($id, '_luxureat_news_data', wp_slash(wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
+    if (isset($input['category'])) update_post_meta($id, '_luxureat_news_category', sanitize_text_field($input['category']));
+}, 10, 2);
+
+add_action('admin_notices', function () {
+    if (($_GET['luxureat_news_error'] ?? '') === '1') echo '<div class="notice notice-error"><p>新闻展示字段未保存：请检查来源链接和关联 ID。原有展示字段已保留。</p></div>';
+});
+
+// Resolve original images through attachment metadata, never by trimming a filename suffix.
+function luxureat_content_image_originals($content) {
+    $result = array();
+    $tags = new WP_HTML_Tag_Processor($content);
+    while ($tags->next_tag('IMG')) {
+        $src = $tags->get_attribute('src');
+        if (!is_string($src) || $src === '') continue;
+        $src = luxureat_origin_upload_images($src);
+        $id = preg_match('/(?:^|\s)wp-image-(\d+)(?:\s|$)/', (string) $tags->get_attribute('class'), $match) ? (int) $match[1] : attachment_url_to_postid(strtok($src, '?'));
+        if (!$id) continue;
+        $full = wp_get_attachment_url($id);
+        if (!$full) continue;
+        $meta = wp_get_attachment_metadata($id);
+        $original = wp_get_original_image_url($id) ?: $full;
+        $allowed = array($full, $original);
+        foreach ($meta['sizes'] ?? array() as $size) if (!empty($size['file'])) $allowed[] = dirname($full) . '/' . $size['file'];
+        if (in_array(strtok($src, '?'), array_map('luxureat_origin_upload_images', $allowed), true)) $result[$src] = luxureat_origin_upload_images($original);
+    }
+    return (object) $result;
+}
+
 // Fetch one public body on demand; never serve drafts or password-protected posts.
 function luxureat_content_body($request) {
     $kind = $request['kind'];
@@ -230,18 +334,28 @@ function luxureat_content_body($request) {
         return new WP_Error('luxureat_content_missing', 'Content unavailable.', array('status' => 404));
     }
     $content = luxureat_origin_upload_images(apply_filters('the_content', $post->post_content));
+    $news = $kind === 'news' ? json_decode(get_post_meta($post->ID, '_luxureat_news_data', true), true) : array();
+    if (!is_array($news)) $news = array();
     if ($kind === 'recipe') {
         $content = luxureat_cms_recipe_content($content, $id, get_the_post_thumbnail_url($post->ID, 'full'));
     }
-    $response = new WP_REST_Response(array_merge($kind === 'blog' ? luxureat_blog_metadata($post) : array(), array(
+    $fields = $kind === 'blog' ? luxureat_blog_metadata($post) : array();
+    if ($kind === 'news') $fields = array_merge(array_intersect_key($news, array_flip(array('author', 'sourceUrl'))), array(
+        'category' => get_post_meta($post->ID, '_luxureat_news_category', true),
+        'sourceLabel' => $news['source'] ?? '',
+        'displayDate' => $news['displayDate'] ?? get_the_date($lang === 'zh' ? 'Y年n月j日' : 'F j, Y', $post),
+        'cardImage' => luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'medium_large') ?: ''),
+    ));
+    $response = new WP_REST_Response(array_merge($fields, array(
         'source' => $id,
         'lang' => $lang,
         'kind' => $kind,
         'date' => get_the_date('Y-m-d H:i:s', $post),
         'title' => html_entity_decode(get_the_title($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-        'intro' => html_entity_decode(get_the_excerpt($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        'intro' => html_entity_decode($news['displayIntro'] ?? get_the_excerpt($post), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
         'image' => luxureat_origin_upload_images(get_the_post_thumbnail_url($post->ID, 'full') ?: ''),
         'cmsHtml' => $content,
+        'imageOriginals' => luxureat_content_image_originals($content),
     )));
     // Revalidate after edits, including publication status changes, even for logged-in readers.
     $response->header('Cache-Control', 'no-store');

@@ -460,7 +460,7 @@ function initLuxReader() {
     if (!newsMount) return;
     const stories = brandNews
       .filter((item) => item[lang])
-      .sort((a, b) => b.date.localeCompare(a.date));
+      .sort((a, b) => window.LUXUREAT_WP_CONTENT ? 0 : b.date.localeCompare(a.date));
     newsMount.innerHTML = `
       <div class="lux-recent-events-inner">
         <header class="lux-recent-events-head"><span>${newsLabels.kicker}</span><h2>${newsLabels.title}</h2></header>
@@ -667,6 +667,7 @@ function initLuxReader() {
   const backButton = reader.querySelector("[data-reader-back]");
   const closeButtons = reader.querySelectorAll("[data-reader-close]");
   let currentId = "";
+  let readerRequest = 0;
   let archiveOrigin = false;
   const stack = [];
   const caviarSpeciesSlugs = new Set(["white-sturgeon-caviar", "sevruga-caviar", "oscetra-caviar", "kaluga-amur-caviar", "beluga-caviar", "baerii-caviar"]);
@@ -689,6 +690,7 @@ function initLuxReader() {
   };
 
   const renderArchive = (push) => {
+    readerRequest++;
     if (push && currentId) stack.push(currentId);
     currentId = "__archive";
     const copy = labels();
@@ -723,6 +725,7 @@ function initLuxReader() {
     : `<div class="lux-reader-cover-art ${escapeHtml(article.artClass || "is-caviar")}" role="img" aria-label="${escapeHtml(article.title)}"></div>`;
 
   const render = (id, push) => {
+    readerRequest++;
     const article = articles[id];
     if (!article) return;
     if (push && currentId) stack.push(currentId);
@@ -948,6 +951,7 @@ function initLuxReader() {
   };
 
   const renderEvent = (id, push = false, preserveStack = false) => {
+    readerRequest++;
     const event = events.find((item) => item.id === id);
     const article = event?.[lang];
     if (!event || !article) return;
@@ -999,10 +1003,29 @@ function initLuxReader() {
     showReader(copy);
   };
 
-  const renderBrandNews = (id, push = false, preserveStack = false) => {
+  const renderBrandNews = async (id, push = false, preserveStack = false) => {
+    const request = ++readerRequest;
     const item = brandNews.find((story) => story.id === id);
     const article = item?.[lang];
     if (!item || !article) return;
+    if (window.LUXUREAT_WP_CONTENT && window.LUXUREAT_CMS?.news?.[`${id}:${lang}`]?.cmsHtml === undefined) {
+      try {
+        const response = await fetch(`${window.LUXUREAT_WP_CONTENT}news/${lang}/${encodeURIComponent(id)}`, { cache: "no-store" });
+        if (!response.ok) throw new Error("News request failed");
+        const record = await response.json();
+        if (record.source !== id || record.lang !== lang || record.kind !== "news" || typeof record.cmsHtml !== "string") throw new Error("News identity mismatch");
+        window.LUXUREAT_CMS ||= {};
+        window.LUXUREAT_CMS.news ||= {};
+        window.LUXUREAT_CMS.news[`${id}:${lang}`] = record;
+        Object.assign(article, { title: record.title, intro: record.intro, date: record.displayDate, category: record.category, author: record.author, source: record.sourceLabel, sourceUrl: record.sourceUrl });
+        item.cardImage = record.cardImage;
+      } catch {
+        if (request !== readerRequest) return;
+        location.assign(newsHref(id));
+        return;
+      }
+    }
+    if (request !== readerRequest) return;
     if (push && currentId) stack.push(currentId);
     else if (!preserveStack) stack.length = 0;
     archiveOrigin = false;
@@ -1054,7 +1077,7 @@ function initLuxReader() {
       if (image.closest("a, button")) return;
       const button = document.createElement("button");
       button.type = "button";
-      button.dataset.readerImage = image.src.startsWith(`${location.origin}/wp-content/uploads/`) ? image.src.replace(/-\d+x\d+(?=\.[a-z]+(?:\?|$))/i, "") : image.src;
+      button.dataset.readerImage = window.LUXUREAT_CMS?.news?.[`${id}:${lang}`]?.imageOriginals?.[image.getAttribute("src")] || image.src;
       button.setAttribute("aria-label", lang === "zh" ? `放大查看：${image.alt}` : `View full size: ${image.alt}`);
       image.replaceWith(button);
       button.append(image);
@@ -1070,6 +1093,7 @@ function initLuxReader() {
     render(id, false);
   };
   const close = () => {
+    readerRequest++;
     window.LuxureatCloseInternalLink?.();
     reader.hidden = true;
     document.body.classList.remove("lux-reader-open");

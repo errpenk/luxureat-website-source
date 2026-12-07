@@ -22,8 +22,8 @@ function wp_strip_all_tags($value, $breaks = false) { return trim(strip_tags($va
 function luxureat_static_url($path, $suffix = '') { return 'https://example.test/' . $path . '/' . $suffix; }
 function luxureat_static_seo_catalog() { return array('en/blog/test' => array('cms_kind' => 'blog', 'cms_source' => 'en-academy-test', 'lang' => 'en')); }
 function luxureat_cms_post($id, $lang, $kind) {
-    if ($kind === 'gallery') {
-        foreach ($GLOBALS['posts']['gallery'] ?? array() as $p) if (get_post_meta($p->ID, '_luxureat_source_id', true) === $id && get_post_meta($p->ID, '_luxureat_lang', true) === $lang) return $p;
+    if (in_array($kind, array('gallery', 'news'), true)) {
+        foreach ($GLOBALS['posts'][$kind] ?? array() as $p) if (get_post_meta($p->ID, '_luxureat_source_id', true) === $id && get_post_meta($p->ID, '_luxureat_lang', true) === $lang) return $p;
         return null;
     }
     $post = $GLOBALS['post'];
@@ -37,6 +37,7 @@ function esc_url_raw($url) { return preg_match('~^https?://~', $url) ? $url : ''
 function luxureat_origin_upload_images($value) { return $value; }
 function apply_filters($name, $value) { return $value; }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
+function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
 require __DIR__ . '/../scripts/templates/content-runtime.php';
 function check($value) { if (!$value) throw new RuntimeException('Runtime content assertion failed'); }
 $request = array('source' => 'en-academy-test', 'kind' => 'blog', 'lang' => 'en');
@@ -137,3 +138,37 @@ check($edited['width'] === 1920 && $edited['height'] === 1080 && $edited['sequen
 check($edited['place']['en'] === 'Updated place' && $edited['collection']['en']['galleryTitle'] === 'New' && $edited['collection']['zh']['galleryTitle'] === '保留');
 foreach (array(array('width' => '0'), array('sequence' => '-1'), array('height' => array()), array('eventId' => '../other'), array('date' => '2026-02-31')) as $bad) check(luxureat_gallery_editor_data($gallery, $bad) instanceof WP_Error);
 echo "PASS gallery editor dimensions/order/date validation, per-language place/collection fields and preservation of unrelated metadata.\n";
+check(!isset(luxureat_gallery_editor_data($gallery, array('sequence' => ''))['sequence']));
+
+$news = (object) array('ID' => 20, 'menu_order' => 0, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current news title', 'post_excerpt' => 'Current summary', 'post_content' => '[]');
+$GLOBALS['posts']['news'] = array($news);
+$GLOBALS['meta'][20] = array('_luxureat_source_id' => 'news-test', '_luxureat_lang' => 'en', '_luxureat_news_category' => 'Current category', '_luxureat_news_data' => json_encode(array('author' => 'Current author', 'source' => 'Publisher', 'sourceUrl' => 'https://publisher.test/', 'displayIntro' => 'Existing separate public intro', 'eventId' => 'event-one', 'sourceOrder' => 7, 'custom' => 'keep')));
+$items = luxureat_news_data('en');
+check(count($items) === 1 && $items[0]['en']['title'] === 'Current news title' && $items[0]['en']['intro'] === 'Existing separate public intro' && $items[0]['en']['category'] === 'Current category');
+check(!isset($items[0]['zh']) && !isset($items[0]['en']['cmsHtml']) && luxureat_news_data('zh') === array());
+$response = luxureat_content_body(array('kind' => 'news', 'lang' => 'en', 'source' => 'news-test'));
+check($response->data['source'] === 'news-test' && $response->data['sourceLabel'] === 'Publisher' && $response->data['intro'] === 'Existing separate public intro');
+$edited = luxureat_news_editor_data($news, array('author' => '<b>Edited</b>', 'eventId' => '', 'displayIntro' => 'Ignored without checkbox'));
+check($edited['author'] === 'Edited' && $edited['eventId'] === '' && !isset($edited['displayIntro']) && $edited['custom'] === 'keep' && $edited['sourceOrder'] === 7);
+check(luxureat_news_editor_data($news, array('separateIntro' => '1', 'displayIntro' => ''))['displayIntro'] === '');
+foreach (array(array('author' => array()), array('sourceUrl' => 'javascript:bad'), array('relatedNewsId' => '../other'), array('category' => array())) as $bad) check(luxureat_news_editor_data($news, $bad) instanceof WP_Error);
+foreach (array('draft', 'private', 'trash') as $status) { $news->post_status = $status; check(luxureat_news_data('en') === array()); }
+$news->post_status = 'publish'; $news->post_password = 'protected'; check(luxureat_news_data('en') === array());
+echo "PASS news current fields, body-free language index, separate legacy intro, editable references and public-only isolation.\n";
+
+function attachment_url_to_postid($url) { return $url === 'https://example.test/uploads/plain.webp' ? 32 : 0; }
+function wp_get_attachment_url($id) { return 'https://example.test/uploads/' . ($id === 31 ? 'photo-100x100.webp' : 'plain.webp'); }
+function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
+function wp_get_attachment_metadata($id) { return array('sizes' => array('large' => array('file' => 'photo-100x100-1024x768.webp'))); }
+$body = json_encode(array(array('tag' => 'IMG', 'class' => 'wp-image-31', 'src' => 'https://example.test/uploads/photo-100x100-1024x768.webp'), array('tag' => 'IMG', 'class' => 'wp-image-31', 'src' => 'https://example.test/uploads/different.webp'), array('tag' => 'IMG', 'src' => 'https://example.test/uploads/plain.webp')));
+$originals = (array) luxureat_content_image_originals($body);
+check($originals === array('https://example.test/uploads/photo-100x100-1024x768.webp' => 'https://example.test/uploads/photo-100x100.webp', 'https://example.test/uploads/plain.webp' => 'https://example.test/uploads/plain.webp'));
+echo "PASS original image lookup uses exact attachment derivatives; rejects stale image classes and preserves original filename suffixes.\n";
+
+$GLOBALS['meta'][20]['_luxureat_news_data'] = json_encode(array('displayDate' => 'Original displayed date'));
+$news->post_password = '';
+check(luxureat_news_data('en')[0]['en']['date'] === 'Original displayed date');
+check(!isset(luxureat_news_editor_data($news, array('displayDate' => ''))['displayDate']));
+$GLOBALS['meta'][20]['_luxureat_news_data'] = json_encode('Invalid stored type');
+check(luxureat_news_data('en') === array());
+check(luxureat_content_body(array('kind' => 'news', 'lang' => 'en', 'source' => 'news-test')) instanceof WP_REST_Response);
