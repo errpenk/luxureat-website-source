@@ -73,9 +73,10 @@ add_action('admin_post_luxureat_native_prepare', function () {
     } catch (Throwable $failure) { $error = $failure->getMessage(); }
     finally { delete_option('luxureat_native_prepare_request_lock'); }
     nocache_headers();
+    if ($error !== '') status_header(500);
     echo '<!doctype html><html lang="zh"><meta charset="utf-8"><title>LuxurEat 生产迁移</title><body style="font:18px/1.7 system-ui;max-width:900px;margin:50px auto"><h1>LuxurEat 生产迁移</h1>';
     echo '<p>阶段 ' . (int) $progress['step'] . '/22；批次 ' . (int) $progress['batches'] . '；已记录变更 ' . (int) $progress['changes'] . '。</p>';
-    if ($error !== '') { status_header(500); echo '<p role="alert">迁移已停止：' . esc_html($error) . '</p>'; }
+    if ($error !== '') { echo '<p role="alert">迁移已停止：' . esc_html($error) . '</p>'; }
     elseif ($progress['step'] >= count($steps)) echo '<p role="status">受控生产数据准备已完成。现有前端仍保持运行，可以切换 WordPress 原生读取版本。</p>';
     else { echo '<p role="status">当前阶段：' . esc_html($steps[$progress['step']]) . '；上批 ' . count($log) . ' 条变更。</p>'; luxureat_preparation_form(true); echo '<script>setTimeout(function(){document.querySelector("form").requestSubmit()},800)</script>'; }
     echo '</body></html>'; exit;

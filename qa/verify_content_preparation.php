@@ -18,4 +18,6 @@ check(function_exists('luxureat_prepare_seed_page_media')&&function_exists('luxu
 $steps=luxureat_preparation_steps();check(count($steps)===22&&end($steps)==='legacy_media','Media and content precede final native SEO association.');
 $body=file_get_contents(__DIR__.'/../scripts/templates/content-preparation/content-seed.php');
 check(strpos($body,"get_option('luxureat_seed_log'")!==false&&strpos($body,"'_luxureat_product_data'")!==false,'Preserve actual native options and metadata keys.');
+$controls=file_get_contents(__DIR__.'/../scripts/templates/content-preparation/page-media.php');
+check(strpos($controls,"realpath(get_template_directory() . '/pages')")!==false&&strpos($controls,"array('zh', 'en', 'zh/product', 'en/product')")!==false,'Resolve audited control templates from the active theme and only the four reviewed routes.');
 echo "PASS isolated admin-only preparation, all capabilities/nonce guards, original metadata keys, no automatic public hooks and ordered bounded migration steps.\n";
