@@ -530,6 +530,7 @@ require_once __DIR__ . '/event-editor.php';
 require_once __DIR__ . '/story-runtime.php';
 require_once __DIR__ . '/story-editor.php';
 require_once __DIR__ . '/page-media.php';
+require_once __DIR__ . '/page-background.php';
 require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
@@ -1956,8 +1957,17 @@ async function build() {
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-runtime.php'), path.join(themeDir, 'content-runtime.php'));
-  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
-  for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-detail.php', 'product-editor.php', 'recipe-runtime.php', 'recipe-editor.php', 'event-runtime.php', 'event-editor.php', 'story-runtime.php', 'story-editor.php', 'page-media.php', 'page-background.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  for (const name of ['product-presentation-manifest.json', 'recipe-presentation-manifest.json', 'page-media-manifest.json', 'page-background-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
+  const backgrounds = JSON.parse(fs.readFileSync(path.join(sourceDir, 'scripts/templates/page-background-manifest.json'), 'utf8'));
+  const backgroundCssFile = path.join(themeDir, 'assets/css/market-services.css');
+  let backgroundCss = fs.readFileSync(backgroundCssFile, 'utf8');
+  for (const [role, asset] of Object.entries(backgrounds.roles)) {
+    const original = `url("../${asset.path}")`;
+    if (backgroundCss.split(original).length !== 2) throw new Error(`Ambiguous audited background: ${role}`);
+    backgroundCss = backgroundCss.replace(original, `var(--lux-bg-${role}, none)`);
+  }
+  write(backgroundCssFile, backgroundCss);
   for (const name of ['public-content.php', 'public-content-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const storyInputs = Object.entries(journalInputs).filter(([, article]) => article.type !== 'recipe').map(([id, article]) => ({...article, id, lang:id.startsWith('zh-') ? 'zh' : 'en', body:renderArticleContent(article.opening || []) + (article.sections || []).map(([heading, paragraphs], i) => `<h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${(article.sectionMedia?.[i] || []).map(media => `<figure><img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt || heading)}"></figure>`).join('')}`).join('') + (article.quote ? `<blockquote>${escapeHtml(article.quote)}</blockquote>` : '')}));
   for (const story of storyInputs) {

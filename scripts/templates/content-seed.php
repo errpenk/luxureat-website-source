@@ -658,10 +658,10 @@ add_action('admin_menu', function () {
         echo '<p>仅将 WordPress 既有结构字段中的数值补入同名且确实为空的正文规格位置；保留原正文备份、发布日期及所有非空内容，每批最多 10 条。</p>';
         submit_button('补齐下一批产品正文空规格');
         echo '</form>';
-        foreach (array('page_controls' => '补齐原有控件缺失结构（每批最多 2 页）', 'page_originals' => '补齐页面媒体原件（每批最多 5 个）', 'page_media' => '关联已核对的页面媒体（每批最多 2 页）', 'story_format' => '恢复两篇原有故事引用标签的粗体格式', 'story_presentation' => '补齐品牌故事缺失顺序及卡片关联', 'event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
+        foreach (array('background_originals' => '补齐页面背景原件（每批最多 5 个）', 'page_backgrounds' => '关联页面背景图片（每批最多 2 页）', 'page_controls' => '补齐原有控件缺失结构（每批最多 2 页）', 'page_originals' => '补齐页面媒体原件（每批最多 5 个）', 'page_media' => '关联已核对的页面媒体（每批最多 2 页）', 'story_format' => '恢复两篇原有故事引用标签的粗体格式', 'story_presentation' => '补齐品牌故事缺失顺序及卡片关联', 'event_presentation' => '补齐活动缺失顺序及媒体关联', 'recipe_originals' => '补齐食谱缺失媒体原件', 'recipe_presentation' => '补齐食谱缺失展示字段') as $action => $label) {
             echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="luxureat_' . esc_attr($action) . '">';
             wp_nonce_field('luxureat-' . str_replace('_', '-', $action));
-            echo '<p>每批最多 5 个；仅处理缺项，原有食谱正文、特色图片、日期、状态及非空展示字段保持原样。</p>';
+            echo '<p>仅执行上述受控缺项补齐；保留已有正文、特色图片、日期、状态及非空展示字段。</p>';
             submit_button($label);
             echo '</form>';
         }
