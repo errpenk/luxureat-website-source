@@ -600,6 +600,7 @@ require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/news-migration.php';
 require_once __DIR__ . '/catalog-sync.php';
 require_once __DIR__ . '/content-seed.php';
+require_once __DIR__ . '/public-content.php';
 require_once __DIR__ . '/editorial-maintenance.php';
 
 function luxureat_static_routes() {
@@ -1982,6 +1983,7 @@ async function build() {
   write(path.join(themeDir, 'news-manifest.json'), JSON.stringify(newsManifest));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/catalog-sync.php'), path.join(themeDir, 'catalog-sync.php'));
   fs.copyFileSync(path.join(sourceDir, 'scripts/templates/content-seed.php'), path.join(themeDir, 'content-seed.php'));
+  for (const name of ['public-content.php', 'public-content-manifest.json']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
   const storyInputs = Object.entries(journalInputs).filter(([, article]) => article.type !== 'recipe').map(([id, article]) => ({...article, id, lang:id.startsWith('zh-') ? 'zh' : 'en', body:renderArticleContent(article.opening || []) + (article.sections || []).map(([heading, paragraphs], i) => `<h2>${escapeHtml(heading)}</h2>${renderArticleContent(paragraphs)}${(article.sectionMedia?.[i] || []).map(media => `<figure><img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.alt || heading)}"></figure>`).join('')}`).join('') + (article.quote ? `<blockquote>${escapeHtml(article.quote)}</blockquote>` : '')}));
   write(path.join(themeDir, 'content-seed-manifest.json'), JSON.stringify(contentSeed(sourceDir, productInputs, loadData('assets/data/gallery.js', 'LUXUREAT_GALLERY_DATA'), eventInputs, storyInputs)));
   for (const name of ['editorial-maintenance.php', 'editorial-data.php']) fs.copyFileSync(path.join(sourceDir, 'scripts/templates', name), path.join(themeDir, name));
