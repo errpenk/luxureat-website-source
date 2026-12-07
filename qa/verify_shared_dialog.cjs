@@ -1,0 +1,18 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('assets/js/engagement.js', 'utf8');
+const code = source.slice(source.indexOf('  let controller;'), source.indexOf('\n\n  document.addEventListener("click",'));
+async function run({html = '<h2>Current native heading</h2><p>Current copy</p>', ok = true, cancel = false} = {}) {
+  const c = {AbortController, endpoint:'/wp-json/luxureat/v1/shared/en/', copy:{loading:'Loading',unavailable:'Unavailable',close:'Close'}, luxEscapeCoreHtml:s=>s, body:{innerHTML:'',classList:{toggle(){}},setAttribute(){},removeAttribute(){},focus(){}}, panel:{classList:{toggle(){}}}, closeButton:{}, modal:{hidden:true}, document:{body:{classList:{add(){},remove(){}}}}, requestAnimationFrame:fn=>fn(), fetch:async(url, options)=>{ c.call={url,options}; if(cancel)c.close(); return {ok,json:async()=>({html})}; }};
+  vm.createContext(c); vm.runInContext(code + '\nglobalThis.open = open; globalThis.close = close;', c);
+  await c.open('privacy'); return c;
+}
+(async()=>{
+  const current = await run(); assert(current.body.innerHTML.includes('Current copy')); assert.equal(current.call.url,'/wp-json/luxureat/v1/shared/en/privacy'); assert.equal(current.call.options.cache,'no-store');
+  assert.equal((await run({html:''})).body.innerHTML,'');
+  for(const options of [{ok:false},{html:null}]) {const c=await run(options); assert(c.body.innerHTML.includes('Unavailable')&&!c.body.innerHTML.includes('Current copy'));}
+  const c=await run({cancel:true}); assert.equal(c.modal.hidden,true); assert(!c.body.innerHTML.includes('Current copy')); assert.equal(c.call.options.signal.aborted,true);
+  const before=current.call; await current.open('unknown'); assert.equal(current.call,before);
+  console.log('PASS native shared dialogs: fresh body, empty body, failure, close cancellation and known roles without historical copy.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

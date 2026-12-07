@@ -1,0 +1,62 @@
+<?php
+define('ABSPATH', __DIR__);
+class WP_Error { public function __construct(public $code, public $message, public $data = null) {} }
+function is_wp_error($v) { return $v instanceof WP_Error; }
+function add_action(...$args) {}
+function get_post_meta($id, $key, $single = true) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function get_post($id) { return $GLOBALS['attachments'][$id] ?? null; }
+function get_post_mime_type($post) { return (is_object($post) ? $post : get_post($post))->post_mime_type; }
+function wp_get_attachment_url($id) { return 'https://example.test/uploads/current-' . $id; }
+function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
+function luxureat_origin_upload_images($v) { return $v; }
+function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
+function get_the_title($post) { return $post->post_title; }
+function get_the_excerpt($post) { return $post->post_excerpt; }
+function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/edited-featured.webp'; }
+require __DIR__ . '/../scripts/templates/content-runtime.php';
+require __DIR__ . '/../scripts/templates/event-runtime.php';
+function check($ok) { if (!$ok) throw new RuntimeException('Event runtime assertion failed'); }
+foreach (array(7 => 'image/webp', 8 => 'image/webp', 9 => 'text/calendar') as $id => $mime) $GLOBALS['attachments'][$id] = (object) array('ID' => $id, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_password' => '', 'post_mime_type' => $mime);
+$post = (object) array('ID' => 1, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current WP event title', 'post_excerpt' => 'Current WP intro');
+$GLOBALS['posts'] = array($post);
+$data = array('id' => 'event-one', 'order' => 0, 'startDate' => '2026-10-01', 'endDate' => '2026-10-03', 'cardImage' => 'old-cover', 'previewImage' => 'old-cover', 'poster' => 'old-tall-poster', 'calendar' => 'old-calendar', 'mediaAttachmentIds' => array('cardImage' => 7, 'previewImage' => 7, 'poster' => 8, 'calendar' => 9), 'en' => array('title' => 'Old title', 'articleTitle' => 'Old title', 'intro' => 'Old intro', 'paragraphs' => array('Separate home introduction'), 'sections' => array(array('Forbidden old body', 'text')), 'quote' => 'Forbidden old quote'), 'zh' => array('title' => 'Forbidden other language'));
+$GLOBALS['meta'][1] = array('_luxureat_event_data' => json_encode($data), '_luxureat_source_id' => 'event-one', '_luxureat_lang' => 'en');
+$r = luxureat_event_record($post);
+check($r['en']['articleTitle'] === $post->post_title && $r['en']['title'] === $post->post_title && $r['en']['intro'] === $post->post_excerpt);
+check($r['en']['paragraphs'] === array('Separate home introduction'));
+check($r['cardImage'] === get_the_post_thumbnail_url(1, 'full') && $r['previewImage'] === $r['cardImage'] && $r['poster'] === wp_get_attachment_url(8) && $r['calendar'] === wp_get_attachment_url(9));
+check(!isset($r['zh'], $r['en']['sections'], $r['en']['quote']) && count(luxureat_event_data('en')['events']) === 1 && luxureat_event_data('zh')['events'] === array());
+$data['en']['title'] = 'Separate short title'; $GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($data); check(luxureat_event_record($post)['en']['title'] === 'Separate short title');
+foreach (array('draft', 'private', 'trash') as $status) { $post->post_status = $status; check(is_wp_error(luxureat_event_record($post)) && luxureat_event_data('en')['events'] === array()); }
+$post->post_status = 'publish'; $post->post_password = 'protected'; check(is_wp_error(luxureat_event_record($post)));
+$post->post_password = ''; $GLOBALS['attachments'][9]->post_mime_type = 'image/webp'; check(is_wp_error(luxureat_event_record($post)));
+$GLOBALS['attachments'][9]->post_mime_type = 'text/calendar'; $GLOBALS['attachments'][8]->post_status = 'trash'; check(is_wp_error(luxureat_event_record($post)));
+echo "PASS event current WP title/intro/featured roles, separate per-use poster/calendar/short title/home text, language/body isolation and public typed-media checks.\n";
+
+function sanitize_text_field($v) { return trim(strip_tags($v)); }
+function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
+function esc_url_raw($v, $protocols = array()) { return filter_var($v, FILTER_VALIDATE_URL) ? $v : ''; }
+require __DIR__ . '/../scripts/templates/event-editor.php';
+$GLOBALS['attachments'][8]->post_status = 'inherit';
+$data['custom'] = 'Keep manual root'; $data['en']['custom'] = 'Keep manual copy';
+$GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($data);
+$input = array('version' => 'test', 'order' => '-1', 'startDate' => '2026-10-02', 'endDate' => '2026-10-04', 'coordinates' => array('12.3', '45.6'), 'copy' => array('city' => 'New city', 'title' => 'Separate title'), 'independentTitle' => '1', 'paragraphs' => "First paragraph\n\nSecond paragraph", 'featuredRoles' => array('previewImage'), 'cardImage' => array(array('src' => '8')), 'calendar' => array(array('src' => '9')));
+$edited = luxureat_event_editor_data($post, $input);
+check(!is_wp_error($edited) && $edited['custom'] === 'Keep manual root' && $edited['en']['custom'] === 'Keep manual copy' && $edited['zh'] === $data['zh']);
+check($edited['order'] === -1 && $edited['coordinates'] === array(12.3, 45.6) && $edited['en']['paragraphs'] === array('First paragraph', 'Second paragraph'));
+check($edited['en']['independentTitle'] && $edited['en']['title'] === 'Separate title' && $edited['mediaAttachmentIds']['cardImage'] === 8 && $edited['featuredRoles'] === array('previewImage'));
+$GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($edited); $current = luxureat_event_record($post);
+check($current['cardImage'] === wp_get_attachment_url(8) && $current['previewImage'] === get_the_post_thumbnail_url(1, 'full'));
+check(luxureat_event_editor_data($post, array('mapHref' => 'https://maps.example.test/?q=Rome'))['mapHref'] === 'https://maps.example.test/?q=Rome');
+check(!isset(luxureat_event_editor_data($post, array('mapHref' => ''))['mapHref']));
+check(is_wp_error(luxureat_event_editor_data($post, array('mapHref' => 'javascript:alert(1)'))));
+foreach (array(array('startDate' => '2026-02-31'), array('endDate' => '2026-01-01'), array('coordinates' => array('181', '45')), array('coordinates' => array('12', '-91')), array('displayWidth' => '0'), array('order' => '1.2'), array('calendar' => array(array('src' => '7'))), array('version' => 'test', 'featuredRoles' => array('calendar'))) as $bad) check(is_wp_error(luxureat_event_editor_data($post, $bad)));
+echo "PASS event editor dates/coordinates/order, typed independent images/calendar, explicit featured following, per-language text/paragraphs and unknown-field preservation.\n";
+
+$filtered = '<section><h3>Current</h3><p>Keep this prose exactly</p></section><blockquote><p>Current quote</p>' . "\n" . '</blockquote>';
+$raw = '<section><h3>Current</h3><p>Keep this prose exactly</p></section><blockquote>Current quote</blockquote>';
+check(luxureat_event_content($filtered, $raw) === $raw);
+check(luxureat_event_content($filtered, $filtered) === $filtered);
+$multiple = '<blockquote><p>One</p><p>Two</p></blockquote>';
+check(luxureat_event_content($multiple, '<blockquote>One\n\nTwo</blockquote>') === $multiple);
+echo "PASS event quote adapter removes only the generated single-paragraph wrapper and preserves authored/multiple paragraphs and all other body markup.\n";

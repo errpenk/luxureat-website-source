@@ -90,7 +90,9 @@ assert.doesNotMatch(chat, /pointerover|focusin/, "hover or focus still connects 
 assert.match(chat, /luxureat_chat_greeting_shown/, "chat greeting is not limited to the first page of a browsing session");
 assert.match(chat, /!shown && !matchMedia\("\(max-width: 767px\)"\)\.matches/, "mobile chat greeting can delay the largest contentful paint");
 assert.match(chat, /document\.referrer[\s\S]*?navigationType === "navigate"/, "a new external or direct visit does not reset the chat greeting");
-assert.match(core, /luxureat-logo-64\.webp/, "cookie banner does not use the delivery-sized logo");
+const sharedSeed = JSON.parse(read("scripts/templates/shared-content-manifest.json").toString());
+assert.ok(sharedSeed.records.filter(item => item.role === "cookie-banner").every(item => /width="64" height="64"/.test(item.body) && item.body.includes("luxureat-logo-64.webp")), "audited native cookie blocks retain the delivery-sized logo");
+assert.ok(core.includes("window.LUXUREAT_SHARED?.cookieHtml"), "cookie banner must use current WordPress content");
 assert.match(read("assets/js/core.js").toString(), /luxIsMobile \? 15000 : 1000/, "mobile analytics still competes with first-screen content");
 assert.equal(size("assets/fonts/MaterialSymbolsOutlined-subset.ttf") <= 12 * 1024, true, "material icon subset exceeds 12 KB");
 assert.doesNotMatch(css, /src:\s*url\(["']?assets\/fonts\/(?!MaterialSymbols|KingHwaOldSong-site\.woff2\?v=search-font1|LuxurEatZhiSong-site\.woff2\?v=search-font1)/, "shared CSS contains an unapproved text-font URL");
@@ -198,7 +200,7 @@ for (const lang of ["zh", "en"]) {
   assert.match(market, /lux-newsletter-icon" loading="lazy"/);
 }
 
-const videoMarkup = ["en", "zh"].flatMap((lang) => fs.readdirSync(path.join(root, lang)).filter((name) => name.endsWith(".html")).map((name) => read(`${lang}/${name}`).toString())).join("\n") + read("assets/js/events.js").toString();
+const videoMarkup = ["en", "zh"].flatMap((lang) => fs.readdirSync(path.join(root, lang)).filter((name) => name.endsWith(".html")).map((name) => read(`${lang}/${name}`).toString())).join("\n") + read("assets/js/events.js").toString() + sharedSeed.records.filter(item => item.role === "event-atlas").map(item => item.body).join("\n");
 for (const match of videoMarkup.matchAll(/<video\b[\s\S]*?<\/video>/g)) {
   assert.match(match[0], /muted/);
   assert.match(match[0], /playsinline/);

@@ -162,7 +162,8 @@ assert(functionsPhp.includes("'/catalogues/tin-caviar-brochure.pdf' =>") && func
 assert(!/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(functionsPhp), 'functions.php contains no invalid control characters');
 assert(functionsPhp.includes("preg_replace('#/+#', '/', $path)"), 'functions.php normalizes repeated slashes with a valid PHP regex');
 assert(functionsPhp.includes('function luxureat_static_url('), 'functions.php provides host-compatible route URLs');
-assert(functionsPhp.includes("'type' => 'WebPage', 'contentType' => 'Product'") && functionsPhp.includes("'type' => 'Recipe'") && functionsPhp.includes("'type' => 'NewsArticle'") && functionsPhp.includes("'@type' => 'BreadcrumbList'"), 'theme exposes catalog, Recipe, NewsArticle and breadcrumb structured data');
+const nativeSeo = read(path.join(themeDir, 'native-seo.php'));
+assert(nativeSeo.includes('function luxureat_static_seo_catalog()') && nativeSeo.includes("'contentType'=>'Product'") && nativeSeo.includes("'recipe'=>'Recipe'") && nativeSeo.includes("'news'=>'NewsArticle'") && functionsPhp.includes("'@type' => 'BreadcrumbList'"), 'theme exposes native catalog, Recipe, NewsArticle and breadcrumb structured data');
 assert(!fs.existsSync(path.join(themeDir, 'pages/zh/events')) && !fs.existsSync(path.join(themeDir, 'pages/en/events')), 'removed standalone event layouts are not generated');
 assert(functionsPhp.includes("wp_safe_redirect(luxureat_static_url($brand_route, '#event-' . rawurlencode($matches[2])), 301)"), 'legacy standalone event URLs redirect to the Brand News reader');
 const zhRecipePages = fs.readdirSync(path.join(themeDir, 'pages/zh/recipe')).filter((file) => file.endsWith('.php'));
@@ -172,7 +173,7 @@ const zhNewsPages = fs.readdirSync(path.join(themeDir, 'pages/zh/news')).filter(
 const enNewsPages = fs.readdirSync(path.join(themeDir, 'pages/en/news')).filter((file) => file.endsWith('.php'));
 assert(zhNewsPages.length === 17 && enNewsPages.length === 17, 'theme contains all seventeen bilingual Brand News detail pairs');
 const recipeDetail = read(path.join(themeDir, 'pages/zh/recipe/truffle-eggs.php'));
-assert(recipeDetail.includes('class="lux-breadcrumb"') && recipeDetail.includes('<h1 id="lux-reader-title">松露鸡蛋</h1>'), 'recipe details expose a visible breadcrumb and one primary heading');
+assert(recipeDetail.includes("luxureat_cms_detail('zh-recipe-truffle-eggs', 'zh', 'recipe')") && functionsPhp.includes('class="lux-breadcrumb"') && functionsPhp.includes('<h1 id="lux-reader-title">'), 'recipe details expose a visible breadcrumb and one primary heading');
 assert(functionsPhp.includes("get_option('home')"), 'route URLs use the unfiltered WordPress home option');
 assert(!functionsPhp.includes('home_url($pretty_paths[$path])'), 'route URLs are not rewritten by language-plugin home_url filters');
 assert(functionsPhp.includes('function luxureat_static_pretty_paths('), 'functions.php defines canonical pretty route URLs');
@@ -186,7 +187,7 @@ assert(functionsPhp.includes("'zh/brand.html' => 'zh/brand'") && functionsPhp.in
 assert(functionsPhp.includes("'en/certification' => '/en/certification/'"), 'functions.php maps the English certification route');
 assert(functionsPhp.includes("'en/caviar' => 'en/product'"), 'legacy English caviar route redirects to product');
 assert(functionsPhp.includes("'en/private' => 'en/cooperation'"), 'legacy English private route redirects to cooperation');
-assert(functionsPhp.includes('function luxureat_static_seo_head()') && functionsPhp.includes("rel=\"canonical\"") && functionsPhp.includes("hreflang=\"zh-CN\"") && functionsPhp.includes('application/ld+json'), 'functions.php emits canonical, alternate-language, social and structured SEO metadata');
+assert(functionsPhp.includes('function luxureat_static_seo_head()') && functionsPhp.includes('rel="canonical"') && functionsPhp.includes('hreflang="') && functionsPhp.includes('JSON_HEX_TAG'), 'functions.php emits canonical, alternate-language, social and safe structured SEO metadata');
 assert(functionsPhp.includes('luxureat_static_disable_yoast_output') && functionsPhp.includes("remove_action('wpseo_head'") && functionsPhp.includes('Front_End_Integration::class'), 'static routes use the theme SEO output without duplicate Yoast metadata');
 assert(!functionsPhp.includes("add_query_arg('luxureat_path'"), 'functions.php does not generate query-based route URLs');
 assert(!functionsPhp.includes('wp_ajax_nopriv_luxureat_account') && !functionsPhp.includes('wc_create_new_customer') && !functionsPhp.includes('wp_signon('), 'functions.php does not expose consumer account registration or login endpoints');
@@ -224,7 +225,7 @@ assert(indexPhp.includes('$request_path === $path') && indexPhp.includes('$canon
 const pagePhp = read(path.join(themeDir, 'page.php'));
 assert(pagePhp.includes('the_content()') && pagePhp.includes("body_class('lux-wp-page-shell')"), 'page.php preserves the generic branded WordPress page shell');
 assert(!functionsPhp.includes('woocommerce_account_menu_items') && !functionsPhp.includes('luxureat_static_account_language') && !functionsPhp.includes('woocommerce_get_endpoint_url'), 'custom WooCommerce customer-account navigation and language handling are removed');
-assert(pagePhp.includes('luxureat-logo.png') && !pagePhp.includes('is_checkout') && !pagePhp.includes('wc_get_checkout_url'), 'page.php preserves branding without consumer checkout behavior');
+assert(pagePhp.includes('luxureat_shared_logo_url($page_language)') && !pagePhp.includes('is_checkout') && !pagePhp.includes('wc_get_checkout_url'), 'page.php reads native branding without consumer checkout behavior');
 assert(!pagePhp.includes('is_account_page') && !pagePhp.includes('My account') && !pagePhp.includes('我的账户'), 'page.php contains no consumer account presentation');
 
 const routesPhp = read(path.join(themeDir, 'routes.php'));
@@ -323,7 +324,7 @@ assert(!runtimeJs.includes('data-account-form') && !runtimeJs.includes('data-acc
 assert(!runtimeJs.includes('account=verified') && !runtimeJs.includes('account=verification-failed'), 'runtime scripts contain no consumer account verification query handling');
 assert(runtimeJs.includes('data-event-carousel-index'), 'latest events provide clickable thumbnails');
 assert(runtimeJs.includes('event.thumbnail || event.displayPoster || event.poster'), 'event thumbnails use delivery-sized poster assets');
-assert(runtimeJs.includes('"/en/brand/"') && runtimeJs.includes('`${newsIndexHref}#event-${encodeURIComponent(event.id)}`') && runtimeJs.includes('data-event-open="${escapeHtml(event.id)}"') && runtimeJs.includes('href="${newsIndexHref}#exhibition-map"'), 'home event details open the shared reader with a Brand News hash fallback');
+assert(runtimeJs.includes('"/en/brand/"') && runtimeJs.includes('`${newsIndexHref}#event-${encodeURIComponent(event.id)}`') && runtimeJs.includes('data-event-open="${escapeHtml(event.id)}"') && runtimeJs.includes('window.LUXUREAT_SHARED?.eventAtlasHtml'), 'home event details open the shared reader with a Brand News hash fallback');
 assert(runtimeJs.includes('Number.isFinite(product.stockQuantity)') && !runtimeJs.includes('product.stockQuantity === null ? labels.inStock'), 'unknown stock quantities are not rendered');
 assert(runtimeJs.includes('LuxureatNewsletter') && runtimeJs.includes('luxureat_newsletter'), 'newsletter uses its dedicated localized WordPress endpoint');
 assert(runtimeJs.includes('crypto.subtle.digest') && runtimeJs.includes('bot_challenge') && runtimeJs.includes('bot_nonce') && runtimeJs.includes('bot_proof'), 'newsletter solves and submits the bot challenge');
@@ -509,12 +510,16 @@ const enProducts = read(path.join(themeDir, 'pages/en/product.php'));
 assert(enProducts.includes('Premium Products') && enProducts.includes('data-lux-caviar-controls'), 'English products page translates the Chinese product listing');
 assert(enProducts.includes('lux-products-main'), 'English product listing hero starts flush below the fixed nav');
 assert(runtimeJs.includes('data-product-open="${luxEscapeProductHtml(key)}"') && productDataJs.includes('products[`en-${slug}`]'), 'English product page renders registered product details from product data');
+const productFixtures = JSON.parse(execFileSync('php', [path.resolve(import.meta.dirname, '../qa/render_product_fixtures.php'), themeDir], {encoding: 'utf8', maxBuffer: 8 * 1024 * 1024}));
 for (const lang of ['zh', 'en']) {
   const productPages = path.join(themeDir, `pages/${lang}/product`);
   const files = fs.readdirSync(productPages).filter((file) => file.endsWith('.php'));
   assert(files.length === 60, `${lang} standalone product route count`);
   for (const file of files) {
-    const html = read(path.join(productPages, file));
+    const route = read(path.join(productPages, file));
+    assert(route.includes(`luxureat_render_product_detail('${lang}-${file.slice(0, -4)}', '${lang}')`) && !route.includes('<article'), `${lang}/${file} reads native WP product content without a bundled article fallback`);
+    const html = productFixtures[`${lang}/${file}`];
+    assert(typeof html === 'string', `${lang}/${file} has a renderer fixture`);
     const videoCount = (html.match(/assets\/media\/products\/videos\/[\w-]+\.mp4/g) || []).length;
     if (file.startsWith('truffelixir-')) {
       const elixirVideoCount = (html.match(/truffelixir\/videos\/[\w-]+\.mp4/g) || []).length;
@@ -539,10 +544,14 @@ for (const lang of ['zh', 'en']) {
   }
 }
 assert(enProducts.includes("luxureat_static_url('en/recipe'"), 'English products ritual CTA links to rituals');
+const recipeFixtures = JSON.parse(execFileSync('php', [path.resolve(import.meta.dirname, '../qa/render_recipe_fixtures.php'), themeDir], {encoding: 'utf8', maxBuffer: 4 * 1024 * 1024}));
 for (const lang of ['zh', 'en']) {
   const recipeDir = path.join(themeDir, 'pages', lang, 'recipe');
   for (const file of fs.readdirSync(recipeDir)) {
-    const html = read(path.join(recipeDir, file));
+    const route = read(path.join(recipeDir, file));
+    assert(route.includes(`luxureat_cms_detail('${lang}-recipe-${file.slice(0, -4)}', '${lang}', 'recipe')`) && !route.includes('<article'), `${lang}/${file} reads native WP recipe content without a bundled article fallback`);
+    const html = recipeFixtures[`${lang}/${file}`];
+    assert(typeof html === 'string', `${lang}/${file} has a native media fixture`);
     const extra = html.match(/<div class="lux-recipe-extra-videos">([\s\S]*?)<\/div>/)?.[1] || '';
     assert([2, 3, 4, 5].includes((extra.match(/<video /g) || []).length), `${lang}/${file} adds related recipe clips`);
     assert(html.indexOf('lux-recipe-video') < html.indexOf('lux-recipe-extra-videos'), `${lang}/${file} keeps original video above added clips`);
@@ -683,15 +692,9 @@ assert(enHome.includes("luxureat_static_url('en/product'"), 'English navigation 
 assert(enHome.includes('>Certification</a>') && !enHome.includes('>Quality &amp; Certification</a>'), 'English navigation uses the concise Certification label');
 assert(zhGifting.indexOf("luxureat_static_url('zh/certification'") < zhGifting.indexOf("luxureat_static_url('zh/cooperation'"), 'Chinese nav puts certification before gifting');
 assert(zhGifting.includes('data-contact-form') && zhGifting.includes('name="inquiry_type"'), 'Chinese gifting quote form is connected to the contact workflow');
-assert(zhHome.includes('小红书') && zhHome.includes('data-footer-modal="wechat"') && zhHome.includes('微博'), 'Chinese footer exposes localized social actions');
-assert(enHome.includes('Rednote') && enHome.includes('WeChat') && enHome.includes('Weibo'), 'English footer exposes social actions');
-assert(['rednote.svg', 'wechat.svg', 'douyin.svg', 'weibo.svg'].every((icon) => zhHome.includes(`media/social/${icon}`) && enHome.includes(`media/social/${icon}`)), 'bilingual footers use all four supplied social SVG icons');
-assert(zhHome.includes('© 2026 LuxurEat（露意膳）｜露意膳（上海）贸易有限公司 版权所有 ｜ 统一社会信用代码：91310000MAERED2X1W'), 'Chinese footer keeps the copyright and social credit code on one line');
-assert(enHome.includes('© 2026 LuxurEat (露意膳)｜LuxurEat (Shanghai) Trading Co., Ltd. All Rights Reserved ｜ Unified Social Credit Code: 91310000MAERED2X1W'), 'English footer mirrors the one-line company copyright');
-assert(hasExactHref(zhHome, 'https://xhslink.com/m/AfATtrqiQvu') && hasExactHref(zhHome, 'https://v.douyin.com/9H5RI6LEdaU'), 'Chinese footer uses the updated Rednote and Douyin links');
-assert(hasExactHref(enHome, 'https://xhslink.com/m/AfATtrqiQvu') && hasExactHref(enHome, 'https://v.douyin.com/9H5RI6LEdaU'), 'English footer uses the updated Rednote and Douyin links');
-assert(hasExactHref(zhHome, 'mailto:china@luxureat.com') && hasExactHref(zhHome, 'mailto:roberto@ugolinigroup.com') && zhHome.includes('tel:+8615721452475'), 'Chinese footer routes each displayed email to itself');
-assert(hasExactHref(enHome, 'mailto:china@luxureat.com') && hasExactHref(enHome, 'mailto:roberto@ugolinigroup.com') && enHome.includes('tel:+8615721452475'), 'English footer routes each displayed email to itself');
+for (const [html, lang] of [[zhHome, 'zh'], [enHome, 'en']]) {
+  assert(['header-logo', 'footer-brand', 'footer-social', 'footer-contact', 'footer-bottom'].every(role => html.includes(`luxureat_shared_html('${role}', '${lang}')`)), 'header and footer editable content reads current WordPress blocks');
+}
 assert(!zhHome.includes('?cc=') && !enHome.includes('?cc='), 'bilingual footer email links do not add a CC recipient');
 assert(zhHome.includes('data-newsletter-form') && enHome.includes('data-newsletter-form'), 'bilingual pages include the footer newsletter form');
 const themeFunctions = read(path.join(themeDir, 'functions.php'));
