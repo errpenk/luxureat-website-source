@@ -39,3 +39,11 @@ Before activating this code, explicitly seed the 144 missing blog presentation m
 Local rehearsal verified title, excerpt, body, cover, order and SEO edits through WordPress, without rebuilding the theme. It also checked the public body endpoint, standalone detail and search output; test edits were restored. Both language search indexes contain 217 records after the 154 already-public imports are published locally. Disconnected legacy blog data and academy photos did not prevent the tested blog reader from displaying WordPress content. These are local results, not a production completion claim or full visual regression.
 
 Production remains on the storage-preparation release. Products, recipes, gallery, events, stories, page/header/footer media and copy, all search-field fidelity, metadata editing controls, cache behavior under production caching, and removal of historical assets from the production build remain to be completed and verified before deploying the complete source switch.
+
+## Preserve previously public imports (owner clarification, 2026-12-07)
+
+The owner explicitly clarified: originally public content must stay public, while original drafts remain unchanged. The 154 records created during storage preparation represent existing public products, gallery items, events and brand stories. They are not new editorial drafts or a manual publication backlog.
+
+Tools → LuxurEat 原公开内容状态 lists an exact allowlist of those 154 production IDs, with stable type/source/language/route and seed-version checks. The explicit batch action publishes at most ten matching drafts at a time, retaining creation dates, text and media. It rejects missing, mismatched, password-protected, private or trashed records before writing. It never runs on page loads, admin initialization, cron or theme deployment. Its private log is `luxureat_public_content_log`. Original draft IDs are excluded entirely. Native URLs of these new records redirect to their original public routes; canonical URLs use the original parent/detail route. Native WordPress archives and blog searches exclude these new records so they do not appear as newly written blog posts.
+
+This state correction does not itself finish the WordPress-only runtime migration. The existing public frontend remains unchanged until the separately tested source switch is ready.

@@ -50,5 +50,6 @@ jobs:
           php qa/verify_content_seed.php
           php qa/verify_content_runtime.php
           node qa/verify_academy_runtime.cjs
+          php qa/verify_public_content.php
           php -l tools/install-media-release.php
           php qa/verify_media_installer.php
