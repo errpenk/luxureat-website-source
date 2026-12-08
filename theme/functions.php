@@ -789,6 +789,8 @@ function luxureat_static_assets() {
         wp_enqueue_style('luxureat-reader-share', $theme_uri . '/assets/css/reader-share.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/reader-share.css'));
     }
 
+    wp_enqueue_style('luxureat-buttons', $theme_uri . '/assets/css/buttons.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/buttons.css'));
+
     $catalog = array(
         'image-variants' => array('src' => false, 'dependencies' => array()),
         'certification-ui' => array('src' => 'assets/js/certification-ui.js', 'dependencies' => array()),
