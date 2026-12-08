@@ -43,6 +43,8 @@ foreach (['blog','gallery','news'] as $kind) {
     $meta[1][$key]=$saved;$nonce_valid=false;$submit([$field=>'Invalid nonce','version'=>$current]);$nonce_valid=true;
     check($meta[1][$key]===$saved,$kind.' retains nonce protection');
     if($kind==='news'){
+        $race='_luxureat_news_category';$submit(['category'=>'Overwrite category race','version'=>$current]);$race='';
+        check($meta[1]['_luxureat_news_category']==='{"custom":"Concurrent value"}','Competing category-only saves compare the previous category');
         $meta[1]['_luxureat_news_category']='New category';$submit(['category'=>'Old category','version'=>$current]);
         check($meta[1]['_luxureat_news_category']==='New category','A category-only change invalidates old news forms');
     }

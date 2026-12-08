@@ -231,7 +231,8 @@ add_action('save_post_post', function ($id, $post) {
     $data = $valid ? luxureat_gallery_editor_data($post, $input) : new WP_Error('luxureat_gallery_changed', 'Content changed while editing.');
     if (!is_wp_error($data)) {
         $after = wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        if ($after === $before || update_post_meta($id, '_luxureat_gallery_data', wp_slash($after), $before)) {
+        if ($after === $before) return;
+        if (update_post_meta($id, '_luxureat_gallery_data', wp_slash($after), $before)) {
             foreach (array('eventId' => '_luxureat_event_id', 'date' => '_luxureat_date') as $field => $key) if (array_key_exists($field, $data)) update_post_meta($id, $key, $data[$field]);
             return;
         }
@@ -320,8 +321,9 @@ add_action('save_post_post', function ($id, $post) {
     if (!is_wp_error($data)) {
         $after = wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($after === $before || update_post_meta($id, '_luxureat_news_data', wp_slash($after), $before)) {
-            if (isset($input['category'])) update_post_meta($id, '_luxureat_news_category', sanitize_text_field($input['category']));
-            return;
+            if (!isset($input['category'])) return;
+            $next_category = sanitize_text_field($input['category']);
+            if ($next_category === $category || update_post_meta($id, '_luxureat_news_category', $next_category, $category)) return;
         }
     }
     add_filter('redirect_post_location', function ($url) { return add_query_arg('luxureat_news_error', '1', $url); });
