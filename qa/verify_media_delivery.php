@@ -10,7 +10,7 @@ function luxureat_static_seo_catalog() { return array('zh' => array()); }
 function get_queried_object() { return in_array($GLOBALS['route'], array('category','unconfigured-category'), true) ? (object) array('taxonomy'=>'category','term_id'=>$GLOBALS['route']==='category'?9:10) : null; }
 function get_option($key, $default=false) { return $key==='baiduseo_geo_cate_9' ? array('enabled'=>true) : $default; }
 function is_user_logged_in() { return $GLOBALS['logged_in']; }
-function is_singular($type) { return $GLOBALS['route'] === 'native-post'; }
+function is_singular($type) { return in_array($GLOBALS['route'], array('native-post','native-page'), true); }
 function add_filter(...$args) {}
 function do_action($hook, $ttl) { if ($hook !== 'litespeed_control_set_ttl' || $ttl !== 300) throw new RuntimeException('HTML cache TTL exceeds proof lifetime.'); }
 function remove_action($hook, $callback, $priority) { $GLOBALS['removed'][] = $callback[1]; }
@@ -29,7 +29,9 @@ foreach (array(
     array('native-post', true, 'POST', false, true),
     array('category', false, 'GET', true, true),
     array('category', true, 'GET', false, true),
-    array('unconfigured-category', false, 'GET', false, false),
+    array('unconfigured-category', false, 'GET', true, true),
+    array('native-page', false, 'GET', true, true),
+    array('native-page', true, 'POST', false, true),
 ) as $case) {
     list($route, $logged_in, $_SERVER['REQUEST_METHOD'], $session, $head) = $case;
     $removed = array();
