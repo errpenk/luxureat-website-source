@@ -12,3 +12,10 @@
 Gold is deliberately deep enough for white reading text. Focus has an additional contrasting outline; disabled controls remain visibly disabled and cannot acquire hover paint. Reduced-motion preferences remove state transitions. Image hover reveals its action; only hovering the action itself fills it gold. Enclosing-link keyboard focus forwards the state to non-focusable action labels.
 
 For new native WordPress buttons, use `lux-button`, add `lux-button--primary` for a primary action, and put `data-lux-ui-tone="dark"` or `data-lux-ui-tone="light"` on the containing section when needed. WordPress Button blocks are covered too. Keep business labels, URLs and media in WordPress. Extend the existing selector map for new legacy components instead of creating a separate hover palette.
+
+
+## Page-specific treatments
+
+The home catalogue link and inline newsletter, product purchase action, certification card links and quote arrows, market data tabs, and China market/services closing links retain their page-owned paint and interaction styles via `revert-layer`. This restores the existing controls without copying their styles into the shared palette.
+
+New-arrival recipe actions and recipe-library image actions have transparent white-framed defaults; new-arrival inquiry buttons start white. Their existing gold hover/focus treatment is retained. Private-label links use bright Tiffany on their photographic background, while partnership case source links have no underline in any state.
