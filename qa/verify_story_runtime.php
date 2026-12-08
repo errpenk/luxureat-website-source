@@ -30,7 +30,7 @@ echo "PASS story native title/summary/cover, independent card media, body-free l
 function sanitize_text_field($v) { return trim(strip_tags($v)); }
 function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
 function esc_url_raw($v, $protocols = array()) { return filter_var($v,FILTER_VALIDATE_URL) ? $v : ''; }
-function luxureat_cms_post($id,$lang,$kind) { return $id === 'en-story-one' && $kind==='story' ? $GLOBALS['posts'][0] : null; }
+function luxureat_cms_post($id,$lang,$kind) { return $id === 'en-story-one' && $lang==='en' && $kind==='story' ? $GLOBALS['posts'][0] : null; }
 require __DIR__ . '/../theme/story-editor.php';
 $GLOBALS['attachments'][7]->post_status='inherit';
 $data=json_decode($GLOBALS['meta'][1]['_luxureat_story_data'],true);$data['manual']='Keep unknown';$data['aboutPresentation']=array('labels'=>array('title'=>'About'),'divider'=>array('attachmentId'=>7,'section'=>2,'manual'=>'Keep divider'),'tour'=>array('url'=>'https://example.test/vr/','section'=>1));$GLOBALS['meta'][1]['_luxureat_story_data']=json_encode($data);
@@ -39,3 +39,31 @@ check(!is_wp_error($edited)&&$edited['manual']==='Keep unknown'&&$edited['order'
 check(luxureat_story_editor_data($post,array('tocLabels'=>"阿联酋\n全球化发展的鱼子酱产业"))['tocLabels']===array('阿联酋','全球化发展的鱼子酱产业'));
 foreach(array(array('order'=>'1.2'),array('related'=>'zh-story-one'),array('cardImage'=>array(array('src'=>'missing'))),array('about'=>array('tour'=>array('url'=>'javascript:alert(1)'))),array('about'=>array('divider'=>array('section'=>'-1'))))as$bad)check(is_wp_error(luxureat_story_editor_data($post,$bad)));
 echo "PASS story editor ordering/grouping, independent cards, per-use divider/VR, same-language related IDs, URL/media validation and unknown manual-field preservation.\n";
+
+// DOM-backed adapter for the WordPress tag API used by the initial card render.
+class WP_HTML_Tag_Processor {
+    private $document; private $nodes; private $index = -1;
+    function __construct($html) {
+        $this->document = new DOMDocument(); $before = libxml_use_internal_errors(true);
+        $this->document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET);
+        libxml_clear_errors(); libxml_use_internal_errors($before);
+        $this->nodes = iterator_to_array($this->document->getElementsByTagName('*'));
+    }
+    function next_tag($name = null) {
+        while (isset($this->nodes[++$this->index])) if ($name === null || strcasecmp($this->nodes[$this->index]->tagName, $name) === 0) return true;
+        return false;
+    }
+    function get_attribute($name) { $node=$this->nodes[$this->index]; return $node->hasAttribute($name) ? $node->getAttribute($name) : null; }
+    function set_attribute($name,$value) { $this->nodes[$this->index]->setAttribute($name,$value === true ? '' : $value); }
+    function remove_attribute($name) { $this->nodes[$this->index]->removeAttribute($name); }
+    function get_updated_html() { $html=''; foreach($this->document->getElementsByTagName('body')->item(0)->childNodes as $node) $html.=$this->document->saveHTML($node); return $html; }
+}
+$card='<article class="other lux-journal-season-card"><div><img class="cover" src="old.webp" srcset="old-small.webp 420w" data-lux-src="old.webp" data-lux-mobile-src="old-small.webp" width="420" height="300"><button data-reader-open="en-story-one">Read</button></div><h4>Keep authored layout</h4></article>';
+$other='<article><img src="unrelated.webp"></article>';
+$current=luxureat_story_card_images($other.$card,'en');
+check(str_starts_with($current,$other)&&str_contains($current,wp_get_attachment_url(7))&&!str_contains($current,'old.webp')&&!str_contains($current,'srcset=')&&!str_contains($current,'data-lux-')&&str_contains($current,'class="cover"')&&str_contains($current,'Keep authored layout'));
+check(luxureat_story_card_images($current,'en')===$current&&luxureat_story_card_images($card,'zh')==='');
+$post->post_status='draft';check(luxureat_story_card_images($other.$card,'en')===$other);$post->post_status='publish';
+$GLOBALS['attachments'][7]->post_status='trash';check(luxureat_story_card_images($card,'en')==='');
+check(luxureat_story_card_images('','en')===''&&luxureat_story_card_images($other,'en')===$other);
+echo "PASS seasonal initial native cover, independent card override, stale candidate removal, unrelated markup preservation, idempotency and unpublished/language/media isolation.\n";
