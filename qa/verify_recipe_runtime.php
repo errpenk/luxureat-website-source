@@ -89,3 +89,11 @@ check($intro_list['ingredients'] === array('Keep <em>fresh</em> eggs') && str_co
 echo "PASS new introductory lists retain their heading and do not replace the ingredient/method/nutrition slots.\n";
 
 $article['bodySlots']['time'] = '30–40 min'; check(luxureat_recipe_seo($article)['totalTime'] === 'PT30M');
+
+$named = luxureat_recipe_body_slots(str_replace('Current summary', 'Current WP title: Current summary', $body), 'Current summary', 'Current WP title');
+check(!str_contains($named['extraHtml'], 'Current summary') && str_contains($named['extraHtml'], 'authored link'));
+$named_zh = luxureat_recipe_body_slots('<p>番茄罗勒意式烤面包：成熟番茄与橄榄油。</p><h2>相关食谱</h2><p>保留链接</p>', '成熟番茄与橄榄油。', '番茄罗勒意式烤面包');
+check(!str_contains($named_zh['extraHtml'], '成熟番茄') && str_contains($named_zh['extraHtml'], '保留链接'));
+$changed_intro = luxureat_recipe_body_slots('<p>Current WP title: New authored opening</p>', 'Current summary', 'Current WP title');
+check(str_contains($changed_intro['extraHtml'], 'New authored opening'));
+echo "PASS titled summary deduplication in both languages preserves related links and genuinely different copy.\n";

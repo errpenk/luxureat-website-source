@@ -4,7 +4,7 @@ const loader=source.slice(source.indexOf('  const loadStoryArticle = async'),sou
 const start=source.indexOf('  const render = async (id, push)');const prefix=source.slice(start,source.indexOf('    if (push && currentId) stack.push(currentId);',start));
 const article={source:'en-story-one',lang:'en',type:'story',title:'Current native title',opening:[],sections:[],sectionMedia:[],quoteHtml:''};
 async function run({record={source:article.source,lang:'en',kind:'story',storyArticle:article},ok=true,cancel=false}={}){
- const c={readerRequest:0,lang:'en',articles:{'en-story-one':{type:'story',title:'Index title',sections:[['Forbidden old heading','Old prose']]}},window:{LUXUREAT_WP_CONTENT:'/wp-json/luxureat/v1/content/'},shown:0,body:{innerHTML:''},labels:()=>({}),escapeHtml:s=>s,showReader:()=>{c.failedShown=true;},fetch:async(url,options)=>{c.call={url,options};if(cancel)c.readerRequest++;return {ok,json:async()=>record};}};
+ const c={showReaderLoading: () => {}, readerRequest:0,lang:'en',articles:{'en-story-one':{type:'story',title:'Index title',sections:[['Forbidden old heading','Old prose']]}},window:{LUXUREAT_WP_CONTENT:'/wp-json/luxureat/v1/content/'},shown:0,body:{innerHTML:''},labels:()=>({}),escapeHtml:s=>s,showReader:()=>{c.failedShown=true;},fetch:async(url,options)=>{c.call={url,options};if(cancel)c.readerRequest++;return {ok,json:async()=>record};}};
  vm.createContext(c);vm.runInContext(loader+prefix+'\nshown++; globalThis.loaded=article; };globalThis.render=render;',c);await c.render('en-story-one');return c;
 }
 (async()=>{

@@ -1,0 +1,12 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
+const code = source.slice(source.indexOf('  const showReaderLoading ='), source.indexOf('  const renderArchive ='));
+const c = {body: {innerHTML: ''}, lang: 'zh', readerRequest: 0, window: {}, labels: () => ({}), escapeHtml: value => String(value).replaceAll('<', '&lt;'), showReader: () => {c.shown = true;}};
+vm.createContext(c); vm.runInContext(code, c);
+const first = c.window.luxReaderLoading('<Current title>');
+assert(c.shown && c.body.innerHTML.includes('&lt;Current title>') && c.body.innerHTML.includes('role="status"'));
+assert(first()); const second = c.window.luxReaderLoading('Second'); assert(!first() && second());
+c.readerRequest++; assert(!second(), 'Closing or replacing a pending reader cancels its eventual replay');
+console.log('PASS immediate accessible loading feedback, escaped titles and cancellation of replaced readers.');

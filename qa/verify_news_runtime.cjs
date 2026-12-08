@@ -8,7 +8,7 @@ async function run(record, {ok = true, cancel = false} = {}) {
   const context = {
     window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'},
     brandNews: [{id: 'news-test', en: {title: 'Index title', opening: ['Forbidden theme body'], sections: []}}],
-    lang: 'en', events: [], readerRequest: 0, currentId: '', stack: [], archiveOrigin: false,
+    lang: 'en', events: [], showReaderLoading: () => {}, readerRequest: 0, currentId: '', stack: [], archiveOrigin: false,
     labels: () => ({}), newsHref: id => '/en/news/' + id + '/',
     escapeHtml: value => String(value ?? ''), formatTitle: value => value,
     body: {innerHTML: '', querySelectorAll: () => []},
