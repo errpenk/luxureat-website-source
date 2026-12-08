@@ -34,3 +34,11 @@ async function run(record, ok = true) {
   }
   console.log('PASS WordPress-only lazy body, empty body, language/identity checks, retry after failure.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+(async()=>{
+ let attempts=0;
+ const c={window:{},document:{readyState:'complete'},loadScript:async()=>{attempts++;if(attempts===1)return false;c.window.luxReaderReady=true;return true;},academyReaderLoading:undefined};
+ vm.runInNewContext(source.slice(source.indexOf('const loadAcademyReader ='),source.indexOf('const applyAcademyCms ='))+'globalThis.load=loadAcademyReader;',c);
+ assert.equal(await c.load(),false);assert.equal(await c.load(),true);assert.equal(attempts,2);
+ console.log('PASS a failed reader runtime download can be retried.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -14,6 +14,7 @@ async function run(record, {ok = true, cancel = false} = {}) {
     body: {innerHTML: '', querySelectorAll: () => []},
     history: {replaceState() {}}, location: {assign: url => navigations.push(url)},
     showReader: () => { context.shown = true; },
+    showReaderError: (title,id,kind)=>{context.error={title,id,kind};},
     fetch: async (url, options) => {
       calls.push({url, options});
       if (cancel) context.readerRequest++;
@@ -38,7 +39,8 @@ async function run(record, {ok = true, cancel = false} = {}) {
   result.context.shown = false;
   result.context.fetch = async () => ({ok: false});
   await result.context.render('news-test');
-  assert.equal(result.navigations.length, 1, 'Unpublished news must use its current protected server response');
+  assert.equal(result.navigations.length, 0, 'Unpublished news must stay in the dialog without showing a cached body');
+  assert.equal(result.context.error.kind, 'news');
   assert.equal(result.context.shown, false, 'A cached body cannot bypass a failed public read');
   const empty = await run({...record, cmsHtml: ''});
   assert.equal(empty.context.shown, true);
@@ -46,7 +48,8 @@ async function run(record, {ok = true, cancel = false} = {}) {
   for (const [value, options] of [[record, {ok: false}], [{...record, source: 'other'}, {}], [{...record, lang: 'zh'}, {}], [{...record, cmsHtml: null}, {}]]) {
     const failed = await run(value, options);
     assert.equal(failed.context.shown, undefined);
-    assert.deepEqual(failed.navigations, ['/en/news/news-test/']);
+    assert.deepEqual(failed.navigations, []);
+    assert.equal(failed.context.error.id, 'news-test');
     assert.equal(failed.context.body.innerHTML, '');
   }
   const cancelled = await run(record, {cancel: true});
