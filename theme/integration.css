@@ -14242,7 +14242,6 @@ html[lang^="zh"] .lux-cert-quote-slides [data-cert-quote] {
   .lux-about-story .lux-reader-copy :is(h2, h3) { margin-inline: auto; }
   .lux-home-page .lux-home-why-copy > span { display: block; }
   .lux-olive-recipe-stories article > div > span { display: block; text-align: center; }
-  body.lux-new-page .lux-new-copy h2 { text-align: left; }
   body.lux-new-page .lux-new-categories .lux-recipe-theme-card > div > span,
   body.lux-new-page .lux-chef-advice-slide > div > span,
   .lux-recipe-theme-card > div > span { display: block; }
@@ -14492,3 +14491,10 @@ body:has(#certification-system) :is(.lux-cert-network-marks strong,.lux-cert-net
   .lux-cert-media-nav,.lux-cert-network-story figure .lux-cert-quote-nav{left:50%;right:auto;transform:translateX(-50%)}
   .lux-cert-partnership-controls{display:flex;margin-inline:auto}
 }
+
+/* New-arrival headings and actions share a center; the supply note remains prose. */
+body.lux-new-page :is(h1,h2,h3){text-align:center}
+body.lux-new-page .lux-new-supply-note,
+body.lux-new-page .lux-new-editorial-intro>h2+p{text-align:left}
+body.lux-new-page .lux-new-actions{justify-content:center}
+body.lux-new-page .lux-new-categories article>div{text-align:center}
