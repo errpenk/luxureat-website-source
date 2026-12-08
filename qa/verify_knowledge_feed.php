@@ -19,6 +19,7 @@ function wp_strip_all_tags($value, $breaks) { return trim(strip_tags($value)); }
 function rest_url($path) { return 'https://example.test/wp-json/' . $path; }
 function luxureat_static_url($lang) { return 'https://example.test/' . $lang . '/'; }
 function luxureat_shared_roles() { return array('privacy', 'footer-contact'); }
+function luxureat_migration_pages() { return $GLOBALS['migration_pages'] ?? array(); }
 function luxureat_shared_post($role, $lang) { return $GLOBALS['shared'][$lang][$role] ?? null; }
 function luxureat_content_search($request) {
     if (!empty($GLOBALS['concurrent_edit'])) { $GLOBALS['concurrent_edit'] = false; update_option('luxureat_knowledge_feed_dirty', 'new-edit'); }
@@ -29,6 +30,21 @@ function luxureat_content_search($request) {
 }
 function check($condition) { if (!$condition) throw new RuntimeException('Knowledge feed assertion failed.'); }
 require __DIR__ . '/../theme/knowledge-feed.php';
+$options['luxureat_migration_enabled'] = array('zh/new', 'en/new');
+$GLOBALS['migration_pages'] = array(
+    'zh/new'=>(object) array('post_title'=>'Current additions', 'post_status'=>'publish', 'post_password'=>'', 'post_content'=>'<p class="lux-page-hero-subtitle">目前供应甲，乙即将上新</p><header class="lux-new-editorial-intro"><p>Unrelated introduction</p></header><p>Unrelated long content</p>'),
+    'en/new'=>(object) array('post_title'=>'Private additions', 'post_status'=>'private', 'post_password'=>'', 'post_content'=>'<p class="lux-page-hero-subtitle">Private canary</p>'),
+);
+$availability = luxureat_knowledge_availability();
+check(str_contains($availability, '目前供应甲') && str_contains($availability, '乙即将上新') && !str_contains($availability, 'Private canary') && !str_contains($availability, 'Unrelated long content'));
+$GLOBALS['migration_pages']['zh/new']->post_password = 'protected';
+check(!str_contains(luxureat_knowledge_availability(), '目前供应甲'));
+$GLOBALS['migration_pages']['zh/new']->post_password = '';
+$options['luxureat_migration_enabled'] = array(); check(!str_contains(luxureat_knowledge_availability(), '目前供应甲'));
+$options['luxureat_migration_enabled'] = array('zh/new');
+$GLOBALS['migration_pages']['zh/new']->post_content = '<p class="lux-page-hero-subtitle">' . str_repeat('长', 901) . '</p>';
+check(str_contains(luxureat_knowledge_availability(), 'summary unavailable'));
+$GLOBALS['migration_pages'] = array();
 $rows['zh'][] = array('title'=>'当前 & <标题>', 'href'=>'https://example.test/current/', 'text'=>'正文鱼子酱 <script>文本</script>');
 $rows['en'][] = array('title'=>'Current English', 'href'=>'https://example.test/en/current/', 'text'=>'Current English body');
 $shared['zh']['privacy'] = (object) array('post_title'=>'Current privacy', 'post_content'=>'<p>Current policy</p>');
