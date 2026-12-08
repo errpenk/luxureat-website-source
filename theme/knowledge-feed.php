@@ -35,7 +35,7 @@ function luxureat_knowledge_availability() {
         $dom = new DOMDocument(); $errors = libxml_use_internal_errors(true);
         $dom->loadHTML('<?xml encoding="utf-8" ?>' . $post->post_content, LIBXML_NONET);
         libxml_clear_errors(); libxml_use_internal_errors($errors);
-        $nodes = (new DOMXPath($dom))->query('//*[contains(concat(" ",normalize-space(@class)," ")," lux-page-hero-subtitle ") or contains(concat(" ",normalize-space(@class)," ")," lux-new-editorial-intro ")]');
+        $nodes = (new DOMXPath($dom))->query('//*[contains(concat(" ",normalize-space(@class)," ")," lux-page-hero-subtitle ")]');
         $html = '';
         foreach ($nodes as $node) $html .= $dom->saveHTML($node) . ' ';
         $body = trim(html_entity_decode(wp_strip_all_tags(preg_replace('~>~', '> ', $html), true), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
@@ -43,7 +43,7 @@ function luxureat_knowledge_availability() {
     }
     $text = implode("\n\n", $sections);
     $characters = preg_match_all('/./us', $text, $unused);
-    return $text !== '' && $characters !== false && $characters <= 4500 ? $text : '新品供应状态摘要暂不可用，请核对官网当前产品与新品页或联系团队确认。Current availability summary unavailable; consult the current website or support.';
+    return $text !== '' && $characters !== false && $characters <= 900 ? $text : '新品供应状态摘要暂不可用，请核对官网当前产品与新品页或联系团队确认。Current availability summary unavailable; consult the current website or support.';
 }
 
 function luxureat_publish_knowledge_feed() {

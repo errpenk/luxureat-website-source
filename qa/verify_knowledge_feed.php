@@ -32,7 +32,7 @@ function check($condition) { if (!$condition) throw new RuntimeException('Knowle
 require __DIR__ . '/../theme/knowledge-feed.php';
 $options['luxureat_migration_enabled'] = array('zh/new', 'en/new');
 $GLOBALS['migration_pages'] = array(
-    'zh/new'=>(object) array('post_title'=>'Current additions', 'post_status'=>'publish', 'post_password'=>'', 'post_content'=>'<p class="lux-page-hero-subtitle">目前供应甲</p><header class="lux-new-editorial-intro"><p>乙即将上新</p></header><p>Unrelated long content</p>'),
+    'zh/new'=>(object) array('post_title'=>'Current additions', 'post_status'=>'publish', 'post_password'=>'', 'post_content'=>'<p class="lux-page-hero-subtitle">目前供应甲，乙即将上新</p><header class="lux-new-editorial-intro"><p>Unrelated introduction</p></header><p>Unrelated long content</p>'),
     'en/new'=>(object) array('post_title'=>'Private additions', 'post_status'=>'private', 'post_password'=>'', 'post_content'=>'<p class="lux-page-hero-subtitle">Private canary</p>'),
 );
 $availability = luxureat_knowledge_availability();
@@ -42,7 +42,7 @@ check(!str_contains(luxureat_knowledge_availability(), '目前供应甲'));
 $GLOBALS['migration_pages']['zh/new']->post_password = '';
 $options['luxureat_migration_enabled'] = array(); check(!str_contains(luxureat_knowledge_availability(), '目前供应甲'));
 $options['luxureat_migration_enabled'] = array('zh/new');
-$GLOBALS['migration_pages']['zh/new']->post_content = '<p class="lux-page-hero-subtitle">' . str_repeat('长', 4501) . '</p>';
+$GLOBALS['migration_pages']['zh/new']->post_content = '<p class="lux-page-hero-subtitle">' . str_repeat('长', 901) . '</p>';
 check(str_contains(luxureat_knowledge_availability(), 'summary unavailable'));
 $GLOBALS['migration_pages'] = array();
 $rows['zh'][] = array('title'=>'当前 & <标题>', 'href'=>'https://example.test/current/', 'text'=>'正文鱼子酱 <script>文本</script>');
