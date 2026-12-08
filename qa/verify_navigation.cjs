@@ -38,3 +38,6 @@ assert.equal(footerLinks[0].textContent,'Current product title');assert.equal(fo
 assert(!footerLinks[1].removed && footerLinks[1].attributes['aria-current']==='page');
 assert(footerLinks[2].removed,'Do not resurrect destinations withheld from published navigation');
 console.log('PASS footer preserves its native extra destination, current titles and publication filtering.');
+const detailFooter=[footerLink('/product/')];
+vm.runInNewContext(footerBlock,{URL,Map,pageItems:[['product.html','Current product title']],pageHref:()=>'/product/',location:{href:'https://example.test/product/current/',pathname:'/product/current/'},document:{querySelector:()=>({querySelectorAll:()=>detailFooter})}});
+assert.equal(detailFooter[0].attributes['aria-current'],'page','Keep the parent product highlight on product detail pages');
