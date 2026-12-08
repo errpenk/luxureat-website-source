@@ -14,7 +14,7 @@ function get_post_thumbnail_id($id) { return 7; }
 function wp_get_attachment_image($id, $size, $icon, $attrs) {
     if (!empty($GLOBALS['missing_card_image'])) return '';
     if ($size !== 'medium_large' || $attrs['loading'] !== 'lazy' || !str_starts_with($attrs['sizes'], 'auto, ')) throw new RuntimeException('Card images must use native responsive media and lazy sizing.');
-    return '<img src="current-' . $id . '-768.webp" srcset="current-' . $id . '-300.webp 300w, current-' . $id . '-768.webp 768w" sizes="' . $attrs['sizes'] . '">';
+    return '<img loading="lazy" src="current-' . $id . '-768.webp" srcset="current-' . $id . '-300.webp 300w, current-' . $id . '-768.webp 768w" sizes="' . $attrs['sizes'] . '">';
 }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
@@ -69,3 +69,24 @@ check(luxureat_event_content($filtered, $filtered) === $filtered);
 $multiple = '<blockquote><p>One</p><p>Two</p></blockquote>';
 check(luxureat_event_content($multiple, '<blockquote>One\n\nTwo</blockquote>') === $multiple);
 echo "PASS event quote adapter removes only the generated single-paragraph wrapper and preserves authored/multiple paragraphs and all other body markup.\n";
+
+function esc_url($s) { return htmlspecialchars($s, ENT_QUOTES); }
+function esc_attr($s) { return htmlspecialchars($s, ENT_QUOTES); }
+function esc_html($s) { return htmlspecialchars($s, ENT_QUOTES); }
+function luxureat_static_url($route) { return 'https://example.test/' . $route . '/'; }
+$GLOBALS['posts'] = array();
+foreach (range(1,4) as $i) {
+    $item = clone $post; $item->ID = 100 + $i; $GLOBALS['posts'][] = $item;
+    $event = $data; $event['id'] = 'sample-' . $i; $event['startDate'] = '2026-10-0' . $i; $event['en']['cardTitle'] = 'Card & ' . $i;
+    $GLOBALS['meta'][$item->ID] = array('_luxureat_event_data'=>json_encode($event),'_luxureat_source_id'=>$event['id'],'_luxureat_lang'=>'en');
+}
+$placeholder = '<section class="lux-home-exhibitions" data-recent-exhibition-strip></section>';
+$initial = luxureat_home_exhibition_strip($placeholder,'en');
+check(substr_count($initial,'class="lux-home-exhibition-card"')===4 && strpos($initial,'Card &amp; 4') < strpos($initial,'Card &amp; 1'));
+check(substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
+check(str_contains($initial,'sizes="(max-width: 600px) 240px, 300px"') && str_contains($initial,'/en/brand/#event-sample-4'));
+check(luxureat_home_exhibition_strip($initial,'en')===$initial && luxureat_home_exhibition_strip('<p>Keep authored content</p>','en')==='<p>Keep authored content</p>');
+$GLOBALS['posts'][3]->post_status='draft'; $GLOBALS['posts'][2]->post_password='protected';
+check(substr_count(luxureat_home_exhibition_strip($placeholder,'en'),'class="lux-home-exhibition-card"')===2);
+check(str_contains(luxureat_home_exhibition_strip($placeholder,'zh'),' hidden>'));
+echo "PASS first-response exhibition cards: current native titles/media, escaped copy, recent ordering, responsive early images, existing markup preservation and public/language isolation.\n";
