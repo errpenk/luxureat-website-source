@@ -5,7 +5,7 @@ const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
 const prefix = source.slice(source.indexOf('  const render = async (id, push)'), source.indexOf('    if (push && currentId) stack.push(currentId);', source.indexOf('  const render = async (id, push)')));
 const article = {source: 'en-recipe-current', lang: 'en', type: 'recipe', title: 'Current WP title', bodySlots: {ingredients: [], steps: [], nutrition: [], extraHtml: ''}};
 async function run({record = {source: article.source, lang: 'en', kind: 'recipe', recipeArticle: article}, ok = true, cancel = false} = {}) {
-  const context = {readerRequest: 0, lang: 'en', articles: {'en-recipe-current': {type: 'recipe', title: 'Index title', recipe: {steps: ['Forbidden stale step']}}}, window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'}, shown: 0, location: {assign: url => context.navigated = url}, fetch: async (url, options) => {context.request = {url, options}; if (cancel) context.readerRequest++; return {ok, json: async () => record};}};
+  const context = {showReaderLoading: () => {}, readerRequest: 0, lang: 'en', articles: {'en-recipe-current': {type: 'recipe', title: 'Index title', recipe: {steps: ['Forbidden stale step']}}}, window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'}, shown: 0, location: {assign: url => context.navigated = url}, fetch: async (url, options) => {context.request = {url, options}; if (cancel) context.readerRequest++; return {ok, json: async () => record};}};
   vm.createContext(context); vm.runInContext(prefix + '\nshown++; }; globalThis.render = render;', context);
   await context.render('en-recipe-current', false); return context;
 }

@@ -28,6 +28,8 @@
     "verify_story_reader",
     "verify_shared_dialog",
     "verify_home_catalog",
-    "verify_contact_form"
+    "verify_contact_form",
+    "verify_cookie_consent",
+    "verify_reader_feedback"
   ]
 }

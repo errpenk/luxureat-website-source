@@ -29,6 +29,12 @@ function luxureat_cms_post($id, $lang, $kind) {
     $post = $GLOBALS['post'];
     return $id === 'en-academy-test' && $lang === 'en' && $kind === 'blog' ? $post : null;
 }
+function get_posts($args) {
+    check($args['numberposts'] === 1 && $args['post_status'] === 'publish' && $args['has_password'] === false);
+    $identity = array_column($args['meta_query'], 'value', 'key');
+    $post = luxureat_cms_post($identity['_luxureat_source_id'], $identity['_luxureat_lang'], $identity['_luxureat_kind']);
+    return $post ? array($post) : array();
+}
 function get_the_date($format, $post) { return '2026-12-07'; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
