@@ -21,3 +21,12 @@ assert.equal(items('zh', [['/', '首页']]).length, 1, 'Do not restore links wit
 assert.deepEqual(items('en', [['/en/', 'Home'], ['/en/our-vision/', 'Current title']]).map(x => x.slice(0, 2)), [['index.html', 'Home'], ['our-vision.html', 'Current title']]);
 assert.equal(items('en', [['../en/product.html', 'Products']])[0][0], 'product.html');
 console.log('PASS native navigation titles, order, visibility, new pages and existing submenus.');
+
+const headerBlock = source.slice(source.indexOf('  if (document.body.classList.contains("lux-vision-site"))'), source.indexOf('  const syncHeaderSurface ='));
+for (const vision of [true,false]) {
+  const values = [], header = {offsetHeight:78}; let resize;
+  vm.runInNewContext(headerBlock,{luxHeader:header,document:{body:{classList:{contains:()=>vision}},documentElement:{style:{setProperty:(name,value)=>values.push([name,value])}}},ResizeObserver:class{constructor(fn){resize=fn;}observe(target){assert.equal(target,header);}}});
+  if (vision) { assert.deepEqual(values,[['--lux-vision-header-height','78px']]);header.offsetHeight=308;resize();assert.equal(values.at(-1)[1],'308px'); }
+  else assert.equal(values.length,0);
+}
+console.log('PASS overlay vision cover tracks responsive header height without changing other pages.');
