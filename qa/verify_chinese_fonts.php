@@ -1,0 +1,15 @@
+<?php
+define('ABSPATH', __DIR__);
+function esc_url($v) { return htmlspecialchars($v, ENT_QUOTES); }
+function get_template_directory_uri() { return 'https://example.test/theme'; }
+require __DIR__ . '/../theme/chinese-fonts.php';
+$manifest = json_decode(file_get_contents(__DIR__ . '/../theme/assets/fonts/chinese/manifest.json'), true);
+foreach ($manifest['critical'] as $route=>$files) {
+    ob_start(); luxureat_chinese_font_head($route); $html = ob_get_clean();
+    if (substr_count($html, 'data:font/woff2;base64,') !== 2 || !str_contains($html, 'font-display:block') || !str_contains($html, '/chinese/fonts.css?v=') || str_contains($html, 'font-display:swap')) throw new RuntimeException('First viewport must not wait for a separate CJK font request.');
+    if (array_sum(array_map(fn($name)=>$manifest['sizes'][$name], $files)) > 90000) throw new RuntimeException('First-view inline fonts exceed 90 KB.');
+}
+$css = file_get_contents(__DIR__ . '/../theme/assets/fonts/chinese/fonts.css');
+if (!str_contains($css, 'unicode-range:') || preg_match('/OldSong-site|ZhiSong-site|font-display:swap/', $css)) throw new RuntimeException('CJK delivery must be ranged, not a blocking whole-site download.');
+foreach (array('france', 'italy') as $country) if (!is_file(__DIR__ . '/../theme/assets/media/flags/' . $country . '.svg')) throw new RuntimeException('Gallery flag missing.');
+echo "PASS first-view inline fonts, bounded size, ranged font delivery and required gallery flags.\n";

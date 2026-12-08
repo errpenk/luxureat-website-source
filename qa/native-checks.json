@@ -16,7 +16,8 @@
     "verify_legacy_media",
     "verify_shared_content",
     "verify_page_backgrounds",
-    "verify_native_links_and_metadata"
+    "verify_native_links_and_metadata",
+    "verify_chinese_fonts"
   ],
   "node": [
     "verify_academy_runtime",
@@ -30,6 +31,7 @@
     "verify_home_catalog",
     "verify_contact_form",
     "verify_cookie_consent",
-    "verify_reader_feedback"
+    "verify_reader_feedback",
+    "verify_content_prefetch"
   ]
 }

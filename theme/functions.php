@@ -38,6 +38,7 @@ function luxureat_cms_responsive_images($content) {
 }
 add_filter('the_content', 'luxureat_cms_responsive_images', PHP_INT_MAX);
 require_once __DIR__ . '/page-migration.php';
+require_once __DIR__ . '/chinese-fonts.php';
 require_once __DIR__ . '/content-runtime.php';
 require_once __DIR__ . '/product-detail.php';
 require_once __DIR__ . '/product-editor.php';
