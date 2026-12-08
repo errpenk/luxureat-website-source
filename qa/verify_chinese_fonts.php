@@ -13,3 +13,9 @@ $css = file_get_contents(__DIR__ . '/../theme/assets/fonts/chinese/fonts.css');
 if (!str_contains($css, 'unicode-range:') || preg_match('/OldSong-site|ZhiSong-site|font-display:swap/', $css)) throw new RuntimeException('CJK delivery must be ranged, not a blocking whole-site download.');
 foreach (array('france', 'italy') as $country) if (!is_file(__DIR__ . '/../theme/assets/media/flags/' . $country . '.svg')) throw new RuntimeException('Gallery flag missing.');
 echo "PASS first-view inline fonts, bounded size, ranged font delivery and required gallery flags.\n";
+
+foreach (array('zh', 'en') as $lang) {
+    $template = file_get_contents(__DIR__ . '/../theme/pages/' . $lang . '/index.php');
+    if (!str_contains($template, "'/assets/css/home-editorial.css?v=' . filemtime(")) throw new RuntimeException('Homepage editorial CSS must change its cache key when the file changes.');
+}
+echo "PASS bilingual homepage CSS cache invalidation.\n";
