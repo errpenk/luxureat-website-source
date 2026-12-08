@@ -6,3 +6,18 @@ assert.equal(JSON.stringify(u.getHomeEvents(events,'2026-05-02').map(x=>x.id)),J
 assert.equal(JSON.stringify(u.groupBrandEvents(events,'2026-05-02').active.map(x=>x.id)),JSON.stringify(['upcoming','current']));assert.equal(u.groupBrandEvents(events,'2026-05-02').past[0].id,'past');
 assert.equal(u.getBeijingToday(new Date('2026-05-01T16:30:00Z')),'2026-05-02');assert(!source.includes('LUXUREAT_EVENT_DATA'));
 console.log('PASS native event dates, inclusive end boundary, home/archive ordering and Beijing time without bundled event records.');
+
+const stripSource = fs.readFileSync('theme/assets/js/events.js', 'utf8');
+const renderStrip = stripSource.slice(stripSource.indexOf("  const strip ="), stripSource.indexOf('  if (!events.length)'));
+for (const nativeHtml of ['<img src="cover-768.webp" srcset="cover-300.webp 300w, cover-768.webp 768w" sizes="auto, 100vw">', '']) {
+  const strip = {dispatchEvent() {}};
+  const context = {document: {querySelector: () => strip}, allEvents: [{id:'test',startDate:'2026-10-01',cardImageHtml:nativeHtml,image:'fallback.webp',en:{title:'Current native title'}}], lang:'en', newsIndexHref:'/en/brand/', Event:class {}, escapeHtml:s=>String(s)};
+  vm.runInNewContext(renderStrip,context);
+  assert.ok(strip.innerHTML.includes('Current native title'));
+  if (nativeHtml) {
+    assert.ok(strip.innerHTML.includes('cover-300.webp 300w, cover-768.webp 768w'));
+    assert.ok(strip.innerHTML.includes('sizes="auto, (max-width: 600px) 240px, 300px"'));
+    assert.ok(!strip.innerHTML.includes('fallback.webp'));
+  } else assert.ok(strip.innerHTML.includes('fallback.webp'));
+}
+console.log('PASS homepage event responsive candidates, actual card sizing and missing-image fallback.');

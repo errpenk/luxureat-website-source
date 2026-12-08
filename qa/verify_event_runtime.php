@@ -10,6 +10,12 @@ function wp_get_attachment_url($id) { return 'https://example.test/uploads/curre
 function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
 function luxureat_origin_upload_images($v) { return $v; }
 function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
+function get_post_thumbnail_id($id) { return 7; }
+function wp_get_attachment_image($id, $size, $icon, $attrs) {
+    if (!empty($GLOBALS['missing_card_image'])) return '';
+    if ($size !== 'medium_large' || $attrs['loading'] !== 'lazy' || !str_starts_with($attrs['sizes'], 'auto, ')) throw new RuntimeException('Card images must use native responsive media and lazy sizing.');
+    return '<img src="current-' . $id . '-768.webp" srcset="current-' . $id . '-300.webp 300w, current-' . $id . '-768.webp 768w" sizes="' . $attrs['sizes'] . '">';
+}
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/edited-featured.webp'; }
@@ -23,6 +29,8 @@ $data = array('id' => 'event-one', 'order' => 0, 'startDate' => '2026-10-01', 'e
 $GLOBALS['meta'][1] = array('_luxureat_event_data' => json_encode($data), '_luxureat_source_id' => 'event-one', '_luxureat_lang' => 'en');
 $r = luxureat_event_record($post);
 check($r['en']['articleTitle'] === $post->post_title && $r['en']['title'] === $post->post_title && $r['en']['intro'] === $post->post_excerpt);
+check(str_contains($r['cardImageHtml'], 'current-7-768.webp'));
+$GLOBALS['missing_card_image'] = true; check(luxureat_event_record($post)['cardImageHtml'] === ''); $GLOBALS['missing_card_image'] = false;
 check($r['en']['paragraphs'] === array('Separate home introduction'));
 check($r['cardImage'] === get_the_post_thumbnail_url(1, 'full') && $r['previewImage'] === $r['cardImage'] && $r['poster'] === wp_get_attachment_url(8) && $r['calendar'] === wp_get_attachment_url(9));
 check(!isset($r['zh'], $r['en']['sections'], $r['en']['quote']) && count(luxureat_event_data('en')['events']) === 1 && luxureat_event_data('zh')['events'] === array());
@@ -46,6 +54,7 @@ check(!is_wp_error($edited) && $edited['custom'] === 'Keep manual root' && $edit
 check($edited['order'] === -1 && $edited['coordinates'] === array(12.3, 45.6) && $edited['en']['paragraphs'] === array('First paragraph', 'Second paragraph'));
 check($edited['en']['independentTitle'] && $edited['en']['title'] === 'Separate title' && $edited['mediaAttachmentIds']['cardImage'] === 8 && $edited['featuredRoles'] === array('previewImage'));
 $GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($edited); $current = luxureat_event_record($post);
+check(str_contains($current['cardImageHtml'], 'current-8-768.webp'));
 check($current['cardImage'] === wp_get_attachment_url(8) && $current['previewImage'] === get_the_post_thumbnail_url(1, 'full'));
 check(luxureat_event_editor_data($post, array('mapHref' => 'https://maps.example.test/?q=Rome'))['mapHref'] === 'https://maps.example.test/?q=Rome');
 check(!isset(luxureat_event_editor_data($post, array('mapHref' => ''))['mapHref']));
