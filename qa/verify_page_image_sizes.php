@@ -4,7 +4,7 @@ class WP_HTML_Tag_Processor {
     private $images;
     private $index = -1;
     function __construct($content) { $this->images = json_decode($content, true); }
-    function next_tag($tag) { return isset($this->images[++$this->index]); }
+    function next_tag($tag = null) { return isset($this->images[++$this->index]); }
     function get_attribute($name) { return $this->images[$this->index][$name] ?? null; }
     function set_attribute($name, $value) { $this->images[$this->index][$name] = $value; }
     function remove_attribute($name) { unset($this->images[$this->index][$name]); }
@@ -15,6 +15,8 @@ preg_match('/function luxureat_page_image_sizes\(\$content\) \{.*?\n\}/s', $sour
 if (!$match) throw new RuntimeException('Image size integration is missing.');
 eval($match[0]);
 $php = file_get_contents(__DIR__ . '/../theme/functions.php');
+preg_match('/function luxureat_native_image_attributes\(\$src\) \{.*?\n\}/s', $php, $native);
+eval($native[0]);
 preg_match('/function luxureat_cms_responsive_images\(\$content\) \{.*?\n\}/s', $php, $responsive);
 eval($responsive[0]);
 function luxureat_origin_upload_images($s) { return $s; }
@@ -23,6 +25,7 @@ function attachment_url_to_postid($url) { return $url === 'https://example.test/
 function wp_get_attachment_metadata($id) { return array('width'=>2000, 'height'=>1000); }
 function wp_get_attachment_image_srcset($id, $size, $meta) { return 'https://example.test/wp-content/uploads/large-768.webp 768w, https://example.test/wp-content/uploads/large.webp 2000w'; }
 function get_post_meta($id, $key, $single) { return 'Media alt'; }
+function wp_get_attachment_image_url($id, $size) { return 'https://example.test/wp-content/uploads/large-768.webp'; }
 
 function get_template_directory_uri() { return 'https://example.test/theme'; }
 function get_template_directory() { return dirname(__DIR__); }
@@ -35,11 +38,14 @@ $images = array(
 );
 $images[] = array('src'=>'https://example.test/wp-content/uploads/large.webp?v=current', 'alt'=>'Keep custom alt');
 $images[] = array('src'=>'https://example.test/wp-content/uploads/large.webp', 'sizes'=>'100px', 'loading'=>'lazy');
+$images[] = array('data-lux-bg'=>'https://example.test/wp-content/uploads/large.webp');
+$images[] = array('data-lux-home-bg'=>'https://example.test/wp-content/uploads/large.webp', 'data-lux-home-bg-mobile'=>'https://example.test/wp-content/uploads/authored.webp');
 $result = json_decode(luxureat_page_image_sizes(json_encode($images)), true);
 if ($result[0]['loading'] !== 'lazy' || isset($result[0]['fetchpriority']) || $result[0]['sizes'] !== 'auto, 100vw' || $result[0]['alt'] !== 'Original copy' || $result[0]['srcset'] !== $images[0]['srcset']) throw new RuntimeException('Offscreen feature must defer without losing content or candidates.');
 if ($result[1] !== $images[1] || $result[2]['sizes'] !== 'auto, 120px' || $result[3] !== $images[3]) throw new RuntimeException('Eager logo, fallback widths and non-responsive images must remain intact.');
 if ($result[4]['src'] !== $images[4]['src'] || $result[4]['srcset'] !== $images[4]['srcset'] || $result[4]['sizes'] !== 'auto, 100vw') throw new RuntimeException('Native attachment candidates and versions must survive without source-file lookup.');
 if ($result[5]['src'] !== $images[5]['src'] || $result[5]['alt'] !== 'Keep custom alt' || $result[5]['width'] !== 2000 || $result[5]['loading'] !== 'lazy' || !str_contains($result[5]['srcset'], '768w') || !str_starts_with($result[5]['sizes'], 'auto, ')) throw new RuntimeException('Native pages must receive WordPress responsive candidates without changing their source URL, version or authored alt.');
 if ($result[6]['sizes'] !== 'auto, 100px') throw new RuntimeException('Authored portrait widths must survive responsive candidate generation instead of downloading a full page image.');
+if ($result[7]['data-lux-bg-mobile'] !== wp_get_attachment_image_url(7, 'medium_large') || $result[8]['data-lux-home-bg-mobile'] !== $images[8]['data-lux-home-bg-mobile']) throw new RuntimeException('Native backgrounds need small WP candidates without replacing authored mobile art direction.');
 if (luxureat_page_image_sizes(json_encode($result)) !== json_encode($result)) throw new RuntimeException('Auto sizes must not be duplicated.');
 echo "Card image sizing and offscreen feature priority passed.\n";

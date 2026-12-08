@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync('theme/assets/js/products.js','utf8');
+const block=source.slice(source.indexOf("    template.content.querySelectorAll('img')"),source.indexOf('    window.luxTrack?.("view_item"'));
+const image=(src,thumb=false)=>({srcset:'',loading:thumb?'lazy':'eager',getAttribute:name=>name==='src'?src:null,closest:()=>thumb?{}:null,setAttribute(name,value){this[name]=value;}});
+const main=image('https://example.test/current.webp');
+const thumb=image('https://example.test/current.webp',true);
+const authored=image('https://example.test/current.webp');authored.srcset='authored.webp 600w';
+const unknown=image('https://example.test/new-unresolved.webp');
+const images=[main,thumb,authored,unknown];
+let inserted=false;
+const content={querySelectorAll:()=>{assert.equal(inserted,false);return images;}};
+vm.runInNewContext(block,{template:{content},product:{responsiveImages:{'https://example.test/current.webp':{width:1200,height:800,srcset:'phone.webp 300w, current.webp 1200w'}}},body:{replaceChildren(value){assert.equal(value,content);assert.equal(main.srcset,'phone.webp 300w, current.webp 1200w');inserted=true;}}});
+assert(inserted);assert.equal(thumb.sizes,'90px');assert.equal(main.width,1200);assert(main.sizes.includes('calc(100vw - 56px)'));assert.equal(authored.srcset,'authored.webp 600w');assert.equal(unknown.srcset,'');
+console.log('PASS dialog receives current WP candidates before insertion; thumbnail widths, authored sources and unresolved images preserved.');

@@ -41,6 +41,7 @@ function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return $GLOBALS['covers'][$id] ?? false; }
 function esc_url_raw($url) { return preg_match('~^https?://~', $url) ? $url : ''; }
 function luxureat_origin_upload_images($value) { return $value; }
+function luxureat_native_image_attributes($url) { return $url ? array('id'=>1, 'width'=>1200, 'height'=>800, 'srcset'=>'https://example.test/phone.webp 300w, ' . $url . ' 1200w') : array(); }
 function apply_filters($name, $value) { return $value; }
 function sanitize_text_field($value) { return trim(strip_tags($value)); }
 function sanitize_textarea_field($value) { return trim(strip_tags($value)); }
@@ -196,6 +197,7 @@ check((array) luxureat_product_data('zh')['products'] === array());
 $response = luxureat_content_body(array('kind' => 'product', 'lang' => 'en', 'source' => 'en-test'));
 foreach (array('details', 'descriptionSections', 'detailDescription', 'videoIds', 'showcaseVideoIds') as $key) check(!isset($response->data['product'][$key]));
 check($response->data['product']['title'] === 'Current WP product' && $response->data['product']['gallery'][0] === $GLOBALS['covers'][30]);
+check(isset($response->data['product']['responsiveImages'][$GLOBALS['covers'][30]]['srcset']) && !isset($response->data['product']['responsiveImages']['https://example.test/old.webp']) && !isset($response->data['product']['responsiveImages'][$GLOBALS['covers'][30]]['id']));
 check(str_contains($response->data['product']['bodySlots']['proseHtml'], 'Current body prose') && !str_contains($response->data['product']['bodySlots']['proseHtml'], 'Old summary'));
 check($response->data['product']['bodySlots']['facts'][0]['valueHtml'] === '100 g');
 $product->post_content = ''; check(luxureat_content_body(array('kind' => 'product', 'lang' => 'en', 'source' => 'en-test'))->data['product']['bodySlots'] === array('proseHtml' => '', 'facts' => array()));
