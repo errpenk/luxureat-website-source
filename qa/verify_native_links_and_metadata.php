@@ -9,7 +9,9 @@ $catalog=[
  'blog/current'=>['native_id'=>11,'cms_kind'=>'blog','lang'=>'zh','title'=>'Article','description'=>'Native excerpt','indexable'=>true,'alternate'=>'en/blog/current'],
 ];
 $meta=[10=>['_luxureat_kind'=>'blog','_luxureat_route'=>'en/blog/current'],12=>['_luxureat_kind'=>'event','_luxureat_route'=>'zh/brand#event-current']];
-function add_action(...$args){}function add_filter(...$args){}
+function add_action($hook,$callback,...$args){$GLOBALS['hooks'][$hook][]=$callback;}function add_filter(...$args){}
+function add_meta_box($id,$title,$callback,...$args){$GLOBALS['boxes'][$id]=$callback;}
+function luxureat_migration_preview_url($route,$id){return 'https://example.test/'.$route.'/?luxureat_migration_preview='.$id.'&preview_token=current';}
 function get_option($key,$default=null){if($key==='blog_public')return$GLOBALS['public']?'1':'0';return$key==='wpseo_titles'?['website_name'=>'Native site name']:$default;}
 function get_bloginfo($key){return'Native site name';}
 function home_url($path=''){return'https://example.test'.$path;}
@@ -46,4 +48,7 @@ check(str_contains($navigation,'Current &amp; editable')&&str_contains($navigati
 $titles[99]='';check(luxureat_page_navigation_link('zh/new-section')==='','An empty native title has no old menu-label fallback.');
 $titles[99]='Hidden';$availability['zh/new-section']=false;check(luxureat_page_navigation_link('zh/new-section')==='','Unpublished or protected pages never enter public navigation.');
 check(luxureat_page_navigation_link('missing')==='','Unknown navigation destinations remain absent.');
+$meta[99]['_luxureat_migration_route']='zh/unrelated';foreach($hooks['add_meta_boxes_page']as$callback)$callback((object)['ID'=>99]);check(empty($boxes),'Unrelated pages receive no new preview controls.');
+$meta[99]['_luxureat_migration_route']='zh/our-vision';foreach($hooks['add_meta_boxes_page']as$callback)$callback((object)['ID'=>99]);
+ob_start();$boxes['luxureat-page-preview']((object)['ID'=>99]);$preview=ob_get_clean();check(str_contains($preview,'luxureat_migration_preview=99&amp;preview_token=current'),'Vision editor previews use the existing protected native preview URL.');
 echo"PASS native article/hash URLs, protected translations, native crawler text, site visibility and no private metadata fallback.\n";
