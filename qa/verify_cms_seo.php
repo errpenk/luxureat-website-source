@@ -99,3 +99,20 @@ check(luxureat_seo_geo_category_field('native', 'seoDesc') === 'Current category
 $geo_queried_object = $posts[4];
 check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'native', 'Category filters never replace singular Yoast fields.');
 echo "GEO category title and description ownership passed.\n";
+
+function is_admin() { return $GLOBALS['geo_is_admin'] ?? false; }
+$query = new class {
+    public $main = true, $category = true, $settings = array();
+    function is_main_query() { return $this->main; }
+    function is_category() { return $this->category; }
+    function set($key, $value) { $this->settings[$key] = $value; }
+};
+foreach ($actions['pre_get_posts'] as $callback) $callback($query);
+check($query->settings === array('post_status'=>'publish','has_password'=>false), 'Archive pagination counts published, password-free records only.');
+$query->main = false; $query->settings = array();
+foreach ($actions['pre_get_posts'] as $callback) $callback($query);
+check($query->settings === array(), 'Secondary queries keep their existing scope.');
+$query->main = true; $geo_is_admin = true;
+foreach ($actions['pre_get_posts'] as $callback) $callback($query);
+check($query->settings === array(), 'Administrative content queries remain unchanged.');
+echo "Public category query scope passed.\n";

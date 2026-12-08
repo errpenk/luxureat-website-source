@@ -850,6 +850,7 @@ function luxureat_static_assets() {
     );
     $native = luxureat_static_seo_catalog()[$path] ?? null;
     if ($native && $native['cms_kind'] !== 'page') $assets_by_path[$path] = array_merge(array('image-variants','core','content-links','search'), $native['cms_kind'] === 'product' ? array('buy-soon') : array());
+    if (is_category()) $assets_by_path[$path] = array('image-variants', 'core', 'content-links', 'search', 'chat');
 
 
     foreach (isset($assets_by_path[$path]) ? $assets_by_path[$path] : array('image-variants', 'core', 'content-links') as $handle) {
