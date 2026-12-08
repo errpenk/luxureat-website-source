@@ -1,0 +1,375 @@
+{
+  "format": "luxureat-tawk-recovery-reference-v1",
+  "notice": "Reference configuration, not a native tawk import file or a local daemon. Account IDs below are identifiers, not credentials. Recreated workflows receive new IDs.",
+  "recordedAt": "2026-12-08",
+  "propertyId": "6ab9ba439050213448937638",
+  "agentId": "0709a3be06d4fd342d51b6a5",
+  "siteId": "primary",
+  "timezone": "Europe/Rome",
+  "enabled": true,
+  "notifications": {
+    "failureEmail": false,
+    "slack": false,
+    "webhook": false
+  },
+  "refresh": {
+    "id": "6b180113725c134e05c63cf5",
+    "name": "WordPress 官网资料刷新（免费）",
+    "cron": "*/15 * * * *",
+    "method": "GET",
+    "url": "https://luxureat.cn/wp-json/luxureat/v1/knowledge-refresh",
+    "continueOnFailure": false
+  },
+  "mirrorSteps": [
+    {
+      "action": "HTTP request",
+      "nodeId": "n_sM4LPMkST3sMH8tT",
+      "method": "GET",
+      "url": "Use each mirror source below",
+      "continueOnFailure": false
+    },
+    {
+      "action": "Condition",
+      "match": "Any",
+      "field": "nodes.n_sM4LPMkST3sMH8tT.output.data.bodyTruncated",
+      "rules": [
+        "does not exist",
+        "is false"
+      ],
+      "if": "Update Knowledge Base article",
+      "else": "End"
+    },
+    {
+      "action": "Update Knowledge Base article",
+      "siteId": "primary",
+      "target": "Use each mirror articleId below",
+      "body": "{{nodes.n_sM4LPMkST3sMH8tT.output.data.body}}",
+      "leaveUnchanged": [
+        "title",
+        "subtitle",
+        "status"
+      ]
+    }
+  ],
+  "mirrors": [
+    {
+      "part": "01",
+      "id": "6b17fa36eb076a4e834ce2e6",
+      "name": "官网知识自动同步 01（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-01.html",
+      "articleId": "f3df67d225f21212a120e19f",
+      "articleTitle": "WordPress 官网同步资料 01"
+    },
+    {
+      "part": "02",
+      "id": "6b18041ee4c63444181e17d6",
+      "name": "官网知识自动同步 02（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-02.html",
+      "articleId": "924340c2b1333ef220acf0ab",
+      "articleTitle": "WordPress 官网同步资料 02"
+    },
+    {
+      "part": "03",
+      "id": "6b180457d5d502441848e6d3",
+      "name": "官网知识自动同步 03（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-03.html",
+      "articleId": "be6e1d6fb22733d8c142e7af",
+      "articleTitle": "WordPress 官网同步资料 03"
+    },
+    {
+      "part": "04",
+      "id": "6b1804882b98044c15afeb45",
+      "name": "官网知识自动同步 04（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-04.html",
+      "articleId": "d3d87fb74a3aebbe1f85b705",
+      "articleTitle": "WordPress 官网同步资料 04"
+    },
+    {
+      "part": "05",
+      "id": "6b18049b6ae087445592c35c",
+      "name": "官网知识自动同步 05（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-05.html",
+      "articleId": "14ed4e51fddb4d703ad52256",
+      "articleTitle": "WordPress 官网同步资料 05"
+    },
+    {
+      "part": "06",
+      "id": "6b1804a484e663467f9eb796",
+      "name": "官网知识自动同步 06（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-06.html",
+      "articleId": "8219b79a9626162d11e99300",
+      "articleTitle": "WordPress 官网同步资料 06"
+    },
+    {
+      "part": "07",
+      "id": "6b1804f0725c134e05c63dea",
+      "name": "官网知识自动同步 07（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-07.html",
+      "articleId": "d8edb13540e3ecd850f6396e",
+      "articleTitle": "WordPress 官网同步资料 07"
+    },
+    {
+      "part": "08",
+      "id": "6b1804fe4251c84ef92ac5a7",
+      "name": "官网知识自动同步 08（免费）",
+      "cron": "2-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-08.html",
+      "articleId": "b29da2e868817f6cae993ac0",
+      "articleTitle": "WordPress 官网同步资料 08"
+    },
+    {
+      "part": "09",
+      "id": "6b18050ceb076a4e834ce644",
+      "name": "官网知识自动同步 09（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-09.html",
+      "articleId": "fba26bae0844ef95f74dec3c",
+      "articleTitle": "WordPress 官网同步资料 09"
+    },
+    {
+      "part": "10",
+      "id": "6b18051b725c134e05c63df4",
+      "name": "官网知识自动同步 10（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-10.html",
+      "articleId": "954b8daf979322f250d1d7fe",
+      "articleTitle": "WordPress 官网同步资料 10"
+    },
+    {
+      "part": "11",
+      "id": "6b180552725c134e05c63dfb",
+      "name": "官网知识自动同步 11（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-11.html",
+      "articleId": "e4d75249bdcfcd5cca96b758",
+      "articleTitle": "WordPress 官网同步资料 11"
+    },
+    {
+      "part": "12",
+      "id": "6b180592b5c79e3d1f67215a",
+      "name": "官网知识自动同步 12（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-12.html",
+      "articleId": "c6e98c1908ee99ba5b1a51c3",
+      "articleTitle": "WordPress 官网同步资料 12"
+    },
+    {
+      "part": "13",
+      "id": "6b1805aeb5c79e3d1f67215c",
+      "name": "官网知识自动同步 13（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-13.html",
+      "articleId": "ccdb632a6643d978e4e8d2cb",
+      "articleTitle": "WordPress 官网同步资料 13"
+    },
+    {
+      "part": "14",
+      "id": "6b1805bc9f9363468690e618",
+      "name": "官网知识自动同步 14（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-14.html",
+      "articleId": "db286c8d24979708f3fb4b2f",
+      "articleTitle": "WordPress 官网同步资料 14"
+    },
+    {
+      "part": "15",
+      "id": "6b1805c517267946671683ce",
+      "name": "官网知识自动同步 15（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-15.html",
+      "articleId": "5a7ae4b98959f74653ffcfb8",
+      "articleTitle": "WordPress 官网同步资料 15"
+    },
+    {
+      "part": "16",
+      "id": "6b1805d717267946671683d7",
+      "name": "官网知识自动同步 16（免费）",
+      "cron": "3-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-16.html",
+      "articleId": "894a886b541f42452044c7aa",
+      "articleTitle": "WordPress 官网同步资料 16"
+    },
+    {
+      "part": "17",
+      "id": "6b1805e050110f442348aade",
+      "name": "官网知识自动同步 17（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-17.html",
+      "articleId": "d29576c57ae8ec6d704f68df",
+      "articleTitle": "WordPress 官网同步资料 17"
+    },
+    {
+      "part": "18",
+      "id": "6b1805eb84e663467f9eb7e3",
+      "name": "官网知识自动同步 18（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-18.html",
+      "articleId": "0d73a1eb61933aa82cedb8c2",
+      "articleTitle": "WordPress 官网同步资料 18"
+    },
+    {
+      "part": "19",
+      "id": "6b1805f93185cb3d230e2615",
+      "name": "官网知识自动同步 19（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-19.html",
+      "articleId": "0fb838849035deb5af3ea4ff",
+      "articleTitle": "WordPress 官网同步资料 19"
+    },
+    {
+      "part": "20",
+      "id": "6b1806033185cb3d230e2619",
+      "name": "官网知识自动同步 20（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-20.html",
+      "articleId": "0040ddc0238d289114c4c6dc",
+      "articleTitle": "WordPress 官网同步资料 20"
+    },
+    {
+      "part": "21",
+      "id": "6b18060b3590293d20b51db5",
+      "name": "官网知识自动同步 21（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-21.html",
+      "articleId": "4474efed60235426c53cad90",
+      "articleTitle": "WordPress 官网同步资料 21"
+    },
+    {
+      "part": "22",
+      "id": "6b18061a4251c84ef92ac5da",
+      "name": "官网知识自动同步 22（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-22.html",
+      "articleId": "1df1c044e64335ca30b95078",
+      "articleTitle": "WordPress 官网同步资料 22"
+    },
+    {
+      "part": "23",
+      "id": "6b180622d310853d22550faa",
+      "name": "官网知识自动同步 23（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-23.html",
+      "articleId": "b9e65056bdcbceacecb347a8",
+      "articleTitle": "WordPress 官网同步资料 23"
+    },
+    {
+      "part": "24",
+      "id": "6b18062c9f9363468690e62f",
+      "name": "官网知识自动同步 24（免费）",
+      "cron": "4-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-24.html",
+      "articleId": "3d1917273c091a3f956896fb",
+      "articleTitle": "WordPress 官网同步资料 24"
+    },
+    {
+      "part": "25",
+      "id": "6b18067202915a43e15015d4",
+      "name": "官网知识自动同步 25（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-25.html",
+      "articleId": "b2063f2c6a20a6920417cb19",
+      "articleTitle": "WordPress 官网同步资料 25"
+    },
+    {
+      "part": "26",
+      "id": "6b18067dd310853d22550fc2",
+      "name": "官网知识自动同步 26（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-26.html",
+      "articleId": "776b6e86b5461e2c947e68db",
+      "articleTitle": "WordPress 官网同步资料 26"
+    },
+    {
+      "part": "27",
+      "id": "6b180685b5c79e3d1f672191",
+      "name": "官网知识自动同步 27（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-27.html",
+      "articleId": "a729714477c8802b9ca24757",
+      "articleTitle": "WordPress 官网同步资料 27"
+    },
+    {
+      "part": "28",
+      "id": "6b180691d5d502441848e734",
+      "name": "官网知识自动同步 28（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-28.html",
+      "articleId": "6813747b95b239e92f4b4a8e",
+      "articleTitle": "WordPress 官网同步资料 28"
+    },
+    {
+      "part": "29",
+      "id": "6b18069d84e663467f9eb809",
+      "name": "官网知识自动同步 29（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-29.html",
+      "articleId": "1587c4ea6b486e53954c1cf7",
+      "articleTitle": "WordPress 官网同步资料 29"
+    },
+    {
+      "part": "30",
+      "id": "6b1806a5725c134e05c63e4a",
+      "name": "官网知识自动同步 30（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-30.html",
+      "articleId": "3c295577018d40b027bffd85",
+      "articleTitle": "WordPress 官网同步资料 30"
+    },
+    {
+      "part": "31",
+      "id": "6b1806b9d5d502441848e741",
+      "name": "官网知识自动同步 31（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-31.html",
+      "articleId": "07ed89a37b5b5bd82c2d121c",
+      "articleTitle": "WordPress 官网同步资料 31"
+    },
+    {
+      "part": "32",
+      "id": "6b1806c397cea1462eeacf68",
+      "name": "官网知识自动同步 32（免费）",
+      "cron": "5-59/15 * * * *",
+      "source": "https://luxureat.cn/.well-known/luxureat-knowledge/part-32.html",
+      "articleId": "516780b5cfd032c7d7603d00",
+      "articleTitle": "WordPress 官网同步资料 32"
+    }
+  ],
+  "availability": {
+    "id": "6b180b44315d5f46f0f0d1ee",
+    "name": "官网供货与新品摘要同步（免费）",
+    "cron": "2-59/15 * * * *",
+    "source": "https://luxureat.cn/.well-known/luxureat-knowledge/availability.txt",
+    "articleId": "4c898e88e831dcc1ead1ebac",
+    "articleTitle": "官网当前新品与供货状态：当前供应和即将上新（自动同步）",
+    "steps": "mirrorSteps with this source, articleId and body",
+    "body": "<p>当前新品与供货状态：目前哪些新品已经供应？鱼子酱、糖浆、披萨、Pinsa、Gelato分别是当前供应还是即将上新？</p><p>{{nodes.n_sM4LPMkST3sMH8tT.output.data.body}}</p>"
+  },
+  "knowledgeBase": {
+    "siteName": "LuxurEat（露意膳） Help Center",
+    "articleStatus": "published",
+    "articleVisibility": "public",
+    "category": "Uncategorized",
+    "agentSourceEnabled": true
+  },
+  "limits": {
+    "parts": 32,
+    "exportMaxBytesBeforeCompletionMarker": 45000,
+    "httpObservedTruncationBytes": 49152,
+    "availabilityMaxCharacters": 900,
+    "workflowAIProcessing": false
+  },
+  "retiredSources": {
+    "datedTextSnapshots": "disabled",
+    "manualFAQs": "disabled",
+    "oldWebsiteResults": "disabled",
+    "imageAndPdfReferences": "background only; no automatic OCR refresh",
+    "externalReferences": "kept separate from current China-site facts"
+  }
+}
