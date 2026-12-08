@@ -10,7 +10,7 @@ console.log('PASS native event dates, inclusive end boundary, home/archive order
 const stripSource = fs.readFileSync('theme/assets/js/events.js', 'utf8');
 const renderStrip = stripSource.slice(stripSource.indexOf("  const strip ="), stripSource.indexOf('  if (!events.length)'));
 for (const nativeHtml of ['<img src="cover-768.webp" srcset="cover-300.webp 300w, cover-768.webp 768w" sizes="auto, 100vw">', '']) {
-  const strip = {dispatchEvent() {}};
+  const strip = {querySelector:()=>null,dispatchEvent() {}};
   const context = {document: {querySelector: () => strip}, allEvents: [{id:'test',startDate:'2026-10-01',cardImageHtml:nativeHtml,image:'fallback.webp',en:{title:'Current native title'}}], lang:'en', newsIndexHref:'/en/brand/', Event:class {}, escapeHtml:s=>String(s)};
   vm.runInNewContext(renderStrip,context);
   assert.ok(strip.innerHTML.includes('Current native title'));
@@ -20,4 +20,7 @@ for (const nativeHtml of ['<img src="cover-768.webp" srcset="cover-300.webp 300w
     assert.ok(!strip.innerHTML.includes('fallback.webp'));
   } else assert.ok(strip.innerHTML.includes('fallback.webp'));
 }
+const rendered = {innerHTML:'Keep native first response',querySelector:()=>({})};
+vm.runInNewContext(renderStrip,{document:{querySelector:()=>rendered}});
+assert.equal(rendered.innerHTML,'Keep native first response','Later event loading must preserve server-rendered cards and their marquee');
 console.log('PASS homepage event responsive candidates, actual card sizing and missing-image fallback.');
