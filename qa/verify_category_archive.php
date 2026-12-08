@@ -30,7 +30,7 @@ function paginate_links(){return'<a href="https://example.test/page/2/">2</a>';}
 function luxureat_migration_replace($html,$content){return str_replace('<!-- lux:header:end --><!-- lux:footer:start -->','<!-- lux:header:end -->'.$content.'<!-- lux:footer:start -->',$html);}
 // Evaluate the archive against a tiny shell instead of copying production layout or business data.
 $source=file_get_contents(__DIR__.'/../theme/category.php');
-$source=str_replace("include __DIR__ . '/pages/zh/blog.php';","echo '<title>Shell title</title><meta name=\"description\" content=\"shell\"><meta name=\"description\" content=\"Fixture SEO description\"><header class=\"lux-header\"></header><!-- lux:header:end --><!-- lux:footer:start -->';",$source);
+$source=str_replace("include __DIR__ . '/pages/zh/blog.php';","echo '<head><title>Shell title</title><meta name=\"description\" content=\"shell\"><meta name=\"description\" content=\"Fixture SEO description\"></head><body class=\"lux-academy-page\"><header class=\"lux-header\"></header><!-- lux:header:end --><!-- lux:footer:start -->';",$source);
 ob_start();eval('?>'.$source);$html=ob_get_clean();
 if(!str_contains($html,'Fixture &amp; category')||!str_contains($html,'Public &lt;title&gt;')||!str_contains($html,'<title>Fixture SEO title</title>')||!str_contains($html,'Fixture SEO description'))throw new RuntimeException('Current category fields and escaped native content must be rendered.');
 if(substr_count($html,'<meta name="description"')!==1||!str_contains($html,'style="background:rgba(8,8,8,.9)"'))throw new RuntimeException('Archives retain one description and a legible shared navigation surface.');
