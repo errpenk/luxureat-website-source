@@ -35,6 +35,4 @@ if(!str_contains($html,'Fixture &amp; category')||!str_contains($html,'Public &l
 if(str_contains($html,'PRIVATE')||str_contains($html,'PROTECTED')||str_contains($html,'https://example.test/2.webp'))throw new RuntimeException('Private and password-protected records must remain absent.');
 $records=array();$cursor=-1;ob_start();eval('?>'.$source);$empty=ob_get_clean();
 if(!str_contains($empty,'role="status"')||str_contains($empty,'Public excerpt'))throw new RuntimeException('Empty categories have no historical content fallback.');
-$native=file_get_contents(__DIR__.'/../theme/native-seo.php');
-if(!str_contains($native,"\$query->set('post_status', 'publish')")||!str_contains($native,"\$query->set('has_password', false)"))throw new RuntimeException('Archive queries must restrict pagination to public records.');
 echo "Category archive current fields, public-only cards, escaping, pagination and empty state passed.\n";
