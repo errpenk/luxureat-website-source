@@ -3,50 +3,58 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const code = source.slice(source.indexOf('function initLuxVisionCards()'), source.indexOf('function initLuxHomeServiceCards()'));
-let mobile = true;
-let intersect;
-const cards = Array.from({length: 3}, () => {
+let mobile = true, frames = [];
+const listeners = {}, viewportListeners = {};
+const cards = Array.from({length: 3}, (_, index) => {
   const state = new Set(), listeners = {};
-  return {state, listeners, addEventListener(type, fn) {listeners[type] = fn;}, classList: {
-    contains: key => state.has(key), remove: key => state.delete(key), toggle: (key, on) => on ? state.add(key) : state.delete(key),
-  }};
+  return {state, listeners, rect:{top:100 + index * 300,bottom:350 + index * 300},
+    getBoundingClientRect() {return this.rect;}, addEventListener(type, fn) {listeners[type] = fn;}, classList: {
+      contains: key => state.has(key), toggle: (key, on) => on ? state.add(key) : state.delete(key),
+    }};
 });
 const context = {document: {querySelectorAll(selector) {assert.equal(selector, '.lux-vision-page .direction-card-media'); return cards;}},
-  window:{IntersectionObserver:true}, IntersectionObserver:class {
-    constructor(callback,options){intersect=callback;assert.equal(options.rootMargin,'-80px 0px 0px');}
-    observe(){}
-  },
-  matchMedia(query) {assert.equal(query, '(max-width: 600px), (hover: none)'); return {matches: mobile};}};
+  window:{innerHeight:800, addEventListener(type, fn) {listeners[type]=fn;},
+    visualViewport:{height:800,offsetTop:0,addEventListener(type,fn) {viewportListeners[type]=fn;}}},
+  requestAnimationFrame(fn) {frames.push(fn);},
+  matchMedia(query) {assert.equal(query, '(max-width: 600px), (hover: none)'); return {matches:mobile};}};
 vm.runInNewContext(code + '\ninitLuxVisionCards();', context);
+const active = () => cards.map(card => card.state.has('is-active'));
+function scroll(amount) {
+  cards.forEach(card => {card.rect.top-=amount;card.rect.bottom-=amount;});
+  listeners.scroll();
+  while (frames.length) frames.shift()();
+}
 function click(card, action = false, extra = {}) {
   let prevented = false;
-  card.listeners.click({detail: 1, target: {closest: () => action}, preventDefault() {prevented = true;}, ...extra});
+  card.listeners.click({detail:1,target:{closest:()=>action},preventDefault() {prevented=true;},...extra});
   return prevented;
 }
-assert.equal(click(cards[0], true), true, 'An unrevealed card cannot navigate on the first tap');
-assert(cards[0].state.has('is-active'));
-assert.equal(click(cards[0], true), false, 'The revealed action follows its native WordPress link');
-assert.equal(click(cards[0]), true, 'The image outside the action stays in preview');
-assert.equal(click(cards[1]), true);
-assert(cards[0].state.has('is-active') && cards[1].state.has('is-active'), 'A tap cannot hide another visible card');
-intersect([{target:cards[0],isIntersecting:false,intersectionRatio:0}]);
-cards[1].listeners.focusout(); assert(cards[1].state.has('is-active'), 'Moving focus does not hide a visible touch action');
-intersect([{target:cards[1],isIntersecting:false,intersectionRatio:0}]);assert(!cards[1].state.has('is-active'));
-intersect([{target:cards[2],isIntersecting:true,intersectionRatio:.1}]);assert(!cards[2].state.has('is-active'));
-intersect([{target:cards[2],isIntersecting:true,intersectionRatio:.3}]);assert(cards[2].state.has('is-active'));
-assert.equal(click(cards[2],true),false,'A scrolled-in action navigates on one tap');
-intersect([{target:cards[2],isIntersecting:false,intersectionRatio:0}]);assert(!cards[2].state.has('is-active'));
-intersect([{target:cards[2],isIntersecting:true,intersectionRatio:.5}]);assert(cards[2].state.has('is-active'),'Returning to a card reveals its action again');
-intersect([{target:cards[2],isIntersecting:false,intersectionRatio:0}]);
-for (const extra of [{detail: 0}, {metaKey: true}, {ctrlKey: true}, {shiftKey: true}, {altKey: true}]) {
-  assert.equal(click(cards[2], false, extra), false, 'Keyboard and modified link navigation stay native');
-  assert(!cards[2].state.has('is-active'));
+assert.deepEqual(active(),[false,true,false],'Only the card crossing the viewport center reveals its action');
+assert.equal(click(cards[0],true),true);
+assert.equal(click(cards[0]),true);
+assert.deepEqual(active(),[false,true,false],'Tapping an edge card cannot reveal its action');
+assert.equal(click(cards[1],true),false,'The central action follows its native WordPress link');
+assert.equal(click(cards[1]),true,'The image outside the action stays in preview');
+scroll(270);
+assert.deepEqual(active(),[false,false,false],'No action appears while the center is in the gap between cards');
+scroll(30);
+assert.deepEqual(active(),[false,false,true],'The next card reveals only when it reaches the center');
+scroll(-300);
+assert.deepEqual(active(),[false,true,false],'Scrolling back restores only the central action');
+listeners.scroll();listeners.scroll();listeners.resize();
+assert.equal(frames.length,1,'Repeated scroll events share one animation frame');frames.shift()();
+context.window.visualViewport.height=500;
+viewportListeners.resize();frames.shift()();
+assert.deepEqual(active(),[true,false,false],'The visible viewport determines the center after the browser bars resize');
+context.window.visualViewport.offsetTop=200;
+viewportListeners.scroll();frames.shift()();
+assert.deepEqual(active(),[false,true,false],'The visible viewport offset is respected');
+for (const extra of [{detail:0},{metaKey:true},{ctrlKey:true},{shiftKey:true},{altKey:true}]) {
+  assert.equal(click(cards[0],false,extra),false,'Keyboard and modified link navigation stay native');
 }
-mobile = false;
-assert.equal(click(cards[0]), false, 'Desktop links retain normal click navigation');
-assert(!cards[0].state.has('is-active'));
-intersect([{target:cards[0],isIntersecting:true,intersectionRatio:.8}]);assert(!cards[0].state.has('is-active'),'Desktop visibility still uses hover and focus');
-mobile=true;context.window={};vm.runInNewContext(code+'\ninitLuxVisionCards();',context);
-assert.equal(click(cards[0]),true);assert.equal(click(cards[1]),true);assert(!cards[0].state.has('is-active') && cards[1].state.has('is-active'),'Fallback tapping still switches cards');
-cards[1].listeners.focusout();assert(!cards[1].state.has('is-active'),'Tap and blur remain available without IntersectionObserver');
-console.log('PASS viewport enter, exit, re-entry, action navigation, tap fallback and desktop/keyboard/modified-link preservation.');
+mobile=false;listeners.resize();frames.shift()();
+assert.deepEqual(active(),[false,false,false]);
+assert.equal(click(cards[0]),false,'Desktop retains hover, focus and normal link navigation');
+mobile=true;delete context.window.visualViewport;listeners.resize();frames.shift()();
+assert.deepEqual(active(),[false,true,false],'The window height works without VisualViewport or IntersectionObserver');
+console.log('PASS central card only, gaps, re-entry, edge taps, native links, viewport resize, frame batching and desktop/keyboard navigation.');
