@@ -18,7 +18,8 @@
     "verify_shared_content",
     "verify_page_backgrounds",
     "verify_native_links_and_metadata",
-    "verify_chinese_fonts"
+    "verify_chinese_fonts",
+    "verify_category_archive"
   ],
   "node": [
     "verify_academy_runtime",
