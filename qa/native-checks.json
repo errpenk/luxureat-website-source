@@ -32,6 +32,7 @@
     "verify_contact_form",
     "verify_cookie_consent",
     "verify_reader_feedback",
-    "verify_content_prefetch"
+    "verify_content_prefetch",
+    "verify_home_service_cards"
   ]
 }

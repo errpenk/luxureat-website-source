@@ -30,7 +30,12 @@ for page in sorted(args.pages.glob('*.html')):
     heading = re.search(r'<h1\b[^>]*>(.*?)</h1>', body, re.S)
     header = re.search(r'<header\b.*?</header>', body, re.S)
     paragraphs = re.findall(r'<p\b[^>]*>(.*?)</p>', body[heading.end():heading.end() + 3000], re.S)[:2] if heading else []
-    text = {'heading': heading[1] if heading else '', 'body': (header[0] if header else '') + ''.join(paragraphs)}
+    shared = re.search(r'window\.LUXUREAT_SHARED = (.*?);', source)
+    cookie = json.loads(shared[1]).get('cookieHtml', '') if shared else ''
+    actions = re.findall(r'<a\b[^>]*class="[^"]*lux-home-hero-action[^"]*"[^>]*>(.*?)</a>', body, re.S)
+    first_view = (heading[1] if heading else '') + (header[0] if header else '') + ''.join(paragraphs + actions) + cookie
+    cookie_actions = ''.join(re.findall(r'<button\b[^>]*>(.*?)</button>', cookie, re.S))
+    text = {'heading': (heading[1] if heading else '') + (header[0] if header else '') + ''.join(actions) + cookie_actions, 'body': first_view}
     page_text[page.stem] = {role: {ord(c) for c in html.unescape(re.sub('<[^>]+>', '', value)) if ord(c) > 255} for role, value in text.items()}
 common = [code for code, count in frequency.most_common(2048)]
 
@@ -65,6 +70,8 @@ for role, source, family, weight in [('heading', args.heading_source, 'KingHwa O
         critical.setdefault(route, {})[role] = name
         jobs.append((source, codes & available, name, role))
 
+jobs.append((output.parent / 'Spectral-Regular.woff2', set(range(256)) & set(TTFont(output.parent / 'Spectral-Regular.woff2').getBestCmap()), 'latin.woff2', 'latin'))
+
 def build(job):
     source, codes, name, role = job
     font = TTFont(source)
@@ -88,9 +95,7 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
 css = []
 for family, weight, name, ranges in rules:
     version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:10]
-    css.append(f'@font-face{{font-family:"{family}";font-weight:{weight};font-style:normal;font-display:block;src:url("{name}?v={version}") format("woff2");unicode-range:{ranges}}}')
-latin_version = hashlib.sha256((output.parent / 'Spectral-Regular.woff2').read_bytes()).hexdigest()[:10]
-css.append('@font-face{font-family:"Spectral";font-weight:400;font-style:normal;font-display:block;src:url("../Spectral-Regular.woff2?v=' + latin_version + '") format("woff2");unicode-range:U+0-FF}')
+    css.append(f'@font-face{{font-family:"{family}";font-weight:{weight};font-style:normal;font-display:swap;src:url("{name}?v={version}") format("woff2");unicode-range:{ranges}}}')
 (output / 'fonts.css').write_text('\n'.join(css) + '\n')
 (output / 'manifest.json').write_text(json.dumps({'critical': critical, 'sizes': sizes}, indent=2) + '\n')
 for role, available in expected.items():
