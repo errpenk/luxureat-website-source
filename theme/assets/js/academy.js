@@ -109,7 +109,7 @@ document.addEventListener("click", (event) => {
   loadAcademyArticle(id).then(async (ready) => {
     const isCurrent = await opening;
     if (isCurrent && !isCurrent()) return;
-    if (ready) trigger.click();
+    if (ready) window.luxOpenReader(id);
     else if (window.luxReaderError) window.luxReaderError(article?.title || window.LUXUREAT_ACADEMY_DATA?.articles?.[id]?.title || "", id, "blog");
     else window.luxReaderLoadError(trigger);
   });

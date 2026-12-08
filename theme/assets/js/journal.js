@@ -1335,6 +1335,7 @@ async function initLuxReader() {
     if (reader.hidden) readerRequest++;
     else close();
   });
+  window.luxOpenReader = open;
   window.luxReaderReady = true;
   if (location.hash === "#archive") renderArchive(false);
   else if (!document.body.classList.contains("lux-gallery-page") && events.some((event) => event.id === eventHash)) renderEvent(eventHash);
