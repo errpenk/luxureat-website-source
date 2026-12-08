@@ -14449,3 +14449,12 @@ html[lang^="en"] body :is(.lux-brand-news-reader, .lux-reader-layout, .lux-event
 .lux-reader-loading h2 { margin-bottom: 24px; font-size: 30px; }
 .lux-reader-loading p { color: #006a64; font-size: 18px; }
 .lux-cookie-banner[hidden] { display: none !important; }
+
+/* Delay offscreen card typography and layout until it approaches the viewport. */
+.lux-academy-list > .lux-academy-card,
+.lux-news-grid > .lux-news-card,
+.lux-recipe-library-grid > .lux-recipe-library-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+.lux-gallery-event { content-visibility: auto; contain-intrinsic-size: auto 1000px; }
