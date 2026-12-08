@@ -90,3 +90,12 @@ check(luxureat_seo_geo_yoast_graph(array()) === $geo['@graph'], 'Native Yoast ro
 $geo_queried_object->post_status = 'private';
 check(luxureat_seo_geo_yoast_graph(array('native')) === array('native'), 'Private content retains its existing access-aware SEO path.');
 echo "GEO native routes and category archives passed.\n";
+
+$geo_queried_object = (object) array('taxonomy'=>'category','term_id'=>9);
+$geo_options['baiduseo_geo_cate_9']['form']['seoTitle'] = '<b>Current collection</b>';
+$geo_options['baiduseo_geo_cate_9']['form']['seoDesc'] = 'Current category description';
+check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'Current collection', 'Category titles read the saved configuration without renaming the term.');
+check(luxureat_seo_geo_category_field('native', 'seoDesc') === 'Current category description', 'Category descriptions read current SEO settings.');
+$geo_queried_object = $posts[4];
+check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'native', 'Category filters never replace singular Yoast fields.');
+echo "GEO category title and description ownership passed.\n";

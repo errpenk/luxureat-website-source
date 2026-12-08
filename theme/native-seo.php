@@ -103,6 +103,18 @@ function luxureat_seo_geo_yoast_graph($graph) {
 }
 add_filter('wpseo_schema_graph', 'luxureat_seo_geo_yoast_graph', 20);
 
+function luxureat_seo_geo_category_field($value, $field) {
+    $object = get_queried_object();
+    if (!class_exists('baiduseo_common') || ($object->taxonomy ?? '') !== 'category') return $value;
+    $config = get_option('baiduseo_geo_cate_' . $object->term_id, array());
+    if (empty($config['enabled']) || !is_string($config['form'][$field] ?? null)) return $value;
+    return wp_strip_all_tags($config['form'][$field]);
+}
+foreach (array('wpseo_title'=>'seoTitle', 'wpseo_opengraph_title'=>'seoTitle', 'wpseo_twitter_title'=>'seoTitle',
+    'wpseo_metadesc'=>'seoDesc', 'wpseo_opengraph_desc'=>'seoDesc', 'wpseo_twitter_description'=>'seoDesc') as $hook=>$field) {
+    add_filter($hook, function ($value) use ($field) { return luxureat_seo_geo_category_field($value, $field); }, 20);
+}
+
 function luxureat_seo_canonical($post, $route) {
     $url = trim((string) get_post_meta($post->ID, '_yoast_wpseo_canonical', true));
     return ($url !== '' ? esc_url_raw($url, array('http', 'https')) : '') ?: luxureat_static_url($route);

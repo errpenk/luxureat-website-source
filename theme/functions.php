@@ -603,7 +603,9 @@ function luxureat_static_public_plugin_output() {
     $path = $path === '' || $path === '__home' ? 'zh' : $path;
     $aliases = luxureat_static_aliases();
     $route = isset($aliases[$path]) ? $aliases[$path] : $path;
-    if (!isset(luxureat_static_seo_catalog()[$route]) && !is_singular('post')) return;
+    $object = get_queried_object();
+    $configured_category = isset($object->taxonomy) && $object->taxonomy === 'category' && get_option('baiduseo_geo_cate_' . $object->term_id);
+    if (!isset(luxureat_static_seo_catalog()[$route]) && !is_singular('post') && !$configured_category) return;
     add_filter('jetpack_photon_skip_image', '__return_true');
     if (!is_user_logged_in() && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', array('GET', 'HEAD'), true)) {
         // Newsletter proofs expire in 15 minutes, so cached HTML must stay younger.
