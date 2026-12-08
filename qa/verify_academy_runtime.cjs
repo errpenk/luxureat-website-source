@@ -34,3 +34,22 @@ async function run(record, ok = true) {
   }
   console.log('PASS WordPress-only lazy body, empty body, language/identity checks, retry after failure.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+(async()=>{
+ let attempts=0;
+ const c={window:{},document:{readyState:'complete'},loadScript:async()=>{attempts++;if(attempts===1)return false;c.window.luxReaderReady=true;return true;},academyReaderLoading:undefined};
+ vm.runInNewContext(source.slice(source.indexOf('const loadAcademyReader ='),source.indexOf('const applyAcademyCms ='))+'globalThis.load=loadAcademyReader;',c);
+ assert.equal(await c.load(),false);assert.equal(await c.load(),true);assert.equal(attempts,2);
+ console.log('PASS a failed reader runtime download can be retried.');
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+(async()=>{
+ let handler,opened;
+ const id='en-academy-retry';
+ const trigger={dataset:{readerOpen:id},click(){throw Error('A retry button detached by loading feedback cannot replay a DOM click');}};
+ const c={window:{LUXUREAT_WP_CONTENT:'/api/',LUXUREAT_ARTICLE_DATA:{articles:{[id]:{title:'Current title'}}},luxReaderReady:true,luxReaderLoading:()=>()=>true,luxOpenReader:value=>{opened=value;}},document:{addEventListener(type,fn){if(type==='click')handler=fn;}},loadAcademyReader:async()=>true,loadAcademyArticle:async()=>true};
+ vm.runInNewContext(source.slice(source.indexOf('const academyTriggerSelector ='),source.indexOf('function initCaviarAcademy()')),c);
+ handler({target:{closest:()=>trigger},preventDefault(){},stopImmediatePropagation(){}});await new Promise(setImmediate);
+ assert.equal(opened,id);
+ console.log('PASS academy retry opens the reader directly after the original button is replaced.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

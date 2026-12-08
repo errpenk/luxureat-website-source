@@ -11,8 +11,9 @@ function harness({response = record, ok = true, pending = false} = {}) {
   const navigations = [], calls = [], events = {};
   const context = {
     products: {'en-current': structuredClone(product)}, lang: 'en',
+    body: {innerHTML:'',focus(){}}, backButton:{},closeButton:{},copy:()=>({close:'Close'}),localized:(zh,en)=>en,luxEscapeProductHtml:s=>String(s),
     window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/', LuxureatCloseInternalLink: () => {context.trailClosed = true;}, addEventListener: (key, fn) => {events[key] = fn;}},
-    document: {body: {classList: {remove() {}}}, addEventListener: (key, fn) => {events[key] = fn;}},
+    document: {body: {classList: {add() {}, remove() {}}}, addEventListener: (key, fn) => {events[key] = fn;}},
     location: {assign: url => navigations.push(url), hash: '', pathname: '/en/product/', search: ''}, history: {replaceState() {}},
     detail: {hidden: true, querySelector: () => ({hidden: true})}, imageLightbox: {open: false},
     openedByPush: false, currentProductId: '', productStack: [], shown: 0,
@@ -39,7 +40,9 @@ function harness({response = record, ok = true, pending = false} = {}) {
   for (const [response, ok] of [[record, false], [{...record, source: 'other'}, true], [{...record, lang: 'zh'}, true], [{...record, product: {...record.product, bodySlots: {proseHtml: null, facts: []}}}, true]]) {
     const failed = harness({response, ok}); await failed.context.render('en-current', true);
     assert.equal(failed.context.shown, 0);
-    assert.deepEqual(failed.navigations, ['/en/product/current/']);
+    assert.deepEqual(failed.navigations, []);
+    assert.equal(failed.context.detail.hidden, false);
+    assert(failed.context.body.innerHTML.includes('Retry') && !failed.context.body.innerHTML.includes('Old cached body'));
   }
   for (const event of ['popstate', 'keydown']) {
     const test = harness({pending: true});
@@ -56,5 +59,5 @@ function harness({response = record, ok = true, pending = false} = {}) {
   const second = race.context.render('en-current', true), resolveSecond = race.context.resolve;
   resolveSecond(); await second; resolveFirst(); await first;
   assert.equal(race.context.shown, 1, 'Only the latest request may open the reader');
-  console.log('PASS product lazy WP reads, current status on reopening, intentional empty body, strict identity, failure navigation, hidden-request Back/Escape cancellation and late-response ordering.');
+  console.log('PASS product lazy WP reads, current status on reopening, intentional empty body, strict identity, in-dialog failure/retry, loading-dialog Back/Escape cancellation and late-response ordering.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
