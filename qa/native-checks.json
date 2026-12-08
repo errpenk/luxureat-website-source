@@ -39,6 +39,8 @@
     "verify_vision_cards",
     "verify_navigation",
     "verify_scroll_reveal",
-    "verify_native_image_prefetch"
+    "verify_native_image_prefetch",
+    "verify_mobile_product_video",
+    "verify_product_responsive_images"
   ]
 }
