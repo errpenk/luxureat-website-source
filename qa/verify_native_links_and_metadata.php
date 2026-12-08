@@ -20,15 +20,22 @@ function luxureat_static_aliases(){return['legacy'=>'en/blog/current'];}
 function luxureat_static_seo_catalog(){return$GLOBALS['catalog'];}
 function luxureat_content_route_available($route){return$GLOBALS['availability'][$route]??false;}
 function luxureat_static_url($route,$suffix=''){return home_url($route==='zh'?'/':'/'.$route.'/').$suffix;}
-function get_post($id){return(object)['ID'=>$id];}
+function get_post($id){return(object)['ID'=>$id,'post_content'=>$GLOBALS['bodies'][$id]??''];}
 function get_the_title($id){return$GLOBALS['titles'][$id]??'';}
 function esc_url($value){return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
+function esc_attr($value){return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
 function esc_html($value){return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
 function get_post_meta($id,$key,$single){return$GLOBALS['meta'][$id][$key]??'';}
 function luxureat_seo_canonical($post,$route){return luxureat_static_url($route);}
 function luxureat_seo_sitemap(){return'<urlset><url>Current native URL</url></urlset>';}
 function wp_json_encode($value,$flags=0){return json_encode($value,$flags);}
 function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
+class WP_HTML_Tag_Processor {
+ private $html;
+ function __construct($html){$this->html=$html;}
+ function next_tag($tag){return $tag==='MAIN' && str_contains($this->html,'<main');}
+ function get_attribute($name){return preg_match('~'.preg_quote($name,'~').'="([^"]*)"~',$this->html,$m)?html_entity_decode($m[1],ENT_QUOTES,'UTF-8'):null;}
+}
 require __DIR__.'/../theme/native-links.php';require __DIR__.'/../theme/root-metadata.php';
 check(luxureat_current_route()==='en/blog/current','Aliases resolve to the current native route.');
 check(luxureat_language_url('zh')===home_url('/blog/current/'),'Language switches follow the native association.');
@@ -45,6 +52,10 @@ check(luxureat_root_metadata('unrecognized.txt')===null,'Unknown metadata paths 
 $catalog['zh/new-section']=['native_id'=>99,'cms_kind'=>'page'];$availability['zh/new-section']=true;$titles[99]='Current & editable';$path='zh/new-section';
 $navigation=luxureat_page_navigation_link('zh/new-section');
 check(str_contains($navigation,'Current &amp; editable')&&str_contains($navigation,'aria-current="page"'),'Page navigation follows the current escaped native title and active route.');
+$bodies[99]='<main data-lux-nav-sections="[[&quot;Current &amp; editable&quot;,&quot;alpha&quot;]]"></main>';
+$navigation=luxureat_page_navigation_link('zh/new-section');
+check(str_contains($navigation,'data-lux-nav-sections="[[&quot;Current &amp; editable&quot;,&quot;alpha&quot;]]"'),'Current WordPress submenu data is escaped into published navigation.');
+$bodies[99]='<main></main>';check(!str_contains(luxureat_page_navigation_link('zh/new-section'),'data-lux-nav-sections'),'Removing native submenu data removes the shared navigation attribute.');
 $titles[99]='';check(luxureat_page_navigation_link('zh/new-section')==='','An empty native title has no old menu-label fallback.');
 $titles[99]='Hidden';$availability['zh/new-section']=false;check(luxureat_page_navigation_link('zh/new-section')==='','Unpublished or protected pages never enter public navigation.');
 check(luxureat_page_navigation_link('missing')==='','Unknown navigation destinations remain absent.');

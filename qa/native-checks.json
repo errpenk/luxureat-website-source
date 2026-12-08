@@ -36,6 +36,7 @@
     "verify_reader_feedback",
     "verify_content_prefetch",
     "verify_home_service_cards",
-    "verify_navigation"
+    "verify_navigation",
+    "verify_scroll_reveal"
   ]
 }
