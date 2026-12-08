@@ -19,7 +19,10 @@
     "verify_page_backgrounds",
     "verify_native_links_and_metadata",
     "verify_chinese_fonts",
-    "verify_category_archive"
+    "verify_category_archive",
+    "verify_editor_versions",
+    "verify_root_metadata_publish",
+    "verify_newsletter_challenge"
   ],
   "node": [
     "verify_academy_runtime",
@@ -41,6 +44,7 @@
     "verify_scroll_reveal",
     "verify_native_image_prefetch",
     "verify_mobile_product_video",
-    "verify_product_responsive_images"
+    "verify_product_responsive_images",
+    "verify_newsletter_refresh"
   ]
 }
