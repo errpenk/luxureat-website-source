@@ -19,6 +19,9 @@ function luxureat_static_seo_catalog(){return$GLOBALS['catalog'];}
 function luxureat_content_route_available($route){return$GLOBALS['availability'][$route]??false;}
 function luxureat_static_url($route,$suffix=''){return home_url($route==='zh'?'/':'/'.$route.'/').$suffix;}
 function get_post($id){return(object)['ID'=>$id];}
+function get_the_title($id){return$GLOBALS['titles'][$id]??'';}
+function esc_url($value){return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
+function esc_html($value){return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
 function get_post_meta($id,$key,$single){return$GLOBALS['meta'][$id][$key]??'';}
 function luxureat_seo_canonical($post,$route){return luxureat_static_url($route);}
 function luxureat_seo_sitemap(){return'<urlset><url>Current native URL</url></urlset>';}
@@ -37,4 +40,10 @@ $availability['zh']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/
 $availability['en']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='','No protected metadata fallback.');
 $public=false;check(str_contains(luxureat_root_metadata('robots.txt'),'Disallow: /')&&!str_contains(luxureat_root_metadata('llms.txt'),'Current'),'Respect native site search privacy.');
 check(luxureat_root_metadata('unrecognized.txt')===null,'Unknown metadata paths have no source fallback.');
+$catalog['zh/new-section']=['native_id'=>99,'cms_kind'=>'page'];$availability['zh/new-section']=true;$titles[99]='Current & editable';$path='zh/new-section';
+$navigation=luxureat_page_navigation_link('zh/new-section');
+check(str_contains($navigation,'Current &amp; editable')&&str_contains($navigation,'aria-current="page"'),'Page navigation follows the current escaped native title and active route.');
+$titles[99]='';check(luxureat_page_navigation_link('zh/new-section')==='','An empty native title has no old menu-label fallback.');
+$titles[99]='Hidden';$availability['zh/new-section']=false;check(luxureat_page_navigation_link('zh/new-section')==='','Unpublished or protected pages never enter public navigation.');
+check(luxureat_page_navigation_link('missing')==='','Unknown navigation destinations remain absent.');
 echo"PASS native article/hash URLs, protected translations, native crawler text, site visibility and no private metadata fallback.\n";

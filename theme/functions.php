@@ -193,6 +193,11 @@ function luxureat_static_aliases() {
         'en/cooperation.html' => 'en/cooperation',
         'en/certification.html' => 'en/certification',
         'en/contact.html' => 'en/contact',
+        'our-vision' => 'zh/our-vision',
+        'our-vision.html' => 'zh/our-vision',
+        'zh/our-vision' => 'zh/our-vision',
+        'zh/our-vision.html' => 'zh/our-vision',
+        'en/our-vision.html' => 'en/our-vision',
         'about-us' => 'zh/about-us',
         'about-us.html' => 'zh/about-us',
         'journal' => 'zh/about-us',
@@ -264,6 +269,8 @@ function luxureat_static_pretty_paths() {
         'zh' => '/',
         'zh/product' => '/product/',
         'zh/recipe' => '/recipe/',
+        'zh/our-vision' => '/our-vision/',
+        'en/our-vision' => '/en/our-vision/',
         'zh/about-us' => '/about-us/',
         'zh/brand' => '/brand/',
         'zh/gallery' => '/gallery/',
@@ -771,6 +778,9 @@ function luxureat_static_assets() {
         array(),
         filemtime($theme_dir . '/integration.css')
     );
+    if (in_array($path, array('zh/our-vision', 'en/our-vision'), true)) {
+        wp_enqueue_style('luxureat-our-vision', $theme_uri . '/assets/css/our-vision.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/our-vision.css'));
+    }
     if (preg_match('~^(?:blog|zh/blog|en/blog)/~', $path)) {
         wp_enqueue_style('luxureat-reader-share', $theme_uri . '/assets/css/reader-share.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/reader-share.css'));
     }
@@ -804,6 +814,7 @@ function luxureat_static_assets() {
     );
     $assets_by_path = array(
         'zh' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'home-interactions', 'buy-soon'),
+        'zh/our-vision' => array('image-variants', 'core', 'content-links', 'search', 'chat'),
         'zh/about-us' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'journal-data', 'reader-share', 'journal'),
         'zh/product' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'product-data', 'reader-share', 'products', 'buy-soon'),
         'zh/new' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'journal-data', 'reader-share', 'journal', 'new-arrivals'),
@@ -817,6 +828,7 @@ function luxureat_static_assets() {
         'zh/import-export-services' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'import-export-ui'),
         'zh/contact' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'brand-data', 'brand'),
         'en' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'home-interactions', 'buy-soon'),
+        'en/our-vision' => array('image-variants', 'core', 'content-links', 'search', 'chat'),
         'en/about-us' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'journal-data', 'reader-share', 'journal'),
         'en/product' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'product-data', 'reader-share', 'products', 'buy-soon'),
         'en/new' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'journal-data', 'reader-share', 'journal', 'new-arrivals'),

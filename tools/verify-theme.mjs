@@ -12,7 +12,7 @@ for(const file of files.filter(file=>/\/pages\/.*\.php$/.test(file))){
  const text=fs.readFileSync(file,'utf8');const body=text.match(/<!-- lux:header:end -->([\s\S]*?)<!-- lux:footer:start -->/);
  assert(body&&body[1].trim()==='',`Managed page has no source body: ${file}`);
 }
-assert.equal(files.filter(file=>/\/pages\/.*\.php$/.test(file)).length,28);
+assert.equal(files.filter(file=>/\/pages\/.*\.php$/.test(file)).length,30);
 assert.equal(files.filter(file=>/\/layouts\/.*\.php$/.test(file)).length,10);
 const functions=read('functions.php');
 assert(functions.includes('luxureat_static_seo_catalog()')&&functions.includes("'layouts/'"),'Article routes derive from current native identities.');
@@ -21,4 +21,4 @@ assert(!functions.includes('assets/data/'),'There is no source content-data URL 
 for(const file of files.filter(file=>file.endsWith('.php')))assert(!/assets\/media\/[^'"\s<>]+\.(?:webp|png|jpe?g|avif|mp4|m4v)/i.test(fs.readFileSync(file,'utf8')),`No PHP business-media source fallback: ${file}`);
 for(const name of ['content-runtime.php','native-seo.php','root-metadata.php','legacy-media.php','native-links.php'])assert(fs.existsSync(path.join(root,name)),name+' is required');
 assert(fs.statSync(path.join(path.dirname(root),'luxureat-static-theme.zip')).size>0,'Theme archive exists');
-console.log(`PASS native visual theme: 28 empty page shells, 10 reusable reader layouts, native routes/SEO/media, no bundled content/media migration payloads (${files.length} files).`);
+console.log(`PASS native visual theme: 30 empty page shells, 10 reusable reader layouts, native routes/SEO/media, no bundled content/media migration payloads (${files.length} files).`);
