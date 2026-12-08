@@ -319,6 +319,8 @@ add_action('save_post_post', function ($id, $post) {
     $valid = is_array($input) && is_string($input['version'] ?? null) && hash_equals(hash('sha256', $before . '\0' . $category), $input['version']);
     $data = $valid ? luxureat_news_editor_data($post, $input) : new WP_Error('luxureat_news_changed', 'Content changed while editing.');
     if (!is_wp_error($data)) {
+        // Category-only edits also need the nonempty JSON compare-and-save gate.
+        if (isset($input['category']) && sanitize_text_field($input['category']) !== $category) $data['categoryVersion'] = wp_generate_uuid4();
         $after = wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($after === $before || update_post_meta($id, '_luxureat_news_data', wp_slash($after), $before)) {
             if (!isset($input['category'])) return;

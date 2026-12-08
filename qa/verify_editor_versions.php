@@ -18,6 +18,7 @@ function wp_unslash($v) { return $v; }function wp_slash($v) { return $v; }functi
 function sanitize_text_field($v) { return strip_tags($v); }function sanitize_textarea_field($v) { return strip_tags($v); }
 function esc_url_raw($v,...$args) { return $v; }function esc_attr($v) { return htmlspecialchars($v,ENT_QUOTES); }
 function esc_html($v) { return esc_attr($v); }function esc_textarea($v) { return esc_attr($v); }
+function wp_generate_uuid4() { return bin2hex(random_bytes(16)); }
 function wp_nonce_field(...$args) {}function checked(...$args) { return ''; }
 function check($ok,$message) { if (!$ok) throw new RuntimeException($message); }
 require __DIR__.'/../theme/content-runtime.php';
@@ -45,7 +46,10 @@ foreach (['blog','gallery','news'] as $kind) {
     if($kind==='news'){
         $race='_luxureat_news_category';$submit(['category'=>'Overwrite category race','version'=>$current]);$race='';
         check($meta[1]['_luxureat_news_category']==='{"custom":"Concurrent value"}','Competing category-only saves compare the previous category');
-        $meta[1]['_luxureat_news_category']='New category';$submit(['category'=>'Old category','version'=>$current]);
+        $meta[1][$key]=$saved;$meta[1]['_luxureat_news_category']='';
+        $race=$key;$submit(['category'=>'New category','version'=>hash('sha256',$saved.'\0')]);$race='';
+        check($meta[1]['_luxureat_news_category']==='','Category-only edits from an empty category still pass the JSON compare-and-save gate');
+        $meta[1][$key]=$saved;$meta[1]['_luxureat_news_category']='New category';$submit(['category'=>'Old category','version'=>$current]);
         check($meta[1]['_luxureat_news_category']==='New category','A category-only change invalidates old news forms');
     }
 }
