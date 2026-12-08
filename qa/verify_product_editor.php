@@ -6,6 +6,7 @@ function add_action(...$args) {}
 function get_post_meta($id, $key, $single) { return $GLOBALS['raw']; }
 function get_post($id) { return $GLOBALS['attachments'][$id] ?? null; }
 function get_post_mime_type($post) { return (is_object($post) ? $post : get_post($post))->post_mime_type; }
+function get_post_thumbnail_id($id) { return $GLOBALS['video_cover'] ?? 1; }
 function wp_get_attachment_url($id) { return 'https://example.test/uploads/current-' . $id; }
 function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
 function luxureat_origin_upload_images($url) { return $url; }
@@ -48,4 +49,9 @@ $GLOBALS['attachments'][4]->post_password = '';
 check(is_wp_error($resolved));
 $resolved = luxureat_product_resolve_media($post, $edited);
 check($resolved['gallery'][0] === wp_get_attachment_url(4));
+check($resolved['videoPosters'][wp_get_attachment_url(2)] === wp_get_attachment_url(1));
+$GLOBALS['video_cover'] = 999;
+check(luxureat_product_resolve_media($post, $edited)['videoPosters'] === array());
+$GLOBALS['video_cover'] = 0;
+check(luxureat_product_resolve_media($post, $edited)['videoPosters'] === array());
 echo "PASS product editor: ordered per-use media, typed image/video/PDF roles, ratio/format/link validation, removals, cover following, unknown manual-field preservation and missing/protected/deleted media rejection.\n";
