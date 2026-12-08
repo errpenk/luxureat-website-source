@@ -1,0 +1,105 @@
+"""Build visual-only WOFF2 ranges and first-view fonts from current public HTML.
+Requires fontTools[woff] for maintenance; normal theme builds use the generated files.
+"""
+import argparse
+import collections
+import concurrent.futures
+import hashlib
+import html
+import json
+from pathlib import Path
+import re
+from fontTools import subset
+from fontTools.ttLib import TTFont
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--heading-source', required=True)
+parser.add_argument('--body-source', required=True)
+parser.add_argument('--pages', required=True, type=Path)
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[1]
+output = root / 'theme/assets/fonts/chinese'
+output.mkdir(exist_ok=True)
+page_text = {}
+frequency = collections.Counter()
+for page in sorted(args.pages.glob('*.html')):
+    source = page.read_text()
+    decoded = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m[1], 16)), source)
+    frequency.update(ord(c) for c in decoded if 0x3400 <= ord(c) <= 0x9fff)
+    body = source.split('<body', 1)[-1]
+    heading = re.search(r'<h1\b[^>]*>(.*?)</h1>', body, re.S)
+    header = re.search(r'<header\b.*?</header>', body, re.S)
+    paragraphs = re.findall(r'<p\b[^>]*>(.*?)</p>', body[heading.end():heading.end() + 3000], re.S)[:2] if heading else []
+    text = {'heading': heading[1] if heading else '', 'body': (header[0] if header else '') + ''.join(paragraphs)}
+    page_text[page.stem] = {role: {ord(c) for c in html.unescape(re.sub('<[^>]+>', '', value)) if ord(c) > 255} for role, value in text.items()}
+common = [code for code, count in frequency.most_common(2048)]
+
+def unicode_ranges(codes):
+    groups = []
+    for code in sorted(codes):
+        if groups and code == groups[-1][1] + 1:
+            groups[-1][1] = code
+        else:
+            groups.append([code, code])
+    return ','.join(f'U+{a:X}' + (f'-{b:X}' if b != a else '') for a, b in groups)
+
+jobs, rules, critical, expected = [], [], {}, {}
+for role, source, family, weight in [('heading', args.heading_source, 'KingHwa Old Song Site', 700), ('body', args.body_source, 'LuxurEat ZhiSong Site', 400)]:
+    font = TTFont(source)
+    cmap = set(font.getBestCmap())
+    # Latin uses the existing Spectral face; do not download CJK ranges for ASCII.
+    available = {c for c in cmap if c > 255}
+    expected[role] = available
+    used = set()
+    groups = [set(common[i:i + 128]) & available for i in range(0, len(common), 128)]
+    used.update(set().union(*groups))
+    remaining = sorted(available - used)
+    groups += [set(remaining[i:i + 256]) for i in range(0, len(remaining), 256)]
+    for index, codes in enumerate(filter(None, groups)):
+        name = f'{role}-{index:03d}.woff2'
+        jobs.append((source, codes, name, role))
+        rules.append((family, weight, name, unicode_ranges(codes)))
+    for route, characters in page_text.items():
+        codes = characters[role]
+        name = f'{route}-{role}.woff2'
+        critical.setdefault(route, {})[role] = name
+        jobs.append((source, codes & available, name, role))
+
+def build(job):
+    source, codes, name, role = job
+    font = TTFont(source)
+    if role == 'body':
+        for record in font['name'].names:
+            if record.nameID in (1, 4, 6):
+                record.string = 'LuxurEatZhiSongWeb'.encode(record.getEncoding())
+    options = subset.Options()
+    options.layout_features = ['*']
+    sub = subset.Subsetter(options)
+    sub.populate(unicodes=codes)
+    sub.subset(font)
+    font.flavor = 'woff2'
+    font.save(output / name)
+    actual = set(TTFont(output / name).getBestCmap())
+    assert codes <= actual, f'Missing glyphs in {name}'
+    return (name, (output / name).stat().st_size)
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    sizes = dict(pool.map(build, jobs))
+css = []
+for family, weight, name, ranges in rules:
+    version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:10]
+    css.append(f'@font-face{{font-family:"{family}";font-weight:{weight};font-style:normal;font-display:block;src:url("{name}?v={version}") format("woff2");unicode-range:{ranges}}}')
+latin_version = hashlib.sha256((output.parent / 'Spectral-Regular.woff2').read_bytes()).hexdigest()[:10]
+css.append('@font-face{font-family:"Spectral";font-weight:400;font-style:normal;font-display:block;src:url("../Spectral-Regular.woff2?v=' + latin_version + '") format("woff2");unicode-range:U+0-FF}')
+(output / 'fonts.css').write_text('\n'.join(css) + '\n')
+(output / 'manifest.json').write_text(json.dumps({'critical': critical, 'sizes': sizes}, indent=2) + '\n')
+for role, available in expected.items():
+    delivered = set()
+    for source, codes, name, job_role in jobs:
+        if job_role == role and re.fullmatch(role + r'-\d+\.woff2', name):
+            assert not delivered & codes, f'Overlapping {role} ranges'
+            delivered.update(codes)
+    assert delivered == available, f'Incomplete {role} coverage'
+largest = max(size for name, size in sizes.items() if re.search(r"-\d+\.woff2$", name))
+print(f'Built and checked {len(sizes)} font files; largest range: {largest:,} bytes.')
+print('First-view inline bytes:', {route: sum(sizes[n] for n in roles.values()) for route, roles in critical.items()})
