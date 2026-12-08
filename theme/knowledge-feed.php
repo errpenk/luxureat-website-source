@@ -132,8 +132,8 @@ add_action('init', function () {
 });
 add_action('rest_api_init', function () {
     register_rest_route('luxureat/v1', '/knowledge-refresh', array('methods'=>'GET', 'permission_callback'=>'__return_true', 'callback'=>function () {
-        $fresh = (int) get_option('luxureat_knowledge_feed_version', 0) === 4 && get_option('luxureat_knowledge_feed_dirty', '') === get_option('luxureat_knowledge_feed_built', '');
-        $ok = $fresh ? !get_option('luxureat_knowledge_feed_error') : luxureat_publish_knowledge_feed();
+        // Poll the current source even when an integration did not fire editor hooks.
+        $ok = luxureat_publish_knowledge_feed();
         $response = new WP_REST_Response(array('ready'=>$ok), $ok ? 200 : 503);
         $response->header('Cache-Control', 'no-store');
         return $response;
