@@ -12,17 +12,29 @@ function luxureat_origin_upload_images($v) { return $v; }
 function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
-function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/edited-featured.webp'; }
+function get_the_post_thumbnail_url($id, $size) { return empty($GLOBALS['empty_cover']) ? 'https://example.test/uploads/edited-featured.webp' : ''; }
+function get_post_thumbnail_id($id) { return empty($GLOBALS['empty_cover']) ? 8 : 0; }
+function wp_get_attachment_image($id, $size, $icon, $attrs) {
+    $GLOBALS['image_calls'][] = array($id, $size, $attrs);
+    if (!$id) return '';
+    return '<img src="current-' . $id . '.webp" srcset="small-' . $id . '.webp 320w, current-' . $id . '.webp 1080w" sizes="' . $attrs['sizes'] . '" width="1080" height="720" loading="lazy" decoding="async">';
+}
 function apply_filters($name, $value) { return $value; }
 require __DIR__ . '/../theme/content-runtime.php';
 require __DIR__ . '/../theme/event-runtime.php';
 require __DIR__ . '/../theme/story-runtime.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Story runtime assertion failed'); }
-$post = (object) array('ID'=>1,'post_status'=>'publish','post_password'=>'','post_title'=>'Current native title','post_excerpt'=>'Current summary','post_content'=>'<p>Opening <em>format</em></p><h2>Section 一</h2><p>Current prose</p><table><tr><td>Keep table</td></tr></table><figure><img src="https://example.test/current.webp" alt="Current use ALT"></figure><figure><img src="https://example.test/captioned.webp"><figcaption>Authored caption</figcaption></figure><blockquote>Current quote</blockquote>');
+$post = (object) array('ID'=>1,'post_status'=>'publish','post_password'=>'','post_title'=>'Current native title','post_excerpt'=>'Current summary','post_content'=>'<p>Opening <em>format</em></p><h2>Section 一</h2><p>Current prose</p><table><tr><td>Keep table</td></tr></table><figure><img src="https://example.test/current.webp" srcset="https://example.test/small.webp 320w, https://example.test/current.webp 1080w" sizes="auto, 50vw" width="1080" height="720" loading="lazy" alt="Current use ALT"></figure><figure><img src="https://example.test/captioned.webp"><figcaption>Authored caption</figcaption></figure><blockquote>Current quote</blockquote>');
 $GLOBALS['posts']=array($post);$GLOBALS['attachments'][7]=(object)array('ID'=>7,'post_type'=>'attachment','post_status'=>'inherit','post_password'=>'','post_mime_type'=>'image/webp');
 $GLOBALS['meta'][1]=array('_luxureat_source_id'=>'en-story-one','_luxureat_lang'=>'en','_luxureat_story_data'=>json_encode(array('id'=>'en-story-one','order'=>0,'eyebrow'=>'Current category','meta'=>'GROUP · Brand Story','cardImage'=>'old-url','cardImageId'=>7,'cardTitle'=>'Separate card title','related'=>array(),'opening'=>array('Forbidden stale opening'),'sections'=>array(array('Forbidden stale heading','Stale prose')),'quote'=>'Forbidden stale quote')));
 $r=luxureat_story_record($post);check($r['title']===$post->post_title&&$r['intro']===$post->post_excerpt&&$r['cardImage']===wp_get_attachment_url(7)&&$r['image']===get_the_post_thumbnail_url(1,'full'));check(!isset($r['opening'],$r['sections'],$r['quote'])&&count((array)luxureat_story_data('en')['articles'])===1&&(array)luxureat_story_data('zh')['articles']===array());
 $a=luxureat_story_article($post);check(str_contains($a['opening'][0]['html'],'<em>format</em>')&&$a['sections'][0][0]==='Section 一'&&str_contains($a['sections'][0][1][1]['html'],'Keep table'));check($a['sectionMedia'][0][0]['alt']==='Current use ALT'&&str_contains($a['sections'][0][1][2]['html'],'Authored caption')&&$a['quote']==='Current quote');
+check(str_contains($r['imageHtml'], 'small-8.webp 320w') && str_contains($r['imageHtml'], 'sizes="auto, ') && str_contains($r['imageHtml'], 'width="1080"'));
+check(str_contains($a['sectionMedia'][0][0]['imageHtml'], 'small.webp 320w') && str_contains($a['sectionMedia'][0][0]['imageHtml'], 'sizes="auto, 50vw"') && str_contains($a['sectionMedia'][0][0]['imageHtml'], 'alt="Current use ALT"'));
+$cover_data=json_decode($GLOBALS['meta'][1]['_luxureat_story_data'],true);$cover_data['coverPosition']='50% 25%';$GLOBALS['meta'][1]['_luxureat_story_data']=json_encode($cover_data);luxureat_story_record($post);
+check(end($GLOBALS['image_calls'])[2]['style']==='object-position: 50% 25%');
+$GLOBALS['empty_cover']=true;$no_cover=luxureat_story_record($post);check($no_cover['image']==='' && $no_cover['imageHtml']==='');$GLOBALS['empty_cover']=false;
+echo "PASS native responsive cover candidates/dimensions, authored body image sizing and ALT, cover positioning and removed-cover isolation.\n";
 $post->post_content='';$empty=luxureat_story_article($post);check($empty['sections']===array()&&$empty['opening']===array()&&$empty['quoteHtml']==='');
 foreach(array('draft','private','trash')as$status){$post->post_status=$status;check(is_wp_error(luxureat_story_article($post))&&(array)luxureat_story_data('en')['articles']===array());}
 $post->post_status='publish';$post->post_password='protected';check(is_wp_error(luxureat_story_record($post)));$post->post_password='';$GLOBALS['attachments'][7]->post_status='trash';check(is_wp_error(luxureat_story_record($post)));
