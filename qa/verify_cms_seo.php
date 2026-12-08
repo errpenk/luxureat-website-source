@@ -2,7 +2,7 @@
 define('ABSPATH', __DIR__);
 $actions = array();
 function add_action($name, $callback, ...$args) { $GLOBALS['actions'][$name][] = $callback; }
-function add_filter(...$args) {}
+function add_filter($name, $callback, ...$args) { $GLOBALS['filters'][$name][] = array($callback, $args); }
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
 $posts = array(); $metadata = array();
 foreach (array(1=>'en/blog/current',2=>'blog/current',3=>'en/product/current',4=>'en/page',5=>'en/unsafe',6=>'en/duplicate',7=>'en/duplicate') as $id=>$route) {
@@ -128,3 +128,51 @@ $query->main = true; $geo_is_admin = true;
 foreach ($actions['pre_get_posts'] as $callback) $callback($query);
 check($query->settings === array(), 'Administrative content queries remain unchanged.');
 echo "Public category query scope passed.\n";
+
+function luxureat_current_route() { $path = luxureat_static_current_path(); return luxureat_static_aliases()[$path] ?? $path; }
+function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
+function esc_url($value) { return esc_attr($value); }
+function get_bloginfo($key) { return 'Fixture site'; }
+function wp_json_encode($value, $flags=0) { return json_encode($value, $flags); }
+$functions = file_get_contents(__DIR__.'/../theme/functions.php');
+preg_match('/function luxureat_static_seo_head\(\) \{.*?\n\}/s', $functions, $head);
+check(!empty($head), 'SEO head callback exists.');
+eval($head[0]);
+foreach (array(8=>'en/product',9=>'zh/product') as $id=>$product_route) {
+    $posts[$id] = (object) array('ID'=>$id,'post_type'=>'page','post_status'=>'publish','post_password'=>'','post_title'=>'Fixture products','post_excerpt'=>'Fixture summary');
+    $metadata[$id] = array('_luxureat_migration_route'=>$product_route,'_luxureat_lang'=>$id===8?'en':'zh','_luxureat_translation_id'=>$id===8?9:8);
+}
+$luxureat_seo_catalog = null;
+$base = array('index'=>true,'follow'=>true,'max-image-preview'=>'large','max-snippet'=>-1);
+foreach (array('en/product','zh/product') as $route) {
+    $_GET = array();
+    check(luxureat_seo_robots($base) === $base, 'Product landing pages retain existing Yoast directives.');
+    ob_start(); luxureat_static_seo_head(); $normal_head = ob_get_clean();
+    check(substr_count($normal_head, 'hreflang=') === 2, 'Canonical product pages retain reciprocal language links.');
+    $_GET = array('category'=>'fixture');
+    $filtered = luxureat_seo_robots($base);
+    check(!isset($filtered['index']) && $filtered['noindex'] && $filtered['follow'] && $filtered['max-image-preview']==='large', 'Filtered pages add noindex without losing Yoast preview or follow settings.');
+    ob_start(); luxureat_static_seo_head(); $filtered_head = ob_get_clean();
+    check(!str_contains($filtered_head, 'hreflang=') && !str_contains($filtered_head, 'name="robots"'), 'Filtered pages have no language cluster or second robots tag.');
+    preg_match('/<link rel="canonical"[^>]+>/', $normal_head, $normal_canonical);
+    check(str_contains($filtered_head, $normal_canonical[0]), 'Filtered canonical remains the product landing page.');
+}
+$route = 'en/product'; $_GET = array('utm_source'=>'fixture');
+check(luxureat_seo_robots($base)===$base, 'Unrelated query parameters do not block indexing.');
+$metadata[8]['_yoast_wpseo_meta-robots-noindex']='1';
+$metadata[8]['_yoast_wpseo_meta-robots-nofollow']='1';
+$metadata[8]['_yoast_wpseo_meta-robots-adv']='noimageindex, noarchive, nosnippet, invalid';
+$luxureat_seo_catalog=null;
+$restricted=luxureat_seo_robots($base);
+check($restricted['noindex'] && $restricted['nofollow'] && $restricted['noimageindex'] && $restricted['noarchive'] && $restricted['nosnippet'] && !isset($restricted['index']) && !isset($restricted['follow']) && !isset($restricted['invalid']), 'Native Yoast restrictions remain authoritative and remove opposite directives.');
+$metadata[8]['_yoast_wpseo_meta-robots-noindex']='';$metadata[8]['_yoast_wpseo_meta-robots-nofollow']='';$metadata[8]['_yoast_wpseo_meta-robots-adv']='';$luxureat_seo_catalog=null;
+$privacy=array('noindex'=>true,'nofollow'=>true,'max-image-preview'=>'large');
+check(luxureat_seo_robots($privacy)===$privacy, 'Existing privacy restrictions are never weakened.');
+$route='en/product/current';$metadata[3]['_yoast_wpseo_meta-robots-noindex']='';$luxureat_seo_catalog=null;$_GET=array('category'=>'fixture');
+check(luxureat_seo_robots($base)===$base, 'Product detail pages are not treated as filtered collection pages.');
+$route='unknown';$_GET=array('category'=>'fixture');
+check(luxureat_seo_robots($base)===$base, 'Unmanaged routes keep their own robots handling.');
+$route='en/product';$posts[8]->post_status='private';
+check(luxureat_seo_robots($privacy)===$privacy, 'Protected routes retain their access-aware directives.');
+check($filters['wp_robots']===array(array('luxureat_seo_robots',array(PHP_INT_MAX))), 'Route restrictions merge after the Yoast core robots integration.');
+echo "Unified robots, Yoast restrictions, query scope and canonical hreflang passed.\n";
