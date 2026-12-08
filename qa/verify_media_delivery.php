@@ -7,6 +7,8 @@ class baiduseo_common {}
 function luxureat_static_current_path() { return $GLOBALS['route']; }
 function luxureat_static_aliases() { return array(); }
 function luxureat_static_seo_catalog() { return array('zh' => array()); }
+function get_queried_object() { return in_array($GLOBALS['route'], array('category','unconfigured-category'), true) ? (object) array('taxonomy'=>'category','term_id'=>$GLOBALS['route']==='category'?9:10) : null; }
+function get_option($key, $default=false) { return $key==='baiduseo_geo_cate_9' ? array('enabled'=>true) : $default; }
 function is_user_logged_in() { return $GLOBALS['logged_in']; }
 function is_singular($type) { return $GLOBALS['route'] === 'native-post'; }
 function add_filter(...$args) {}
@@ -25,6 +27,9 @@ foreach (array(
     array('unknown', false, 'GET', false, false),
     array('native-post', false, 'GET', true, true),
     array('native-post', true, 'POST', false, true),
+    array('category', false, 'GET', true, true),
+    array('category', true, 'GET', false, true),
+    array('unconfigured-category', false, 'GET', false, false),
 ) as $case) {
     list($route, $logged_in, $_SERVER['REQUEST_METHOD'], $session, $head) = $case;
     $removed = array();

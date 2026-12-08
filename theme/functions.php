@@ -603,7 +603,9 @@ function luxureat_static_public_plugin_output() {
     $path = $path === '' || $path === '__home' ? 'zh' : $path;
     $aliases = luxureat_static_aliases();
     $route = isset($aliases[$path]) ? $aliases[$path] : $path;
-    if (!isset(luxureat_static_seo_catalog()[$route]) && !is_singular('post')) return;
+    $object = get_queried_object();
+    $configured_category = isset($object->taxonomy) && $object->taxonomy === 'category' && get_option('baiduseo_geo_cate_' . $object->term_id);
+    if (!isset(luxureat_static_seo_catalog()[$route]) && !is_singular('post') && !$configured_category) return;
     add_filter('jetpack_photon_skip_image', '__return_true');
     if (!is_user_logged_in() && in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', array('GET', 'HEAD'), true)) {
         // Newsletter proofs expire in 15 minutes, so cached HTML must stay younger.
@@ -731,14 +733,16 @@ function luxureat_static_seo_head() {
         'publisher' => $is_article || $content_type === 'WebPage' ? $publisher : null,
     );
     $schema = array_filter($schema, function ($value) { return $value !== null; });
-    echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
+    $geo_schema = luxureat_seo_geo_schema($post, $route);
+    if ($geo_schema !== null) $schema = $geo_schema;
+    if ($schema) echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
 ";
-    if ($route === 'zh') {
+    if ($route === 'zh' && $geo_schema === null) {
         echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $site_name, 'url' => luxureat_static_url('zh')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
 ";
     }
     $parent_slugs = array('Article' => 'blog', 'NewsArticle' => 'brand', 'Product' => 'product', 'Event' => 'brand', 'Recipe' => 'recipe');
-    if (isset($parent_slugs[$content_type])) {
+    if ($schema && isset($parent_slugs[$content_type])) {
         $is_zh = $meta['lang'] === 'zh';
         $parent_route = ($is_zh ? 'zh/' : 'en/') . $parent_slugs[$content_type];
         $parent_names = array(

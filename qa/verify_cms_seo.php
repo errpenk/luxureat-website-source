@@ -39,6 +39,9 @@ function esc_xml($value) { return htmlspecialchars($value,ENT_QUOTES|ENT_XML1,'U
 function current_user_can($cap) { return !in_array($cap, $GLOBALS['denied_caps'] ?? array(), true); }
 function wp_die($message,...$args) { throw new RuntimeException($message); }
 function check_admin_referer($action) { throw new RuntimeException('Invalid nonce'); }
+class baiduseo_common {}
+function get_option($key, $default=false) { return $GLOBALS['geo_options'][$key] ?? $default; }
+function get_queried_object() { return $GLOBALS['geo_queried_object'] ?? null; }
 require __DIR__.'/../theme/native-seo.php';
 $c = luxureat_static_seo_catalog();
 check(count($c)===4&&!isset($c['en/duplicate'],$c['en/unsafe?preview=1']), 'Reject ambiguous and malformed routes.');
@@ -58,3 +61,41 @@ $metadata[1]['_yoast_wpseo_canonical']='https://outside.test/current/';check(str
 $metadata[3]['_yoast_wpseo_meta-robots-noindex']='1';$luxureat_seo_catalog=null;check(strpos(luxureat_seo_sitemap(),'<loc>https://example.test/en/product/current/')===false,'Noindex records leave the sitemap.');
 $metadata[1]['_luxureat_translation_id']=3;$luxureat_seo_catalog=null;check(luxureat_static_seo_catalog()['en/blog/current']['alternate']==='','Do not link a same-language or different-kind translation.');
 echo "Native SEO fields, empty values, product schema, translations, canonical and public sitemap passed.\n";
+
+$geo_options = array();
+check(luxureat_seo_geo_schema($posts[4], 'en/page') === null, 'Unconfigured content retains native schema.');
+$geo = array('@context'=>'https://schema.org','@graph'=>array(array('@type'=>'Organization','name'=>'Fixture company')));
+$metadata[4]['baiduseo_geo_page'] = array('enabled'=>true,'activeSchemaMode'=>'custom','form'=>array('customSchemaJson'=>json_encode($geo)));
+check(luxureat_seo_geo_schema($posts[4], 'en/page') === $geo, 'Page GEO reads current WordPress configuration.');
+$metadata[1]['baiduseo_geo_post'] = $metadata[4]['baiduseo_geo_page'];
+check(luxureat_seo_geo_schema($posts[1], 'en/blog/current') === $geo, 'Post GEO reads the per-article override.');
+$geo_options['baiduseo_geo_home'] = $metadata[4]['baiduseo_geo_page'];
+check(luxureat_seo_geo_schema($posts[4], 'zh') === $geo, 'Root homepage uses the homepage configuration.');
+$metadata[4]['baiduseo_geo_page']['form']['customSchemaJson'] = '{broken';
+check(luxureat_seo_geo_schema($posts[4], 'en/page') === null, 'Invalid JSON retains the native schema.');
+$metadata[4]['baiduseo_geo_page']['enabled'] = false;
+check(luxureat_seo_geo_schema($posts[4], 'en/page') === array(), 'Explicitly disabled page GEO suppresses its schema.');
+$geo_options['baiduseo_geo_common']['switchState']['schema'] = 0;
+check(luxureat_seo_geo_schema($posts[1], 'en/blog/current') === array(), 'Global schema switch takes precedence.');
+$posts[1]->post_password = 'protected';
+check(luxureat_seo_geo_schema($posts[1], 'en/blog/current') === null, 'Protected content never exposes saved GEO.');
+echo "GEO homepage, page and post configuration, invalid input and switches passed.\n";
+
+$geo_options['baiduseo_geo_common']['switchState']['schema'] = 1;
+$geo_options['baiduseo_geo_cate_9'] = array('enabled'=>true,'activeSchemaMode'=>'custom','form'=>array('customSchemaJson'=>json_encode($geo)));
+$geo_queried_object = (object) array('taxonomy'=>'category','term_id'=>9);
+check(luxureat_seo_geo_yoast_graph(array()) === $geo['@graph'], 'Category archives use their saved collection graph.');
+$geo_queried_object = $posts[1];$posts[1]->post_password = '';
+check(luxureat_seo_geo_yoast_graph(array()) === $geo['@graph'], 'Native Yoast routes share the same configured graph without duplicate output.');
+$geo_queried_object->post_status = 'private';
+check(luxureat_seo_geo_yoast_graph(array('native')) === array('native'), 'Private content retains its existing access-aware SEO path.');
+echo "GEO native routes and category archives passed.\n";
+
+$geo_queried_object = (object) array('taxonomy'=>'category','term_id'=>9);
+$geo_options['baiduseo_geo_cate_9']['form']['seoTitle'] = '<b>Current collection</b>';
+$geo_options['baiduseo_geo_cate_9']['form']['seoDesc'] = 'Current category description';
+check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'Current collection', 'Category titles read the saved configuration without renaming the term.');
+check(luxureat_seo_geo_category_field('native', 'seoDesc') === 'Current category description', 'Category descriptions read current SEO settings.');
+$geo_queried_object = $posts[4];
+check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'native', 'Category filters never replace singular Yoast fields.');
+echo "GEO category title and description ownership passed.\n";
