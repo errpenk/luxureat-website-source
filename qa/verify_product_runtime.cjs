@@ -37,6 +37,28 @@ function harness({response = record, ok = true, pending = false} = {}) {
   await passed.context.render('en-current', false);
   assert.equal(passed.calls.length, 2, 'Reopening must recheck current publication and body, even if a body is cached');
   assert.equal(passed.calls[0].url, '/wp-json/luxureat/v1/content/product/en/en-current');
+  for (const id of ['__proto__', 'constructor', 'prototype', 'toString', 'en-missing', 'en-inherited']) {
+    const invalid = harness();
+    Object.setPrototypeOf(invalid.context.products, {'en-inherited': structuredClone(product)});
+    await invalid.context.render(id, true);
+    assert.equal(invalid.calls.length, 0, 'Unknown or inherited product keys must never request or mutate detail data');
+    assert.equal(invalid.context.shown, 0);
+    assert.equal(invalid.context.detail.hidden, true);
+  }
+  const malicious = {...record, product: {...record.product, ...JSON.parse('{"__proto__":{"polluted":true}}')}};
+  const safe = harness({response: malicious});
+  const original = safe.context.products['en-current'];
+  const prototype = Object.getPrototypeOf(original);
+  await safe.context.render('en-current', true);
+  const updated = safe.context.products['en-current'];
+  assert.equal(safe.context.shown, 1, 'Valid detail fields still render with a prototype-like JSON key');
+  assert.equal(updated.title, 'Current WP title');
+  assert.equal(updated.bodySlots.proseHtml, '');
+  assert.equal(Object.getPrototypeOf(original), prototype);
+  assert.equal(original.title, 'Index title', 'Merge must not mutate the index object through its old reference');
+  assert.equal(updated.polluted, undefined, 'JSON prototype keys must not become inherited properties');
+  assert(Object.hasOwn(updated, '__proto__'), 'Spread retains JSON data without invoking the prototype setter');
+  assert.equal(Object.prototype.polluted, undefined);
   for (const [response, ok] of [[record, false], [{...record, source: 'other'}, true], [{...record, lang: 'zh'}, true], [{...record, product: {...record.product, bodySlots: {proseHtml: null, facts: []}}}, true]]) {
     const failed = harness({response, ok}); await failed.context.render('en-current', true);
     assert.equal(failed.context.shown, 0);
@@ -59,5 +81,5 @@ function harness({response = record, ok = true, pending = false} = {}) {
   const second = race.context.render('en-current', true), resolveSecond = race.context.resolve;
   resolveSecond(); await second; resolveFirst(); await first;
   assert.equal(race.context.shown, 1, 'Only the latest request may open the reader');
-  console.log('PASS product lazy WP reads, current status on reopening, intentional empty body, strict identity, in-dialog failure/retry, loading-dialog Back/Escape cancellation and late-response ordering.');
+  console.log('PASS product own-key lookup and safe JSON merge, lazy WP reads, current status on reopening, intentional empty body, strict identity, failure/retry, Back/Escape cancellation and late-response ordering.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
