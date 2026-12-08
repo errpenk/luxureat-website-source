@@ -21,7 +21,7 @@ function get_post_stati() { return array('publish'=>'publish','draft'=>'draft','
 function get_post_meta($id,$key,$single) { return $GLOBALS['metadata'][$id][$key] ?? ''; }
 function metadata_exists($type,$id,$key) { return array_key_exists($key,$GLOBALS['metadata'][$id] ?? array()); }
 function wp_strip_all_tags($text) { return strip_tags($text); }
-function wpseo_replace_vars($text,$post) { return str_replace('%%title%%',$post->post_title,$text); }
+function wpseo_replace_vars($text,$post) { return str_replace(array('%%title%%','%%term_title%%'),array($post->post_title ?? '',$post->name ?? ''),$text); }
 function wp_get_post_terms(...$args) { return array('Native tag'); }
 function is_wp_error($value) { return false; }
 function luxureat_content_route_available($route) { foreach ($GLOBALS['posts'] as $p) if (($GLOBALS['metadata'][$p->ID]['_luxureat_route']??$GLOBALS['metadata'][$p->ID]['_luxureat_migration_route']??'')===$route) return $p->post_status==='publish'&&$p->post_password===''; return false; }
@@ -40,6 +40,9 @@ function current_user_can($cap) { return !in_array($cap, $GLOBALS['denied_caps']
 function wp_die($message,...$args) { throw new RuntimeException($message); }
 function check_admin_referer($action) { throw new RuntimeException('Invalid nonce'); }
 class baiduseo_common {}
+class WPSEO_Taxonomy_Meta {
+    static function get_term_meta($term,$taxonomy) { return $GLOBALS['yoast_term_meta'][$term->term_id] ?? array(); }
+}
 function get_option($key, $default=false) { return $GLOBALS['geo_options'][$key] ?? $default; }
 function get_queried_object() { return $GLOBALS['geo_queried_object'] ?? null; }
 require __DIR__.'/../theme/native-seo.php';
@@ -96,6 +99,15 @@ $geo_options['baiduseo_geo_cate_9']['form']['seoTitle'] = '<b>Current collection
 $geo_options['baiduseo_geo_cate_9']['form']['seoDesc'] = 'Current category description';
 check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'Current collection', 'Category titles read the saved configuration without renaming the term.');
 check(luxureat_seo_geo_category_field('native', 'seoDesc') === 'Current category description', 'Category descriptions read current SEO settings.');
+$geo_queried_object->name = 'Fixture category';
+$yoast_term_meta[9] = array('wpseo_title'=>'<b>%%term_title%%</b> &amp; SEO', 'wpseo_desc'=>'Yoast description');
+check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'Fixture category & SEO', 'Explicit Yoast category titles take priority and resolve variables.');
+check(luxureat_seo_geo_category_field('native', 'seoDesc') === 'Yoast description', 'Explicit Yoast descriptions take priority over GEO.');
+$yoast_term_meta[9]['wpseo_opengraph-title'] = 'Yoast social title';
+check(luxureat_seo_geo_category_field('native', 'seoTitle', 'opengraph-title') === 'Yoast social title', 'Network-specific Yoast fields take priority on their network.');
+check(luxureat_seo_geo_category_field('native', 'seoTitle', 'twitter-title') === 'Fixture category & SEO', 'Missing social overrides retain the primary Yoast field.');
+$yoast_term_meta[9] = array();
+check(luxureat_seo_geo_category_field('native', 'seoDesc') === 'Current category description', 'Unconfigured Yoast fields retain the saved GEO fallback.');
 $geo_queried_object = $posts[4];
 check(luxureat_seo_geo_category_field('native', 'seoTitle') === 'native', 'Category filters never replace singular Yoast fields.');
 echo "GEO category title and description ownership passed.\n";
