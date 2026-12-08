@@ -23,7 +23,7 @@ function luxureat_cms_responsive_images($content) {
             $srcset = wp_get_attachment_image_srcset($id, 'full', $meta);
             if ($srcset) {
                 $tags->set_attribute('srcset', $srcset);
-                $tags->set_attribute('sizes', '(max-width: 767px) 100vw, 960px');
+                if (!$tags->get_attribute('sizes')) $tags->set_attribute('sizes', '(max-width: 767px) 100vw, 960px');
             }
         }
         if ($tags->get_attribute('alt') === null) $tags->set_attribute('alt', get_post_meta($id, '_wp_attachment_image_alt', true));

@@ -34,10 +34,12 @@ $images = array(
     array('src' => 'https://example.test/wp-content/uploads/current.webp', 'srcset' => 'https://example.test/wp-content/uploads/mobile.webp?v=current 420w, https://example.test/wp-content/uploads/current.webp 1600w', 'sizes'=>'100vw', 'loading'=>'lazy'),
 );
 $images[] = array('src'=>'https://example.test/wp-content/uploads/large.webp?v=current', 'alt'=>'Keep custom alt');
+$images[] = array('src'=>'https://example.test/wp-content/uploads/large.webp', 'sizes'=>'100px', 'loading'=>'lazy');
 $result = json_decode(luxureat_page_image_sizes(json_encode($images)), true);
 if ($result[0]['loading'] !== 'lazy' || isset($result[0]['fetchpriority']) || $result[0]['sizes'] !== 'auto, 100vw' || $result[0]['alt'] !== 'Original copy' || $result[0]['srcset'] !== $images[0]['srcset']) throw new RuntimeException('Offscreen feature must defer without losing content or candidates.');
 if ($result[1] !== $images[1] || $result[2]['sizes'] !== 'auto, 120px' || $result[3] !== $images[3]) throw new RuntimeException('Eager logo, fallback widths and non-responsive images must remain intact.');
 if ($result[4]['src'] !== $images[4]['src'] || $result[4]['srcset'] !== $images[4]['srcset'] || $result[4]['sizes'] !== 'auto, 100vw') throw new RuntimeException('Native attachment candidates and versions must survive without source-file lookup.');
 if ($result[5]['src'] !== $images[5]['src'] || $result[5]['alt'] !== 'Keep custom alt' || $result[5]['width'] !== 2000 || $result[5]['loading'] !== 'lazy' || !str_contains($result[5]['srcset'], '768w') || !str_starts_with($result[5]['sizes'], 'auto, ')) throw new RuntimeException('Native pages must receive WordPress responsive candidates without changing their source URL, version or authored alt.');
+if ($result[6]['sizes'] !== 'auto, 100px') throw new RuntimeException('Authored portrait widths must survive responsive candidate generation instead of downloading a full page image.');
 if (luxureat_page_image_sizes(json_encode($result)) !== json_encode($result)) throw new RuntimeException('Auto sizes must not be duplicated.');
 echo "Card image sizing and offscreen feature priority passed.\n";

@@ -24,3 +24,5 @@ echo "PASS bilingual homepage CSS cache invalidation.\n";
 if (str_contains(file_get_contents(__DIR__ . '/../theme/integration.css'), 'content-visibility:')) throw new RuntimeException('Intrinsic placeholder sizing must not stretch mobile card widths or defer visible content.');
 
 if (preg_match('/KingHwa Search|ZhiSong Search/', file_get_contents(__DIR__ . '/../theme/integration.css'))) throw new RuntimeException('Search must inherit the existing Chinese font families, not undefined aliases.');
+
+if (str_contains(file_get_contents(__DIR__ . '/../theme/assets/css/home-critical.css'), 'content-visibility:')) throw new RuntimeException('Critical CSS must not restore placeholder heights removed from the homepage.');
