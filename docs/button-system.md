@@ -16,6 +16,6 @@ For new native WordPress buttons, use `lux-button`, add `lux-button--primary` fo
 
 ## Page-specific treatments
 
-The home catalogue link and inline newsletter, product purchase action, certification card links and quote arrows, market data tabs, and China market/services closing links retain their page-owned paint and interaction styles via `revert-layer`. This restores the existing controls without copying their styles into the shared palette.
+The home catalogue link and inline newsletter, product purchase action, certification card links and quote arrows, market data tabs, and China market/services closing links retain their page-owned paint and interaction styles by excluding them from the shared paint selectors. This restores the existing controls without copying their styles into the shared palette.
 
-New-arrival recipe actions and recipe-library image actions have transparent white-framed defaults; new-arrival inquiry buttons start white. Their existing gold hover/focus treatment is retained. Private-label links use bright Tiffany on their photographic background, while partnership case source links have no underline in any state.
+New-arrival recipe actions and recipe-page image actions have transparent white-framed defaults; new-arrival inquiry buttons start white. Their existing gold hover/focus treatment is retained. Private-label links use bright Tiffany on their photographic background, while partnership case source links have no underline in any state.
