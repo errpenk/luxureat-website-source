@@ -12,5 +12,13 @@ async function run({record={source:article.source,lang:'en',kind:'story',storyAr
  for(const options of [{ok:false},{record:{source:'other',lang:'en',kind:'story',storyArticle:article}},{record:{source:article.source,lang:'zh',kind:'story',storyArticle:article}},{record:{source:article.source,lang:'en',kind:'story',storyArticle:{...article,sections:null}}}]){const r=await run(options);assert.equal(r.shown,0);assert(r.body.innerHTML.includes('Retry')&&!r.body.innerHTML.includes('Old prose'));}
  const cancelled=await run({cancel:true});assert.equal(cancelled.shown,0);assert.equal(cancelled.failedShown,undefined);
  assert(source.includes('article.sections.length || article.type === "story"')&&source.includes('item?.type === "html" ? item.html')&&source.includes('initLuxScrollReveal(aboutMount)'));
+ const art=source.slice(source.indexOf('  const topicArt ='),source.indexOf('  const render = async'));
+ const c={escapeHtml:s=>s};vm.createContext(c);vm.runInContext(art+'globalThis.art=topicArt;',c);
+ const native='<img src="current.webp" srcset="small.webp 320w, current.webp 1080w" sizes="auto, 50vw" loading="lazy">';
+ assert.equal(c.art({imageHtml:native,image:'full.webp',title:'Current native cover'}),native);
+ assert(c.art({image:'current.webp',title:'Current cover'}).includes('src="current.webp"'));
+ assert(c.art({title:'No cover'}).includes('role="img"'));
+ assert(source.includes('${item.imageHtml || `<img') && source.includes('${aboutArticle.imageHtml || `<img') && source.includes('${article.imageHtml || (article.image ?'));
+ console.log('PASS native responsive image markup survives reader cover, related/archive cards and About gallery; existing artwork fallback is retained.');
  console.log('PASS story lazy native body, intentional empty body, strict public identity, failed/cancelled isolation, rich native prose and about-section animation initialization.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
