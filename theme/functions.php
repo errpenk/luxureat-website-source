@@ -731,14 +731,16 @@ function luxureat_static_seo_head() {
         'publisher' => $is_article || $content_type === 'WebPage' ? $publisher : null,
     );
     $schema = array_filter($schema, function ($value) { return $value !== null; });
-    echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
+    $geo_schema = luxureat_seo_geo_schema($post, $route);
+    if ($geo_schema !== null) $schema = $geo_schema;
+    if ($schema) echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
 ";
-    if ($route === 'zh') {
+    if ($route === 'zh' && $geo_schema === null) {
         echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $site_name, 'url' => luxureat_static_url('zh')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
 ";
     }
     $parent_slugs = array('Article' => 'blog', 'NewsArticle' => 'brand', 'Product' => 'product', 'Event' => 'brand', 'Recipe' => 'recipe');
-    if (isset($parent_slugs[$content_type])) {
+    if ($schema && isset($parent_slugs[$content_type])) {
         $is_zh = $meta['lang'] === 'zh';
         $parent_route = ($is_zh ? 'zh/' : 'en/') . $parent_slugs[$content_type];
         $parent_names = array(
