@@ -105,6 +105,7 @@ echo "PASS current public body/search fields, route availability, language/statu
 
 $GLOBALS['cache_posts'] = array(90 => (object) array('post_type' => 'revision'), 91 => (object) array('post_type' => 'post'), 92 => (object) array('post_type' => 'attachment'));
 luxureat_content_changed(90); luxureat_content_changed(91);
+foreach (array('_edit_lock', '_edit_last') as $key) foreach ($GLOBALS['hooks']['updated_post_meta'] as $callback) $callback(1, 92, $key);
 check(empty($GLOBALS['hooks']['shutdown']));
 luxureat_content_changed(92); luxureat_content_changed(92);
 check(count($GLOBALS['hooks']['shutdown']) === 1);

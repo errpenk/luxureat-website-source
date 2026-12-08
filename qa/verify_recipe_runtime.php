@@ -14,7 +14,9 @@ function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/current-cover.webp'; }
 function wp_strip_all_tags($v) { return strip_tags($v); }
-function apply_filters($name, $value) { return $value; }
+function apply_filters($name, $value) { $GLOBALS['detail_filter_calls'] = ($GLOBALS['detail_filter_calls'] ?? 0) + 1; return $value; }
+function do_blocks($value) { return str_replace('<!-- wp:html -->', '', str_replace('<!-- /wp:html -->', '', $value)); }
+function do_shortcode($value) { return str_replace('[fixture_ingredient]', '<li>Fixture ingredient</li>', $value); }
 function esc_html($v) { return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_attr($v) { return esc_html((string) $v); }
 function esc_url($v) { return esc_attr($v); }
@@ -97,3 +99,19 @@ check(!str_contains($named_zh['extraHtml'], '成熟番茄') && str_contains($nam
 $changed_intro = luxureat_recipe_body_slots('<p>Current WP title: New authored opening</p>', 'Current summary', 'Current WP title');
 check(str_contains($changed_intro['extraHtml'], 'New authored opening'));
 echo "PASS titled summary deduplication in both languages preserves related links and genuinely different copy.\n";
+
+$index_slots = luxureat_recipe_body_slots($body, 'Current summary', '', true);
+foreach (array('time','difficulty','servings','ingredients') as $key) check($index_slots[$key] === $slots[$key]);
+check($index_slots['steps'] === array() && $index_slots['nutrition'] === array() && $index_slots['extraHtml'] === '');
+$GLOBALS['post']->post_content = '<!-- wp:html --><p>Time: 5 min · Difficulty: Easy · Serves: 2</p><h2>Ingredients</h2><ul>[fixture_ingredient]</ul><!-- /wp:html -->';
+$GLOBALS['post']->post_password = '';
+$GLOBALS['attachments'][7]->post_status = 'inherit';
+$GLOBALS['detail_filter_calls'] = 0;
+$index = (array) luxureat_recipe_data('en')['articles'];
+check($GLOBALS['detail_filter_calls'] === 0 && $index['en-recipe-current']['recipe']['ingredients'] === array('Fixture ingredient'));
+check($index['en-recipe-current']['recipe']['time'] === '5 min');
+$GLOBALS['post']->post_content = '';
+$empty_index = (array) luxureat_recipe_data('en')['articles'];
+check($empty_index['en-recipe-current']['recipe']['ingredients'] === array() && $empty_index['en-recipe-current']['recipe']['time'] === '');
+luxureat_recipe_article($GLOBALS['post']);check($GLOBALS['detail_filter_calls'] === 1);
+echo "PASS lightweight index preserves blocks/shortcodes, facts, ingredients and intentional empties without running detail image filters; readers still run them.\n";
