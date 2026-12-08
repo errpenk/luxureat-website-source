@@ -26,11 +26,11 @@ function luxureat_root_metadata($filename) {
     return wp_json_encode(array('ard_version'=>'1.0','system_id'=>home_url('/'),'capabilities'=>array(array('name'=>$name,'description'=>$home['description'] ?? '', 'url'=>home_url('/'),'keywords'=>array(),'representativeQueries'=>array()))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . "\n";
 }
 
-function luxureat_queue_root_metadata() {
-    static $queued = false;
+function luxureat_queue_root_metadata($changed = true) {
+    static $queued = false, $marked = false;
+    if ($changed && !$marked) { update_option('luxureat_root_metadata_dirty', wp_generate_uuid4(), false); $marked = true; }
     if ($queued) return;
     $queued = true;
-    update_option('luxureat_root_metadata_dirty', wp_generate_uuid4(), false);
     add_action('shutdown', 'luxureat_static_publish_root_metadata');
 }
 
@@ -58,9 +58,9 @@ function luxureat_static_publish_root_metadata() {
 }
 
 add_action('init', function () {
-    if (get_option('luxureat_root_metadata_dirty', '') !== get_option('luxureat_root_metadata_built', '')) { luxureat_queue_root_metadata(); return; }
+    if (get_option('luxureat_root_metadata_dirty', '') !== get_option('luxureat_root_metadata_built', '')) { luxureat_queue_root_metadata(false); return; }
     foreach (array('robots.txt','llms.txt','sitemap.xml','.well-known/ard.json') as $file) {
-        if (!is_file(trailingslashit(ABSPATH) . $file)) { luxureat_queue_root_metadata(); return; }
+        if (!is_file(trailingslashit(ABSPATH) . $file)) { luxureat_queue_root_metadata(false); return; }
     }
 });
 add_action('after_switch_theme', 'luxureat_queue_root_metadata');

@@ -28,8 +28,11 @@ check(get_option('luxureat_root_metadata_built')==='first','Initial files are ge
 $reads=0;$init();check($reads===0&&!isset($hooks['shutdown']),'Unchanged requests do not scan content or render any root metadata');
 foreach($hooks['updated_option']as$callback)$callback('unrelated_setting');
 check(!isset($hooks['shutdown']),'Unrelated options do not queue work');
+$options['luxureat_root_metadata_dirty']='pending-edit';$init();
+check(get_option('luxureat_root_metadata_dirty')==='pending-edit','Retrying pending work does not invent a new edit token');
 unlink(ABSPATH.'llms.txt');$init();check(count($hooks['shutdown'])===1,'Missing files schedule one repair');
 foreach($hooks['updated_option']as$callback)$callback('blog_public');
+check(get_option('luxureat_root_metadata_dirty')!=='pending-edit','An actual edit after an init retry still marks new work');
 foreach($hooks['deleted_post_meta']as$callback)$callback(1,1,'_luxureat_migration_route');
 check(count($hooks['shutdown'])===1,'Content and settings changes in the same request are batched');
 $availability['zh']=false;$GLOBALS['luxureat_seo_catalog']=['stale'];$GLOBALS['luxureat_cms_posts']=['stale'];

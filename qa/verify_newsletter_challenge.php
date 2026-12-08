@@ -2,14 +2,14 @@
 define('MINUTE_IN_SECONDS',60);
 class WP_Error { function __construct(...$args) {} }
 class JsonReply extends Exception { function __construct(public $success,public $data,public $status=200){} }
-$sent=0;$transients=[];$nonce_serial=0;$no_cache=0;
+$sent=0;$transients=[];$nonce_serial=1;$no_cache=0;
 function wp_mail(...$args){throw new RuntimeException('Real mail must never be called by this check');}
 function luxureat_static_mailpoet_subscribe($email){$GLOBALS['sent']++;return'confirmation_sent';}
 function sanitize_text_field($v){return$v;}function sanitize_email($v){return filter_var($v,FILTER_SANITIZE_EMAIL);}
 function is_email($v){return(bool)filter_var($v,FILTER_VALIDATE_EMAIL);}function is_wp_error($v){return$v instanceof WP_Error;}
 function wp_unslash($v){return$v;}function wp_salt($v){return'local-fixture-key';}
 function wp_generate_password(...$args){return bin2hex(random_bytes(8));}
-function wp_create_nonce($v){return'fresh-'.++$GLOBALS['nonce_serial'];}
+function wp_create_nonce($v){return'fresh-'.$GLOBALS['nonce_serial'];}
 function wp_verify_nonce($v,$action){return$v==='fresh-'.$GLOBALS['nonce_serial'];}
 function nocache_headers(){$GLOBALS['no_cache']++;}
 function get_transient($key){return$GLOBALS['transients'][$key]??false;}
@@ -40,6 +40,7 @@ form($challenge->data['botChallenge'],$challenge->data['nonce'],'invalid');
 check(reply('luxureat_static_newsletter_ajax')->status===400&&$sent===1,'Invalid email never reaches subscription');
 form($challenge->data['botChallenge'],$challenge->data['nonce'],'second@example.test');$_POST['company']='honeypot';
 check(reply('luxureat_static_newsletter_ajax')->status===403&&$sent===1,'Honeypot remains active');
-$next=reply('luxureat_static_newsletter_challenge_ajax');check($next->data['nonce']!==$challenge->data['nonce'],'Each refresh returns current credentials');
+$nonce_serial=2; // Simulate entering a later WordPress nonce window.
+$next=reply('luxureat_static_newsletter_challenge_ajax');check($next->data['nonce']!==$challenge->data['nonce']&&$next->data['botChallenge']!==$challenge->data['botChallenge'],'Refresh returns credentials for the current time window');
 check(str_contains($source,"wp_ajax_nopriv_luxureat_newsletter_challenge")&&str_contains($source,"wp_ajax_luxureat_newsletter_challenge"),'Guests and signed-in visitors can refresh');
 echo "PASS expired/fresh credentials, read-only no-cache refresh, nonce renewal, proof replay, honeypot, invalid email and rate limiting; subscription is a local stub, no mail sent.\n";
