@@ -37,3 +37,17 @@ assert(observed.includes(added) && added.sizes==='auto, 175px');
 mutate([{addedNodes:[],removedNodes:[added]}]);
 assert(stopped.includes(added) && sizesStopped.includes(added));
 console.log('PASS real card widths before prefetch, resize, hidden/art-directed fallback, dynamic dialog images and observer cleanup.');
+
+const bgSource = source.slice(source.indexOf('const luxBackgroundSource ='), source.indexOf('const loadLuxBackground ='));
+const bgContext = {window:{devicePixelRatio:2}, luxSaveData:false, matchMedia:()=>({matches:false})};
+vm.createContext(bgContext);
+vm.runInContext(bgSource+'\nselectBackground=luxBackgroundSource;',bgContext);
+const background={dataset:{luxBg:'full.webp',luxBgSrcset:'full.webp 1800w, card.webp 600w, large.webp 1024w',luxBgRatio:1.5},getBoundingClientRect:()=>({width:280,height:180})};
+assert.equal(bgContext.selectBackground(background,'luxBg'),'card.webp','Small cards should not download a full background');
+background.getBoundingClientRect=()=>({width:280,height:600});
+assert.equal(bgContext.selectBackground(background,'luxBg'),'full.webp','Cover cropping still needs enough pixels for tall panels');
+background.dataset.luxBgMobile='authored-mobile.webp';bgContext.matchMedia=()=>({matches:true});
+assert.equal(bgContext.selectBackground(background,'luxBg'),'authored-mobile.webp','Preserve phone art direction');
+bgContext.matchMedia=()=>({matches:false});background.dataset.luxBgSrcset='';
+assert.equal(bgContext.selectBackground(background,'luxBg'),'full.webp','Unregistered media keeps its current source');
+console.log('PASS background candidates use displayed width, density and cover ratio without replacing authored mobile media.');

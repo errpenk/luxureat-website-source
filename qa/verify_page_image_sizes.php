@@ -26,6 +26,7 @@ function wp_get_attachment_metadata($id) { return array('width'=>2000, 'height'=
 function wp_get_attachment_image_srcset($id, $size, $meta) { return 'https://example.test/wp-content/uploads/large-768.webp 768w, https://example.test/wp-content/uploads/large.webp 2000w'; }
 function get_post_meta($id, $key, $single) { return 'Media alt'; }
 function wp_get_attachment_image_url($id, $size) { return 'https://example.test/wp-content/uploads/large-768.webp'; }
+function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
 
 function get_template_directory_uri() { return 'https://example.test/theme'; }
 function get_template_directory() { return dirname(__DIR__); }
@@ -48,4 +49,16 @@ if ($result[5]['src'] !== $images[5]['src'] || $result[5]['alt'] !== 'Keep custo
 if ($result[6]['sizes'] !== 'auto, 100px') throw new RuntimeException('Authored portrait widths must survive responsive candidate generation instead of downloading a full page image.');
 if ($result[7]['data-lux-bg-mobile'] !== wp_get_attachment_image_url(7, 'medium_large') || $result[8]['data-lux-home-bg-mobile'] !== $images[8]['data-lux-home-bg-mobile']) throw new RuntimeException('Native backgrounds need small WP candidates without replacing authored mobile art direction.');
 if (luxureat_page_image_sizes(json_encode($result)) !== json_encode($result)) throw new RuntimeException('Auto sizes must not be duplicated.');
+$backgrounds = array(
+    array('style' => 'background-image:url("https://example.test/wp-content/uploads/large.webp");opacity:.6'),
+    array('style' => "color:white;background-image:url('https://example.test/wp-content/uploads/large.webp');transform:scale(1.05)"),
+    array('style' => 'background-image:linear-gradient(black,transparent),url("https://example.test/wp-content/uploads/large.webp")'),
+);
+$converted = luxureat_cms_responsive_images(json_encode($backgrounds));
+if (!str_starts_with($converted, '<style>@media(max-width:767px)')) throw new RuntimeException('The first background needs a mobile candidate before paint.');
+$rows = json_decode(preg_replace('~^<style>.*?</style>~s', '', $converted), true);
+if ($rows[0]['style'] !== $backgrounds[0]['style'] || empty($rows[0]['data-lux-responsive-bg'])) throw new RuntimeException('Keep the first background eager and preserve styling.');
+if ($rows[1]['data-lux-bg'] !== 'https://example.test/wp-content/uploads/large.webp' || !str_contains($rows[1]['style'], 'color:white') || !str_contains($rows[1]['style'], 'transform:scale(1.05)') || str_contains($rows[1]['style'], 'background-image')) throw new RuntimeException('Defer only offscreen native background URLs, preserving visual properties.');
+if (empty($rows[1]['data-lux-bg-srcset']) || $rows[1]['data-lux-bg-ratio'] !== 2 || $rows[2] !== $backgrounds[2]) throw new RuntimeException('Use native background candidates, retaining complex authored layers.');
+if (luxureat_cms_responsive_images(json_encode($rows)) !== json_encode($rows)) throw new RuntimeException('Repeated image filters cannot add another background style or change the source.');
 echo "Card image sizing and offscreen feature priority passed.\n";

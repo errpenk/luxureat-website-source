@@ -52,6 +52,9 @@ check(luxureat_root_metadata('unrecognized.txt')===null,'Unknown metadata paths 
 $catalog['zh/new-section']=['native_id'=>99,'cms_kind'=>'page'];$availability['zh/new-section']=true;$titles[99]='Current & editable';$path='zh/new-section';
 $navigation=luxureat_page_navigation_link('zh/new-section');
 check(str_contains($navigation,'Current &amp; editable')&&str_contains($navigation,'aria-current="page"'),'Page navigation follows the current escaped native title and active route.');
+$titles[99]='English · New native title';
+check(str_contains(luxureat_page_navigation_link('zh/new-section'), '>New native title</a>') && str_contains(luxureat_page_navigation_link('zh/new-section'), 'data-lux-native-page'), 'Published native footer links omit editor language labels without storing another copy of the title.');
+$titles[99]='Current & editable';
 $bodies[99]='<main data-lux-nav-sections="[[&quot;Current &amp; editable&quot;,&quot;alpha&quot;]]"></main>';
 $navigation=luxureat_page_navigation_link('zh/new-section');
 check(str_contains($navigation,'data-lux-nav-sections="[[&quot;Current &amp; editable&quot;,&quot;alpha&quot;]]"'),'Current WordPress submenu data is escaped into published navigation.');

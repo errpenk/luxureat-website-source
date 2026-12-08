@@ -29,3 +29,12 @@ for (const value of ['[]', '{}', 'invalid', '[["Bad", "javascript:alert(1)"], ["
   assert.deepEqual(items('zh', [['/about-us/', 'Page', value]])[0][2], [], 'Invalid or cleared native sections never restore old submenu links');
 }
 console.log('PASS native submenu labels, anchor validation and intentionally empty navigation.');
+
+const footerBlock=source.slice(source.indexOf('  const footerNav ='),source.indexOf('  const pairedPage ='));
+const footerLink=(href,native=false)=>({href,textContent:'Old title',removed:false,attributes:{'aria-current':'page'},hasAttribute:name=>native&&name==='data-lux-native-page',setAttribute(name,value){this.attributes[name]=value;},removeAttribute(name){delete this.attributes[name];},remove(){this.removed=true;}});
+const footerLinks=[footerLink('/product/'),footerLink('/new/',true),footerLink('/withdrawn/')];
+vm.runInNewContext(footerBlock,{URL,Map,pageItems:[['product.html','Current product title']],pageHref:()=>'/product/',location:{href:'https://example.test/new/',pathname:'/new/'},document:{querySelector:()=>({querySelectorAll:()=>footerLinks})}});
+assert.equal(footerLinks[0].textContent,'Current product title');assert.equal(footerLinks[0].attributes['aria-current'],undefined);
+assert(!footerLinks[1].removed && footerLinks[1].attributes['aria-current']==='page');
+assert(footerLinks[2].removed,'Do not resurrect destinations withheld from published navigation');
+console.log('PASS footer preserves its native extra destination, current titles and publication filtering.');
