@@ -39,6 +39,8 @@ function get_the_date($format, $post) { return '2026-12-07'; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return $GLOBALS['covers'][$id] ?? false; }
+function get_post_thumbnail_id($id) { return isset($GLOBALS['covers'][$id]) ? $id : 0; }
+function wp_get_attachment_image($id, $size, $icon, $attributes) { return $id ? '<img src="' . $GLOBALS['covers'][$id] . '" srcset="https://example.test/phone.webp 300w, ' . $GLOBALS['covers'][$id] . ' 1200w" sizes="' . $attributes['sizes'] . '">' : ''; }
 function esc_url_raw($url) { return preg_match('~^https?://~', $url) ? $url : ''; }
 function luxureat_origin_upload_images($value) { return $value; }
 function luxureat_native_image_attributes($url) { return $url ? array('id'=>1, 'width'=>1200, 'height'=>800, 'srcset'=>'https://example.test/phone.webp 300w, ' . $url . ' 1200w') : array(); }
@@ -54,6 +56,11 @@ $response = luxureat_content_body($request);
 check($response instanceof WP_REST_Response && $response->data['title'] === 'Edited & current');
 check($response->data['column'] === 'Culture' && $response->data['title'] !== 'Forbidden title');
 check($response->data['cmsHtml'] === '<h2>Current body</h2>' && $response->headers['Cache-Control'] === 'no-store');
+$GLOBALS['covers'][1] = 'https://example.test/current-cover.webp';
+$cover_response = luxureat_content_body($request);
+check(str_contains($cover_response->data['imageHtml'], 'phone.webp 300w') && str_contains($cover_response->data['imageHtml'], 'auto, '));
+unset($GLOBALS['covers'][1]);
+check(luxureat_content_body($request)->data['imageHtml'] === '');
 foreach (array('draft', 'private', 'trash', 'future') as $status) {
     $GLOBALS['post']->post_status = $status;
     check(luxureat_content_body($request)->data['status'] === 404);
