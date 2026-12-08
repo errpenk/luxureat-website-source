@@ -1,5 +1,6 @@
 {
   "php": [
+    "verify_knowledge_feed",
     "verify_cms_seo",
     "verify_media_delivery",
     "verify_page_image_sizes",
