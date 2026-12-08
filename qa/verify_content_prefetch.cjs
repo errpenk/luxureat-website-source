@@ -13,5 +13,17 @@ vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;'
  c.warm('/expired');now=30001;await c.window.luxFetchContent('/expired');assert.equal(requests,4,'Expired prefetch cannot serve stale body');
  fail=true;c.warm('/failed');await new Promise(resolve=>setImmediate(resolve));fail=false;await c.window.luxFetchContent('/failed');assert.equal(requests,6,'A failed warm-up is retryable');
  c.luxSaveData=true;c.warm('/save-data');assert.equal(requests,6,'Do not warm content on data-saving connections');
- console.log('PASS one-use in-flight prefetch, no-store, expiry, fresh reopening, failures and data-saver isolation.');
+ c.luxSaveData=false;c.innerHeight=800;
+ c.document={body:{},addEventListener(){}};
+ c.window.IntersectionObserver=true;
+ c.IntersectionObserver=class {constructor(callback){c.intersect=callback;}observe(){}unobserve(){}};
+ c.MutationObserver=class {observe(){}};
+ c.luxContentTriggerUrl=target=>target.url;
+ const start=source.indexOf("if (!luxSaveData && 'IntersectionObserver' in window)");
+ vm.runInContext(source.slice(start,source.indexOf('const luxCoreUrl =',start)),c);
+ c.intersect([{target:{url:'/scrolled-away',isConnected:true,getBoundingClientRect:()=>({top:5000,bottom:5050})},isIntersecting:true}]);
+ assert.equal(requests,6,'Skip queued cards that have scrolled away');
+ c.intersect([{target:{url:'/nearby',isConnected:true,getBoundingClientRect:()=>({top:100,bottom:150})},isIntersecting:true}]);
+ assert.equal(requests,7,'Warm cards still near the visible viewport');
+ console.log('PASS one-use prefetch, no-store, expiry, fresh reopening, retry, data saver and scrolled-away card isolation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

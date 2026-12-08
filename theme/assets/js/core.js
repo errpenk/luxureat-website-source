@@ -68,7 +68,8 @@ if (!luxSaveData && 'IntersectionObserver' in window) {
     if (active >= 2 || !queue.size) return;
     const [url, trigger] = queue.entries().next().value;
     queue.delete(url);
-    if (!trigger.isConnected) { drain(); return; }
+    const rect = trigger.getBoundingClientRect();
+    if (!trigger.isConnected || rect.bottom < -350 || rect.top > innerHeight + 350) { drain(); return; }
     active++;
     luxPrefetchContent(url);
     Promise.resolve(luxContentPrefetch.get(url)?.request).finally(() => { active--; drain(); });
