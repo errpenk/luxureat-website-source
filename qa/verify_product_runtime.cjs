@@ -83,3 +83,13 @@ function harness({response = record, ok = true, pending = false} = {}) {
   assert.equal(race.context.shown, 1, 'Only the latest request may open the reader');
   console.log('PASS product own-key lookup and safe JSON merge, lazy WP reads, current status on reopening, intentional empty body, strict identity, failure/retry, Back/Escape cancellation and late-response ordering.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
+
+const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {');
+const jumpEnd = source.indexOf('    const productBack =', jumpStart);
+for (const reduced of [false, true]) {
+  let click, prevented=false, scroll, focused;
+  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,'#lux-product-information');return {scrollIntoView:options=>{scroll=options;},focus:options=>{focused=options;}};}},matchMedia:()=>({matches:reduced})};
+  vm.runInNewContext(source.slice(jumpStart,jumpEnd)+'  });',context);
+  click({target:{closest:()=>({})},preventDefault(){prevented=true;}});
+  assert(prevented && scroll.block==='start' && scroll.behavior===(reduced?'auto':'smooth') && focused.preventScroll, 'Summary jumps stay inside the current popup and respect reduced motion');
+}

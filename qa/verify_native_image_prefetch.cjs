@@ -51,3 +51,10 @@ assert.equal(bgContext.selectBackground(background,'luxBg'),'authored-mobile.web
 bgContext.matchMedia=()=>({matches:false});background.dataset.luxBgSrcset='';
 assert.equal(bgContext.selectBackground(background,'luxBg'),'full.webp','Unregistered media keeps its current source');
 console.log('PASS background candidates use displayed width, density and cover ratio without replacing authored mobile media.');
+
+const backgroundEntry = source.slice(source.indexOf('const observeLuxBackground ='), source.indexOf('luxLazyBackgrounds.forEach(observeLuxBackground)'));
+let eager=0, deferred=0;
+const backgroundEntryContext={loadLuxBackground:()=>eager++,backgroundObserver:{observe:()=>deferred++}};
+vm.createContext(backgroundEntryContext);vm.runInContext(backgroundEntry+'\nglobalThis.observe=observeLuxBackground;',backgroundEntryContext);
+backgroundEntryContext.observe({matches:()=>true});backgroundEntryContext.observe({matches:()=>false});
+assert.equal(eager,1,'The fixed partnership background is assigned before scrolling');assert.equal(deferred,1,'Ordinary backgrounds keep lazy loading');
