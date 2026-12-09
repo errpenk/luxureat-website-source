@@ -3,12 +3,12 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const block = source.slice(source.indexOf('const initLuxScrollReveal ='), source.indexOf('document.querySelectorAll("[data-cert-quote-carousel]")'));
-function node({parent = null, protectedUI = false, protectedChild = false, height = 100, top = 100, width = 300} = {}) {
+function node({parent = null, protectedUI = false, protectedChild = false, controlChild = false, height = 100, top = 100, width = 300, tag = "div", position = "static"} = {}) {
   const classes = new Set();
-  const element = {classes, parent, protectedUI, protectedChild,
+  const element = {classes, parent, protectedUI, protectedChild, position,
     getBoundingClientRect: () => ({width, height, top, bottom: top + height}),
-    matches: () => false,
-    querySelector: () => protectedChild ? {} : null,
+    matches: selector => selector.split(", ").includes(tag),
+    querySelector: selector => protectedChild || (controlChild && selector.includes("button")) ? {} : null,
     closest(selector) {
       for (let p = this; p; p = p.parent) {
         if (selector === '.lux-section-motion' ? p.classes.has('lux-section-motion') : p.protectedUI) return p;
@@ -24,11 +24,14 @@ function node({parent = null, protectedUI = false, protectedChild = false, heigh
   return element;
 }
 function run({product = false, reduced = false, supported = true, height = 800} = {}) {
-  const card = node(), text = node(), nested = node({parent: card}), offscreen = node({top: height + 100});
+  const card = node({controlChild: true}), text = node(), nested = node({parent: card}), offscreen = node({top: height + 100});
   const ui = node({protectedUI: true}), timeline = node({protectedUI: true}), portrait = node({protectedUI: true});
   const large = node({height: height * 2}), largeText = node({parent: large}), hidden = node({width: 0});
   const uiContainer = node({protectedChild: true});
-  const items = [card, nested, text, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer];
+  const image = node({tag: "img", height: height * 2}), video = node({tag: "video"});
+  const backdrop = node({tag: "video", position: "absolute"}), sticky = node({position: "sticky"});
+  const tallText = node({tag: "p", height: height * 2});
+  const items = [card, nested, text, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText];
   const area = {querySelectorAll: () => items};
   const observers = [];
   const document = {documentElement: {clientHeight: height},
@@ -40,14 +43,18 @@ function run({product = false, reduced = false, supported = true, height = 800} 
     },
   };
   const context = {document, window: supported ? {IntersectionObserver: true} : {}, matchMedia: () => ({matches: reduced}),
+    getComputedStyle: element => ({position: element.position}),
     IntersectionObserver: class {constructor(callback, options) {this.callback = callback; this.options = options; this.targets = []; observers.push(this);} observe(element) {this.targets.push(element);}}};
   vm.runInNewContext(block + '\ninitLuxScrollReveal();', context);
-  return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, observers};
+  return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, observers};
 }
 for (const height of [800, 900]) {
-  const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === `${-Math.round(height * .06)}px 0px ${-Math.round(height * .08)}px`);
-  assert.deepEqual(motion.targets, [r.card, r.text, r.offscreen, r.largeText]);
-  assert(r.card.classes.has('is-section-visible'), 'Initial viewport content stays readable');
+  const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === `${-Math.round(height * .12)}px 0px ${-Math.round(height * .14)}px`);
+  assert.deepEqual(motion.targets, [r.card, r.text, r.offscreen, r.largeText, r.image, r.video, r.backdrop, r.tallText]);
+  assert(r.image.classes.has('is-section-media') && r.video.classes.has('is-section-media'), 'Standalone and tall media receive motion');
+  assert(r.backdrop.classes.has('is-section-backdrop'), 'Positioned media fades without moving its background edges');
+  assert(!r.sticky.classes.has('lux-section-motion'), 'Sticky positioning is preserved');
+  assert(r.card.classes.has('is-section-visible'), 'Ordinary CTA containers animate and initial content stays readable');
   assert(!r.offscreen.classes.has('is-section-visible'), 'Below-fold content prepares for entry');
   assert(!r.nested.classes.has('lux-section-motion'), 'No nested/doubled fades');
   assert(!r.large.classes.has('lux-section-motion'), 'Large containers stay still while their children animate');
@@ -62,4 +69,6 @@ for (const height of [800, 900]) {
 }
 for (const options of [{product:true}, {reduced:true}, {supported:false}]) assert.equal(run(options).observers.length, 0, 'Products, reduced-motion and unsupported browsers remain readable without added motion');
 assert(!fs.readFileSync('theme/assets/js/new-arrivals.js','utf8').includes('item.classList.add("lux-new-reveal")'), 'New arrivals uses the same content entrance system');
+const catalogueCSS = fs.readFileSync('theme/assets/css/import-export-catalogues.css', 'utf8');
+assert(/\.lux-catalogue-preview\s*\{[^}]*object-fit: cover/s.test(catalogueCSS), 'All catalogue preview images fill their containers');
 console.log('PASS unified repeatable content motion, UI/timeline isolation, nested/large containers, mobile/desktop and product/reduced-motion exclusions.');
