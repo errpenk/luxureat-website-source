@@ -12,6 +12,15 @@ vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;'
  await c.window.luxFetchContent('/public',{cache:'no-store'});assert.equal(requests,2,'Reopening performs a fresh public read');
  c.warm('/expired');now=30001;await c.window.luxFetchContent('/expired');assert.equal(requests,4,'Expired prefetch cannot serve stale body');
  fail=true;c.warm('/failed');await new Promise(resolve=>setImmediate(resolve));fail=false;await c.window.luxFetchContent('/failed');assert.equal(requests,6,'A failed warm-up is retryable');
+ // Click while a failed speculative request is still in flight: perform one real read.
+ let resolveWarm;let recovery=0;const defaultFetch=c.fetch;
+ c.fetch=()=>new Promise(resolve=>{resolveWarm=resolve;});c.warm('/in-flight-failure');
+ const clicked=c.window.luxFetchContent('/in-flight-failure',{cache:'no-store'});
+ c.fetch=async()=>{recovery++;return response;};resolveWarm(null);
+ assert.equal(await clicked,response);assert.equal(recovery,1);
+ c.fetch=()=>Promise.resolve({ok:false,status:404});c.warm('/removed');
+ const removed=c.window.luxFetchContent('/removed');c.fetch=async()=>{throw Error('Must not retry removed content');};
+ assert.equal((await removed).status,404,'Unpublished content never retries or falls back to stale data');c.fetch=defaultFetch;
  c.luxSaveData=true;c.warm('/save-data');assert.equal(requests,6,'Do not warm content on data-saving connections');
  c.luxSaveData=false;c.innerHeight=800;
  let observed=0, onLoad;
