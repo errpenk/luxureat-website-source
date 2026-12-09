@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const block = source.slice(source.indexOf('const initLuxScrollReveal ='), source.indexOf('document.querySelectorAll("[data-cert-quote-carousel]")'));
-function node({parent = null, protectedUI = false, protectedChild = false, controlChild = false, height = 100, top = 100, width = 300, tag = "div", position = "static", backgroundAttachment = "scroll", protectedSelector = ""} = {}) {
+function node({parent = null, reader = false, protectedUI = false, protectedChild = false, controlChild = false, height = 100, top = 100, width = 300, tag = "div", position = "static", backgroundAttachment = "scroll", protectedSelector = ""} = {}) {
   const classes = new Set();
   const element = {classes, parent, protectedUI, protectedChild, position, backgroundAttachment, protectedSelector, style: {values: {}, setProperty(key,value){this.values[key]=value;}},
     getBoundingClientRect: () => ({width, height, top, bottom: top + height}),
@@ -11,6 +11,7 @@ function node({parent = null, protectedUI = false, protectedChild = false, contr
     querySelectorAll: () => [],
     querySelector: selector => protectedChild || (controlChild && selector.includes("button")) ? {} : null,
     closest(selector) {
+      if (selector === '.lux-reader-body') return reader ? this : null;
       if (selector.startsWith('main,')) return this;
       for (let p = this; p; p = p.parent) {
         if (selector === '.lux-section-motion' ? p.classes.has('lux-section-motion') : p.protectedUI || (p.protectedSelector && selector.includes(p.protectedSelector))) return p;
@@ -97,3 +98,11 @@ assert.equal(editorialResult.video.style.values['--lux-media-delay'],'140ms');
 const addedParagraph=node({tag:'p'});addedParagraph.nodeType=1;
 editorialResult.context.mutate([{addedNodes:[addedParagraph]}]);
 assert(addedParagraph.classes.has('lux-section-motion') && addedParagraph.style.values['--lux-content-delay'], 'Late-loaded editorial paragraphs join the staggered observer');
+const readerParagraph=node({reader:true, tag:'p', top:750, height:30});readerParagraph.nodeType=1;
+const readerImage=node({reader:true, tag:'img', top:750, height:30});readerImage.nodeType=1;
+editorialResult.context.mutate([{addedNodes:[readerParagraph,readerImage]}]);
+const readerObserver=editorialResult.observers.at(-1);
+assert.equal(readerObserver.options.rootMargin, '0px', 'Reader content can reveal all the way to the bottom edge');
+assert.deepEqual(readerObserver.targets, [readerParagraph,readerImage], 'Reader text and media use the same full-viewport observer');
+readerObserver.callback(readerObserver.targets.map(target=>({target,isIntersecting:true,boundingClientRect:{bottom:780},rootBounds:{top:0}})));
+assert(readerParagraph.classes.has('is-section-visible') && readerImage.classes.has('is-section-visible'), 'Footer links and media reveal even below the ordinary page animation boundary');
