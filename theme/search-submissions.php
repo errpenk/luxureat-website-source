@@ -1,6 +1,27 @@
 <?php
 defined('ABSPATH') || exit;
 
+add_action('init', function () {
+    global $wp_filter;
+    foreach ($wp_filter['transition_post_status']->callbacks ?? array() as $priority=>$callbacks) foreach ($callbacks as $callback) {
+        $handler = $callback['function'];
+        if (!is_array($handler) || !($handler[0] instanceof BWT_IndexNow_Admin) || $handler[1] !== 'on_post_published') continue;
+        $updates = array();
+        remove_action('transition_post_status', $handler, $priority);
+        add_action('transition_post_status', function ($new, $old, $post) use (&$updates) {
+            if (!isset($updates[$post->ID])) $updates[$post->ID] = array('old'=>$old);
+            $updates[$post->ID]['new'] = $new;
+        }, $priority, 3);
+        // Yoast and native route fields may be saved after the status transition.
+        add_action('shutdown', function () use (&$updates, $handler) {
+            foreach ($updates as $id=>$state) {
+                $post = get_post($id);
+                if ($post) call_user_func($handler, $state['new'], $state['old'], $post);
+            }
+        }, 20);
+    }
+}, 99);
+
 function luxureat_baidu_update_url($id) {
     $post = get_post($id);
     if (!$post || !in_array($post->post_type, array('post', 'page'), true) || $post->post_status !== 'publish'

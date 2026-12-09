@@ -55,6 +55,9 @@ class baiduseo_zz {
         do_action('http_api_debug', $GLOBALS['response'], 'response', 'test', array(), 'https://example.test/submit?site=example.test&token=secret');
     }
 }
+class BWT_IndexNow_Admin {
+    public function on_post_published($new, $old, $post) { $GLOBALS['indexnow_receipts'][]=array($new,$old,$post->url,get_post_meta($post->ID,'_yoast_wpseo_meta-robots-noindex')); }
+}
 require __DIR__ . '/../theme/search-submissions.php';
 foreach (range(1,12) as $id) {
     $route='blog/item-' . $id;
@@ -83,7 +86,12 @@ queue(array(1));$claim_lost=true;$before=$raw;luxureat_process_baidu_updates();c
 $licensed=false;luxureat_process_baidu_updates();check($raw===$before,'Existing license validation is preserved');$licensed=true;
 queue(array(7,8,9,10,11,12));$calls=array();luxureat_process_baidu_updates();check(count($calls)===5 && pending()===array(12),'Bounded batches retain unprocessed updates');
 $worker=new baiduseo_cron_ts();$unrelated=function(){};
+$indexnow=new BWT_IndexNow_Admin();$wp_filter['transition_post_status']=(object)array('callbacks'=>array(10=>array(array('function'=>array($indexnow,'on_post_published')))));
 $wp_filter['baiduseo_my_minute_task_hook']=(object)array('callbacks'=>array(10=>array(array('function'=>array($worker,'baiduseo_my_minute_task')),array('function'=>$unrelated))));
 do_action('init');check(!empty($GLOBALS['luxureat_baidu_updates_active']) && count($wp_filter['baiduseo_my_minute_task_hook']->callbacks[10])===1,'Only the Baidu-only native worker is replaced; unrelated callbacks survive');
+do_action('transition_post_status','publish','draft',$posts[2]);do_action('transition_post_status','publish','publish',$posts[2]);
+$posts[2]->url='https://example.test/current-native-route/';$meta[2]['_yoast_wpseo_meta-robots-noindex']='1';
+check(empty($indexnow_receipts),'IndexNow waits until WordPress and Yoast have finished saving');do_action('shutdown');
+check($indexnow_receipts===array(array('publish','draft',$posts[2]->url,'1')),'One native IndexNow call per post uses final route and Yoast fields while preserving the original status transition');
 unset($GLOBALS['luxureat_baidu_updates_active']);$options['baiduseo_zz']['pingtai']='1,5';do_action('init');check(empty($GLOBALS['luxureat_baidu_updates_active']),'Unrelated platform configurations are never taken over');
 echo "PASS automatic Baidu page/post updates, quota rollover, retry retention/backoff, canonical/public/Yoast restrictions, batching and concurrent saves.\n";
