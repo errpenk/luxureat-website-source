@@ -41,7 +41,7 @@ function run({product = false, reduced = false, supported = true, height = 800} 
   return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, observers};
 }
 for (const height of [800, 900]) {
-  const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === '-6% 0px -8%');
+  const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === `${-Math.round(height * .06)}px 0px ${-Math.round(height * .08)}px`);
   assert.deepEqual(motion.targets, [r.card, r.text, r.offscreen, r.largeText]);
   assert(r.card.classes.has('is-section-visible'), 'Initial viewport content stays readable');
   assert(!r.offscreen.classes.has('is-section-visible'), 'Below-fold content prepares for entry');
