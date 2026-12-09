@@ -70,7 +70,14 @@ foreach (glob($directory . 'part-*.html') as $file) check(!str_contains(file_get
 $rows['en'][] = array('title'=>'Hidden', 'href'=>'https://example.test/private/', 'text'=>'Do not expose');
 $options['blog_public'] = '0'; check(luxureat_publish_knowledge_feed());
 foreach (glob($directory . 'part-*.html') as $file) check(!str_contains(file_get_contents($file), 'Do not expose'));
-$options['blog_public'] = '1'; $rows['en'][0]['text'] = str_repeat('x', 100001);
+$options['blog_public'] = '1';
+$rows = array('en'=>array(), 'zh'=>array());
+foreach (array_merge(array_fill(0, 32, 5000), array_fill(0, 32, 39000)) as $i=>$length) $rows['en'][] = array('title'=>'Sized fixture', 'href'=>'https://example.test/entry-' . $i, 'text'=>str_repeat('x', $length));
+check(luxureat_publish_knowledge_feed());
+$balanced = json_decode(file_get_contents($directory . 'manifest.json'), true);
+check($balanced['ready'] && $balanced['maxBytes'] < 45034);
+$rows = array('en'=>array(array('title'=>'Oversized fixture', 'href'=>'https://example.test/oversized', 'text'=>str_repeat('x', 100001))), 'zh'=>array());
+
 check(!luxureat_publish_knowledge_feed() && $options['luxureat_knowledge_feed_error'] === 'capacity');
 foreach (glob($directory . 'part-*.html') as $file) check(str_contains(file_get_contents($file), 'Knowledge sync unavailable'));
 check(json_decode(file_get_contents($directory . 'manifest.json'), true)['ready'] === false);

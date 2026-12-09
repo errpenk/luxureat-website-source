@@ -221,3 +221,12 @@ $GLOBALS['meta'][30]['_luxureat_route'] = 'en/product/test';
 $product_search = array_values(array_filter(luxureat_content_search(array('lang' => 'en'))->data, function ($item) { return $item['type'] === 'product'; }));
 check(count($product_search) === 1 && $product_search[0]['date'] === '' && $product_search[0]['sortDate'] === '');
 echo "PASS products retain the original date-free search presentation.\n";
+
+$product->post_content = '<p>Full original prose</p><section class="lux-product-summary-table"><h2>Authored recap</h2><table><tr><th>SKU</th><td>Current identifier</td></tr></table></section>';
+$full = array_values(array_filter(luxureat_content_search(array('lang'=>'en'))->data, fn($item)=>$item['type']==='product'))[0]['text'];
+$recap = array_values(array_filter(luxureat_content_search(array('lang'=>'en', 'knowledge'=>true))->data, fn($item)=>$item['type']==='product'))[0]['text'];
+check(str_contains($full, 'Full original prose') && str_contains($full, 'Current identifier'));
+check(!str_contains($recap, 'Full original prose') && str_contains($recap, 'Current identifier'));
+$product->post_content = '<p>Edited body without recap</p>';
+$recap = array_values(array_filter(luxureat_content_search(array('lang'=>'en', 'knowledge'=>true))->data, fn($item)=>$item['type']==='product'))[0]['text'];
+check(str_contains($recap, 'Edited body without recap') && !str_contains($recap, 'Current identifier'));
