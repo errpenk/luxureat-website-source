@@ -41,6 +41,7 @@ function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return $GLOBALS['covers'][$id] ?? false; }
 function get_post_thumbnail_id($id) { return isset($GLOBALS['covers'][$id]) ? $id : 0; }
 function wp_get_attachment_image($id, $size, $icon, $attributes) { return $id ? '<img src="' . $GLOBALS['covers'][$id] . '" srcset="https://example.test/phone.webp 300w, ' . $GLOBALS['covers'][$id] . ' 1200w" sizes="' . $attributes['sizes'] . '">' : ''; }
+function wp_get_attachment_image_srcset($id, $size) { return $id ? 'https://example.test/phone.webp 300w, ' . $GLOBALS['covers'][$id] . ' 768w, https://example.test/large.webp 2000w' : false; }
 function esc_url_raw($url) { return preg_match('~^https?://~', $url) ? $url : ''; }
 function luxureat_origin_upload_images($value) { return $value; }
 function luxureat_native_image_attributes($url) { return $url ? array('id'=>1, 'width'=>1200, 'height'=>800, 'srcset'=>'https://example.test/phone.webp 300w, ' . $url . ' 1200w') : array(); }
@@ -200,6 +201,8 @@ $GLOBALS['meta'][30] = array('_luxureat_lang' => 'en', '_luxureat_source_id' => 
 $GLOBALS['covers'][30] = 'https://example.test/new-cover.webp';
 $index = luxureat_product_data('en')['products'];
 check($index->{'en-test'}['title'] === 'Current WP product' && $index->{'en-test'}['desc'] === 'Edited excerpt' && $index->{'en-test'}['image'] === $GLOBALS['covers'][30]);
+check(!str_contains($index->{'en-test'}['imageSrcset'], '2000w'));
+check(str_contains($index->{'en-test'}['imageSrcset'], 'phone.webp 300w') && str_contains($index->{'en-test'}['imageSrcset'], $GLOBALS['covers'][30]));
 foreach (array('gallery', 'detailDescription', 'descriptionSections', 'storageNotes', 'bodySlots') as $key) check(!isset($index->{'en-test'}[$key]));
 check((array) luxureat_product_data('zh')['products'] === array());
 $response = luxureat_content_body(array('kind' => 'product', 'lang' => 'en', 'source' => 'en-test'));

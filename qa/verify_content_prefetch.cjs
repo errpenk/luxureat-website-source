@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/core.js','utf8');
 const code = source.slice(source.indexOf('const luxContentPrefetch ='),source.indexOf('const luxContentTriggerSelector ='));
 let now = 0, requests = 0, fail = false, response = {ok:true};
-const c = {window:{}, Map, luxSaveData:false, Date:{now:()=>now}, setTimeout(){}, fetch:async(url,options)=>{requests++;c.options=options;if(fail)throw Error('offline');return response;}};
+const c = {window:{}, Map, luxSaveData:false, luxIsMobile:false, Date:{now:()=>now}, setTimeout(){}, fetch:async(url,options)=>{requests++;c.options=options;if(fail)throw Error('offline');return response;}};
 vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;',c);
 (async()=>{
  c.warm('/public');assert.equal(requests,1);assert.equal(c.options.cache,'no-store');
@@ -29,5 +29,20 @@ vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;'
  assert.equal(requests,6,'Skip queued cards that have scrolled away');
  c.intersect([{target:{url:'/nearby',isConnected:true,getBoundingClientRect:()=>({top:100,bottom:150})},isIntersecting:true}]);
  assert.equal(requests,7,'Warm cards still near the visible viewport');
+ await new Promise(resolve=>setImmediate(resolve));
+ // Mobile warms unopened bodies only after nearby pictures finish, one at a time.
+ c.luxIsMobile=true;c.document.images=[];const listeners={};
+ c.document.addEventListener=(type,fn)=>{listeners[type]=fn;};
+ vm.runInContext('{'+source.slice(start,source.indexOf('const luxCoreUrl =',start))+'}',c);
+ onLoad();
+ const pending={complete:false,getAttribute:()=>'/current.webp',getBoundingClientRect:()=>({width:200,top:200,bottom:400})};
+ c.document.images=[pending];let before=requests;
+ c.intersect([{target:{url:'/wait-picture',isConnected:true,getBoundingClientRect:()=>({top:100,bottom:150})},isIntersecting:true}]);
+ assert.equal(requests,before,'Visible images get bandwidth before speculative bodies');
+ pending.complete=true;listeners.load({target:{tagName:'IMG'}});
+ assert.equal(requests,before+1,'Resume warming after the image loads');
+ await new Promise(resolve=>setImmediate(resolve));
+ pending.complete=false;c.intersect([{target:{url:'/after-error',isConnected:true,getBoundingClientRect:()=>({top:100,bottom:150})},isIntersecting:true}]);
+ assert.equal(requests,before+1);pending.complete=true;listeners.error({target:{tagName:'IMG'}});assert.equal(requests,before+2,'Image failures do not deadlock prefetch');
  console.log('PASS one-use prefetch, no-store, expiry, fresh reopening, retry, data saver and scrolled-away card isolation.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

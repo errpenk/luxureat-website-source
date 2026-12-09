@@ -2,12 +2,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('theme/assets/js/core.js','utf8');
-const block=source.slice(source.indexOf('const prepareLuxVideo ='),source.indexOf('const luxAutoplaySelector ='));
+const block=source.slice(source.indexOf('const loadLuxVideoPoster ='),source.indexOf('const luxAutoplaySelector ='));
 function setup(mobile=true){
-  let callback;
-  const context={luxIsMobile:mobile,Promise,window:{IntersectionObserver:true},IntersectionObserver:class {constructor(fn){callback=fn;} observe(){}}, document:{readyState:'complete'},addEventListener(){}};
+  const observers=[];
+  const context={luxIsMobile:mobile,Promise,luxBackgroundSource:(video)=>mobile && video.dataset.luxPosterMobile || video.dataset.luxPoster,window:{IntersectionObserver:true},IntersectionObserver:class {constructor(fn,options){observers.push({fn,options});} observe(){} unobserve(){}}, document:{readyState:'complete'},addEventListener(){}};
   vm.runInNewContext(block+';globalThis.init=initLuxVideo;globalThis.start=startLuxVideo;',context);
-  return {init:context.init,start:context.start,entries:entries=>callback(entries)};
+  return {init:context.init,start:context.start,entries:entries=>observers[1].fn(entries),posterEntries:entries=>observers[0].fn(entries,{unobserve(){}}),observers};
 }
 function video(){
   const listeners={}; const source={dataset:{src:'https://example.test/current.mp4'}};
@@ -26,6 +26,12 @@ function video(){
   player.entries([{target:a,isIntersecting:false}]);
   assert.equal(a.dataset.luxVideoVisible,undefined);assert.equal(a.pauses,1);
   assert.equal(a.poster,'https://example.test/current-poster.webp');
+  const deferred=video();deferred.poster='';deferred.dataset.luxPoster='https://example.test/own-frame.webp';deferred.dataset.luxPosterMobile='https://example.test/own-frame-small.webp';player.init(deferred);
+  assert.equal(deferred.poster,'','Offscreen posters do not compete for images');
+  player.posterEntries([{target:deferred,isIntersecting:true}]);
+  assert.equal(deferred.poster,`https://example.test/own-frame${isMobile?'-small':''}.webp`);assert.equal(deferred.loads,0,'Poster prefetch does not download the video');
+  assert.equal(player.observers[0].options.rootMargin,'800px 0px');
+
   const c=video();c.reject=true;player.init(c);player.entries([{target:c,isIntersecting:true}]);
   await Promise.resolve();await Promise.resolve();
   assert(c.dataset.luxPlayBlocked==='true'&&!c.controls);
