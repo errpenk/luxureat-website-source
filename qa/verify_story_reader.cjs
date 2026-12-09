@@ -53,3 +53,21 @@ async function run({record={source:article.source,lang:'en',kind:'story',storyAr
  console.log('PASS native responsive image markup survives reader cover, related/archive cards and About gallery; existing artwork fallback is retained.');
  console.log('PASS story lazy native body, intentional empty body, strict public identity, failed/cancelled isolation, rich native prose and about-section animation initialization.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const syncCards=source.slice(source.indexOf('  const syncReaderCards ='),source.indexOf('\n  const reader = document.createElement',source.indexOf('  const syncReaderCards =')));
+for (const seasonal of [false,true]) {
+ const attrs={src:'https://example.test/old.webp',srcset:'old.webp 320w',sizes:'50vw'};
+ const image={style:{},getAttribute:key=>attrs[key],hasAttribute:key=>key in attrs,removeAttribute:key=>{delete attrs[key];},setAttribute:(key,value)=>{attrs[key]=value;}};
+ const heading={querySelector:()=>null};
+ const node={matches:selector=>seasonal&&selector==='.lux-journal-season-card',closest:()=>null,querySelector:selector=>selector==='img'?image:selector==='h1,h2,h3,h4'?heading:null,querySelectorAll:()=>[]};
+ const trigger={dataset:{readerOpen:'en-test'},closest:selector=>selector.includes('lux-reader-card')?node:null};
+ const record={title:'Current article',image:'https://example.test/article.webp',cardTitle:'Feature heading',cardImage:'https://example.test/feature.webp',cardPosition:'center 62%'};
+ vm.runInNewContext(syncCards,{articles:{'en-test':record},document:{baseURI:'https://example.test/',querySelectorAll:()=>[trigger]},window:{luxImageSource:src=>src},URL});
+ assert.equal(heading.textContent,seasonal?record.title:record.cardTitle);
+ assert.equal(image.src,seasonal?record.image:record.cardImage);
+ assert.equal(image.alt,heading.textContent);
+ assert.equal(image.style.objectPosition,record.cardPosition);
+ assert.equal(record.cardTitle,'Feature heading','Seasonal cards must not mutate the independent feature presentation');
+ assert.equal(attrs.srcset,undefined,'Replacing a cover must remove stale responsive candidates');
+}
+console.log('PASS seasonal cards use article identity and product focal position while independent feature cards retain their presentation.');
