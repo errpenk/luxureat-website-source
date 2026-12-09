@@ -24,7 +24,8 @@ $GLOBALS['product']['videoPosters'] = array('https://example.test/uploads/own-fi
 foreach (array('zh', 'en') as $lang) {
     ob_start(); $ok = luxureat_render_product_detail($lang . '-current', $lang); $html = ob_get_clean();
     check(strpos($html, 'Current storage note') < strpos($html, 'Authored detail') && substr_count($html, 'Authored detail') === 1);
-    check(str_contains($html, 'href="#lux-product-information"'));
+    check(str_contains($html, 'href="#lux-product-information"') && substr_count($html, 'class="lux-product-summary-rule"') === 1);
+    check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
     check($ok && str_contains($html, '<h3>Current WP body 更新</h3>'));
     preg_match_all('/<video[^>]*>/', $html, $videos);
     check(count($videos[0]) > 1 && str_contains(implode('', $videos[0]), 'own-film-poster.webp') && !str_contains(implode('', $videos[0]), 'current-cover.webp') && !str_contains(implode('', $videos[0]), 'controls'));
@@ -41,7 +42,7 @@ check(str_contains($no_pdf, '#lux-product-information'));
 $saved_summary = $GLOBALS['product']['bodySlots']['summaryHtml'];
 $GLOBALS['product']['bodySlots']['summaryHtml'] = '';
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $without_summary = ob_get_clean();
-check(!str_contains($without_summary, '#lux-product-information'));
+check(!str_contains($without_summary, '#lux-product-information') && !str_contains($without_summary, 'lux-product-summary-rule'));
 $GLOBALS['product']['bodySlots']['summaryHtml'] = $saved_summary;
 $GLOBALS['missing'] = true;
 ob_start(); $ok = luxureat_render_product_detail('en-current', 'en'); $html = ob_get_clean();

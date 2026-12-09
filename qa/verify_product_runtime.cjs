@@ -93,3 +93,11 @@ for (const reduced of [false, true]) {
   click({target:{closest:()=>({})},preventDefault(){prevented=true;}});
   assert(prevented && scroll.block==='start' && scroll.behavior===(reduced?'auto':'smooth') && focused.preventScroll, 'Summary jumps stay inside the current popup and respect reduced motion');
 }
+
+const blockStart=source.indexOf('    const summaryBlock =');
+const blockEnd=source.indexOf("    const template = document.createElement('template');",blockStart);
+for (const summaryHtml of ['', '<section id="lux-product-information">Authored table</section>']) {
+ const c={product:{bodySlots:{summaryHtml}}};vm.runInNewContext(source.slice(blockStart,blockEnd)+'\nglobalThis.block=summaryBlock;',c);
+ assert.equal(Boolean(c.block),Boolean(summaryHtml));
+ if(summaryHtml)assert(c.block.startsWith('<hr class="lux-product-summary-rule"><section class="lux-product-summary-block">') && c.block.includes(summaryHtml));
+}
