@@ -30,5 +30,18 @@ async function load({response=record,ok=true,error}={}) {
   selection.change('en-a');selection.change('en-d');assert.deepEqual([...selection.selected],['en-b','en-c','en-d']);selection.change('__proto__');assert.equal(selection.selected.length,3);
   for(const file of ['theme/assets/js/products.js','theme/product-detail.php'])assert(fs.readFileSync(file,'utf8').includes('data-product-compare='));
   assert(source.includes("if (event.key === 'Escape') event.stopPropagation()"));
+  const gestures={}, classes=new Set(), captured=new Set();
+  const scroller={scrollLeft:80,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)},addEventListener:(name,fn)=>{gestures[name]=fn;},setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id)};
+  const gestureContext={Math};vm.createContext(gestureContext);
+  vm.runInContext(extract('  const enableCompareDrag =',"  enableCompareDrag(dialog.querySelector")+'\nglobalThis.enable=enableCompareDrag;',gestureContext);gestureContext.enable(scroller);
+  const point=(x,y,extra={})=>({isPrimary:true,button:0,pointerId:7,clientX:x,clientY:y,target:{closest:()=>null},preventDefault(){this.prevented=true;},...extra});
+  gestures.pointerdown(point(240,80));const horizontal=point(170,82);gestures.pointermove(horizontal);
+  assert.equal(scroller.scrollLeft,150);assert(horizontal.prevented&&captured.has(7)&&classes.has('is-dragging'));
+  gestures.pointerup(point(170,82));assert(!captured.size&&!classes.size);
+  gestures.pointerdown(point(240,80));const vertical=point(242,130);gestures.pointermove(vertical);gestures.pointermove(point(120,130));
+  assert.equal(scroller.scrollLeft,150);assert(!vertical.prevented&&!captured.size,'Vertical gestures remain native and never become a sideways drag');
+  gestures.pointerdown(point(240,80,{target:{closest:()=>({})}}));gestures.pointermove(point(100,80));assert.equal(scroller.scrollLeft,150,'Removal controls must not start a drag');
+  gestures.pointerdown(point(240,80));gestures.pointerleave(point(239,80));gestures.pointermove(point(100,80));assert.equal(scroller.scrollLeft,150);
+  gestures.pointerdown(point(240,80));gestures.pointermove(point(200,80));gestures.pointercancel(point(200,80));assert(!captured.size&&!classes.size);
   console.log('PASS current product identities, no stale fallback, cancellation, safe row/notes rendering, missing fields, union alignment, three-product limit, removal and comparison entry points.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
