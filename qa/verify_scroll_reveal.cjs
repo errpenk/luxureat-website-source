@@ -3,15 +3,16 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const block = source.slice(source.indexOf('const initLuxScrollReveal ='), source.indexOf('document.querySelectorAll("[data-cert-quote-carousel]")'));
-function node({parent = null, protectedUI = false, protectedChild = false, controlChild = false, height = 100, top = 100, width = 300, tag = "div", position = "static"} = {}) {
+function node({parent = null, protectedUI = false, protectedChild = false, controlChild = false, height = 100, top = 100, width = 300, tag = "div", position = "static", backgroundAttachment = "scroll", protectedSelector = ""} = {}) {
   const classes = new Set();
-  const element = {classes, parent, protectedUI, protectedChild, position,
+  const element = {classes, parent, protectedUI, protectedChild, position, backgroundAttachment, protectedSelector, style: {values: {}, setProperty(key,value){this.values[key]=value;}},
     getBoundingClientRect: () => ({width, height, top, bottom: top + height}),
     matches: selector => selector.split(", ").includes(tag),
     querySelector: selector => protectedChild || (controlChild && selector.includes("button")) ? {} : null,
     closest(selector) {
+      if (selector.startsWith('main,')) return this;
       for (let p = this; p; p = p.parent) {
-        if (selector === '.lux-section-motion' ? p.classes.has('lux-section-motion') : p.protectedUI) return p;
+        if (selector === '.lux-section-motion' ? p.classes.has('lux-section-motion') : p.protectedUI || (p.protectedSelector && selector.includes(p.protectedSelector))) return p;
       }
       return null;
     },
@@ -29,30 +30,38 @@ function run({product = false, reduced = false, supported = true, height = 800} 
   const large = node({height: height * 2}), largeText = node({parent: large}), hidden = node({width: 0});
   const uiContainer = node({protectedChild: true});
   const image = node({tag: "img", height: height * 2}), video = node({tag: "video"});
+  const fixedBackground = node({backgroundAttachment: "fixed"});
+  const sourcing = node({tag:"img", protectedSelector:"#sourcing-export"}), market = node({tag:"img", protectedSelector:"#market-entry"});
   const backdrop = node({tag: "video", position: "absolute"}), sticky = node({position: "sticky"});
   const tallText = node({tag: "p", height: height * 2});
-  const items = [card, nested, text, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText];
+  const media = [image, video, backdrop, sourcing, market];
+  const items = [card, nested, text, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, sticky, tallText, fixedBackground];
   const area = {querySelectorAll: () => items};
   const observers = [];
-  const document = {documentElement: {clientHeight: height},
+  const document = {body:{}, documentElement: {clientHeight: height},
     querySelector: () => product ? {} : null,
     querySelectorAll: selector => {
+      if (selector === 'img, video') return media;
       if (selector.includes('.timeline')) return [timeline, portrait];
       assert(selector.includes('body > header:not(.lux-header)'), 'Standalone hero content is included without animating navigation');
       return [area];
     },
   };
   const context = {document, window: supported ? {IntersectionObserver: true} : {}, matchMedia: () => ({matches: reduced}),
-    getComputedStyle: element => ({position: element.position}),
+    getComputedStyle: element => ({position: element.position, backgroundAttachment: element.backgroundAttachment}),
+    MutationObserver: class {constructor(callback){context.mutate=callback;}observe(){}},
     IntersectionObserver: class {constructor(callback, options) {this.callback = callback; this.options = options; this.targets = []; observers.push(this);} observe(element) {this.targets.push(element);}}};
   vm.runInNewContext(block + '\ninitLuxScrollReveal();', context);
-  return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, observers};
+  return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, fixedBackground, sourcing, market, observers};
 }
 for (const height of [800, 900]) {
   const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === `${-Math.round(height * .12)}px 0px ${-Math.round(height * .14)}px`);
-  assert.deepEqual(motion.targets, [r.card, r.text, r.offscreen, r.largeText, r.image, r.video, r.backdrop, r.tallText]);
+  assert.deepEqual(motion.targets, [r.card, r.text, r.offscreen, r.largeText, r.tallText, r.image, r.video, r.backdrop]);
   assert(r.image.classes.has('is-section-media') && r.video.classes.has('is-section-media'), 'Standalone and tall media receive motion');
   assert(r.backdrop.classes.has('is-section-backdrop'), 'Positioned media fades without moving its background edges');
+  assert.deepEqual([r.image,r.video,r.backdrop].map(e=>e.style.values['--lux-media-delay']), ['0ms','110ms','220ms'], 'Media enters and exits in a bounded stagger');
+  assert(!r.sourcing.classes.has('lux-section-motion') && !r.market.classes.has('lux-section-motion'), 'The two specified China-service images stay unchanged');
+  assert(!r.fixedBackground.classes.has('lux-section-motion'), 'Fixed parallax backgrounds never enter a transformed wrapper');
   assert(!r.sticky.classes.has('lux-section-motion'), 'Sticky positioning is preserved');
   assert(r.card.classes.has('is-section-visible'), 'Ordinary CTA containers animate and initial content stays readable');
   assert(!r.offscreen.classes.has('is-section-visible'), 'Below-fold content prepares for entry');
@@ -64,11 +73,17 @@ for (const height of [800, 900]) {
     motion.callback(motion.targets.map(target => ({target, isIntersecting: visible, boundingClientRect: {bottom: -10}, rootBounds: {top: 40}})));
     for (const target of motion.targets) assert.equal(target.classes.has('is-section-visible'), visible);
   }
+  const added=node({tag:'img'});added.nodeType=1;r.context.mutate([{addedNodes:[added]}]);
+  assert(added.classes.has('is-section-media'), 'Media added by a popup reader gets the same stagger');
+  const unhidden=node({tag:'video'});r.context.mutate([{type:'attributes',target:unhidden}]);
+  assert(unhidden.classes.has('is-section-media'), 'Pagination and reader reopening initialize newly unhidden media');
   vm.runInNewContext('initLuxScrollReveal();', r.context);
   assert.equal(r.observers.at(-1).targets.length, 0, 'Repeated initialization never stacks observers on existing targets');
 }
-for (const options of [{product:true}, {reduced:true}, {supported:false}]) assert.equal(run(options).observers.length, 0, 'Products, reduced-motion and unsupported browsers remain readable without added motion');
+const productResult=run({product:true});
+assert.deepEqual(productResult.observers[0].targets, [productResult.image,productResult.video,productResult.backdrop], 'Product pages add media motion while keeping text and layout stationary');
+for (const options of [{reduced:true}, {supported:false}]) assert.equal(run(options).observers.length, 0, 'Reduced-motion and unsupported browsers remain readable without added motion');
 assert(!fs.readFileSync('theme/assets/js/new-arrivals.js','utf8').includes('item.classList.add("lux-new-reveal")'), 'New arrivals uses the same content entrance system');
 const catalogueCSS = fs.readFileSync('theme/assets/css/import-export-catalogues.css', 'utf8');
 assert(/\.lux-catalogue-preview\s*\{[^}]*object-fit: cover/s.test(catalogueCSS), 'All catalogue preview images fill their containers');
-console.log('PASS unified repeatable content motion, UI/timeline isolation, nested/large containers, mobile/desktop and product/reduced-motion exclusions.');
+console.log('PASS unified repeatable content motion, UI/timeline isolation, nested/large containers, mobile/desktop and product media, reduced-motion and parallax exclusions.');

@@ -33,3 +33,5 @@ $summary = '<section class="lux-product-summary-table"><h2>Authored summary</h2>
 $slotted = luxureat_product_body_slots($body . $summary, array('Original summary'));
 check(str_contains($slotted['summaryHtml'], 'Current formulation') && !str_contains($slotted['proseHtml'], 'Authored summary'));
 check(!isset(luxureat_product_body_slots('', array())['summaryHtml']));
+
+check(str_contains($slotted['summaryHtml'], 'id="lux-product-information"') && str_contains($slotted['summaryHtml'], 'tabindex="-1"'));
