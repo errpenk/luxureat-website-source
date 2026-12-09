@@ -518,6 +518,10 @@ const loadLuxVideoPoster = (video) => {
 const luxPosterObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
   entries.filter(entry => entry.isIntersecting).forEach(({target}) => {
     loadLuxVideoPoster(target);
+    if (!target.getAttribute('poster')) {
+      target.preload = 'metadata';
+      loadLuxVideo(target);
+    }
     observer.unobserve(target);
   });
 }, {rootMargin:"800px 0px"}) : null;

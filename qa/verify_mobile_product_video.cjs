@@ -12,7 +12,7 @@ function setup(mobile=true){
 function video(){
   const listeners={}; const source={dataset:{src:'https://example.test/current.mp4'}};
   return {dataset:{},isConnected:true,controls:true,preload:'none',poster:'https://example.test/current-poster.webp',plays:0,loads:0,pauses:0,source,
-    matches:()=>false,setAttribute(){},removeAttribute(){},querySelectorAll:()=>source.dataset.src?[source]:[],
+    matches:()=>false,getAttribute(name){return name==='poster'?this.poster:null;},setAttribute(){},removeAttribute(){},querySelectorAll:()=>source.dataset.src?[source]:[],
     addEventListener:(name,fn)=>{listeners[name]=fn;},listeners,
     load(){this.loads++;},play(){this.plays++;return this.reject?Promise.reject(new Error('Autoplay blocked')):Promise.resolve();},pause(){this.pauses++;}};
 }
@@ -31,6 +31,9 @@ function video(){
   player.posterEntries([{target:deferred,isIntersecting:true}]);
   assert.equal(deferred.poster,`https://example.test/own-frame${isMobile?'-small':''}.webp`);assert.equal(deferred.loads,0,'Poster prefetch does not download the video');
   assert.equal(player.observers[0].options.rootMargin,'800px 0px');
+  const bare=video();bare.poster='';player.init(bare);player.posterEntries([{target:bare,isIntersecting:true}]);
+  assert.equal(bare.preload,'metadata');assert.equal(bare.loads,1);assert.equal(bare.plays,0,'Posterless metadata warming never autoplays offscreen');
+  player.entries([{target:bare,isIntersecting:true}]);assert.equal(bare.plays,1,'Visible video still autoplays without a player UI');
 
   const c=video();c.reject=true;player.init(c);player.entries([{target:c,isIntersecting:true}]);
   await Promise.resolve();await Promise.resolve();
