@@ -62,6 +62,10 @@ async function load({response=record,ok=true,error}={}) {
   assert.deepEqual([...sharedSelection('en').get()],['en-old']);
   const zhShare=sharedSelection('zh','#compare=zh-a,zh-b');assert.equal(new URL(zhShare.url()).pathname,'/product/');
   const shareSource=fs.readFileSync('theme/assets/js/reader-share.js','utf8');const helpers=shareSource.slice(shareSource.indexOf('  const shareUrl ='),shareSource.indexOf('  const showShareQr ='));
+  const assetContext={URL,document:{currentScript:{src:'https://example.test/theme/assets/js/reader-share.js?ver=123'}}};
+  vm.runInNewContext(shareSource.slice(0,shareSource.indexOf('window.luxInitReaderShare'))+'\nglobalThis.asset=luxShareAsset;',assetContext);
+  assert.equal(assetContext.asset('css/reader-share.css'),'https://example.test/theme/assets/css/reader-share.css?ver=123','Reader styles retain the script cache version');
+  assert.equal(assetContext.asset('js/vendor/qrcode.js'),'https://example.test/theme/assets/js/vendor/qrcode.js?ver=123');
   let currentUrl='https://example.test/en/product/#compare=en-a,en-b';
   const shareContext={options:{getUrl:()=>currentUrl,getTitle:()=> 'Selected Products'},body:{querySelector:()=>null},location:{href:'https://example.test/current/'},document:{title:'Page Title'}};
   vm.runInNewContext(helpers+'\nglobalThis.share={url:shareUrl,title:shareTitle};',shareContext);assert.equal(shareContext.share.url(),currentUrl);currentUrl='https://example.test/en/product/#compare=en-b,en-c';assert.equal(shareContext.share.url(),currentUrl);assert.equal(shareContext.share.title(),'Selected Products');
