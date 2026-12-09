@@ -142,6 +142,7 @@ require_once __DIR__ . '/legacy-media.php';
 require_once __DIR__ . '/native-links.php';
 require_once __DIR__ . '/root-metadata.php';
 require_once __DIR__ . '/knowledge-feed.php';
+require_once __DIR__ . '/search-submissions.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 
 function luxureat_static_routes() {
