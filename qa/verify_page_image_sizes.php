@@ -5,6 +5,7 @@ class WP_HTML_Tag_Processor {
     private $index = -1;
     function __construct($content) { $this->images = json_decode($content, true); }
     function next_tag($tag = null) { return isset($this->images[++$this->index]); }
+    function get_tag() { return $this->images[$this->index]['_tag'] ?? 'IMG'; }
     function get_attribute($name) { return $this->images[$this->index][$name] ?? null; }
     function set_attribute($name, $value) { $this->images[$this->index][$name] = $value; }
     function remove_attribute($name) { unset($this->images[$this->index][$name]); }
@@ -62,3 +63,28 @@ if ($rows[1]['data-lux-bg'] !== 'https://example.test/wp-content/uploads/large.w
 if (empty($rows[1]['data-lux-bg-srcset']) || $rows[1]['data-lux-bg-ratio'] !== 2 || $rows[2] !== $backgrounds[2]) throw new RuntimeException('Use native background candidates, retaining complex authored layers.');
 if (luxureat_cms_responsive_images(json_encode($rows)) !== json_encode($rows)) throw new RuntimeException('Repeated image filters cannot add another background style or change the source.');
 echo "Card image sizing and offscreen feature priority passed.\n";
+
+$videos = array(
+    array('data-lux-autoplay'=>'', 'poster'=>'https://example.test/wp-content/uploads/large.webp'),
+    array('data-lux-autoplay'=>'', 'class'=>'lux-hero-video', 'poster'=>'https://example.test/wp-content/uploads/large.webp'),
+    array('controls'=>true, 'poster'=>'https://example.test/wp-content/uploads/large.webp'),
+    array('data-lux-autoplay'=>'', 'poster'=>'https://external.test/own-poster.webp'),
+);
+$deferred = json_decode(luxureat_cms_responsive_images(json_encode($videos)), true);
+if (isset($deferred[0]['poster']) || $deferred[0]['data-lux-poster'] !== $videos[0]['poster'] || empty($deferred[0]['data-lux-poster-srcset']) || empty($deferred[0]['data-lux-poster-mobile'])) throw new RuntimeException('Managed offscreen video posters need deferred current WP candidates.');
+if ($deferred[1] !== $videos[1] || $deferred[2] !== $videos[2]) throw new RuntimeException('Keep hero and manually controlled video posters immediate.');
+if (isset($deferred[3]['poster']) || $deferred[3]['data-lux-poster'] !== $videos[3]['poster'] || isset($deferred[3]['data-lux-poster-srcset'])) throw new RuntimeException('Unregistered video keeps its own poster without invented candidates.');
+if (luxureat_cms_responsive_images(json_encode($deferred)) !== json_encode($deferred)) throw new RuntimeException('Repeated filters cannot change deferred poster selections.');
+echo "PASS own-video posters deferred responsively, hero/manual player preserved and idempotent output.\n";
+
+preg_match('/function luxureat_first_view_image_preload\(\$content\) \{.*?\n\}/s', $php, $preload);
+eval($preload[0]);
+function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES); }
+function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES); }
+$hero = array('_tag'=>'IMG', 'src'=>'https://example.test/current.webp', 'srcset'=>'phone.webp 300w, current.webp 1200w', 'sizes'=>'100vw', 'loading'=>'eager');
+$hint = luxureat_first_view_image_preload(json_encode(array($hero)));
+if (!str_contains($hint, 'imagesrcset="phone.webp 300w, current.webp 1200w"') || !str_contains($hint, 'imagesizes="100vw"') || substr_count($hint, '<link') !== 1) throw new RuntimeException('Preload the same responsive hero candidates before scripts.');
+$video = array('_tag'=>'VIDEO', 'class'=>'lux-hero-video', 'poster'=>'https://example.test/current-frame.webp');
+if (!str_contains(luxureat_first_view_image_preload(json_encode(array($video, $hero))), $video['poster'])) throw new RuntimeException('Preload a hero video own frame, not a product image.');
+foreach (array(array(), array(array_merge($hero, array('loading'=>'lazy'))), array(array('_tag'=>'PICTURE'), $hero)) as $input) if (luxureat_first_view_image_preload(json_encode($input)) !== '') throw new RuntimeException('Empty, offscreen and art-directed pictures must not preload a wrong source.');
+echo "PASS first-view responsive media hint, own hero poster, empty and art-directed isolation.\n";
