@@ -33,7 +33,11 @@ function run({product = false, reduced = false, supported = true, height = 800} 
   const observers = [];
   const document = {documentElement: {clientHeight: height},
     querySelector: () => product ? {} : null,
-    querySelectorAll: selector => selector.includes('.timeline') ? [timeline, portrait] : [area],
+    querySelectorAll: selector => {
+      if (selector.includes('.timeline')) return [timeline, portrait];
+      assert(selector.includes('body > header:not(.lux-header)'), 'Standalone hero content is included without animating navigation');
+      return [area];
+    },
   };
   const context = {document, window: supported ? {IntersectionObserver: true} : {}, matchMedia: () => ({matches: reduced}),
     IntersectionObserver: class {constructor(callback, options) {this.callback = callback; this.options = options; this.targets = []; observers.push(this);} observe(element) {this.targets.push(element);}}};
