@@ -15,7 +15,9 @@ async function load({response=record,ok=true,error}={}) {
   return {value:await context.loadProduct('en-sample','signal'),calls};
 }
 (async()=>{
-  const fresh=await load();assert.equal(fresh.value.title,'Current Native Title');assert.equal(fresh.value.image,'https://example.test/uploads/thumb.webp');assert.equal(fresh.calls[0].url,'/api/product/en/en-sample');assert.equal(fresh.calls[0].options.cache,'no-store');assert.equal(fresh.calls[0].options.signal,'signal');
+  const fresh=await load();assert.equal(fresh.value.title,'Current Native Title');assert.equal(fresh.value.image,'https://example.test/uploads/full.webp');assert.equal(fresh.calls[0].url,'/api/product/en/en-sample');assert.equal(fresh.calls[0].options.cache,'no-store');assert.equal(fresh.calls[0].options.signal,'signal');
+  const firstCover=await load({response:{...record,product:{...record.product,gallery:['/uploads/first-cover.webp'],responsiveImages:{'https://example.test/uploads/first-cover.webp':{srcset:'https://example.test/uploads/first-cover-small.webp 300w, https://example.test/uploads/first-cover.webp 1200w'}}}}});
+  assert.equal(firstCover.value.image,'https://example.test/uploads/first-cover.webp');assert(firstCover.value.imageSrcset.includes('300w'));
   for(const options of [{ok:false},{response:{...record,source:'en-other'}},{response:{...record,lang:'zh'}},{response:{...record,product:{...record.product,id:'other'}}},{error:new Error('Network failed')}]) assert.equal((await load(options)).value.rows,null,'Failed or mismatched content must never fall back to index details');
   await assert.rejects(load({error:Object.assign(new Error('Cancelled'),{name:'AbortError'})}));
   const results={innerHTML:''};
@@ -49,5 +51,20 @@ async function load({response=record,ok=true,error}={}) {
     assert(!nativeSwipe.prevented&&!captured.size&&!classes.size,'Touch and pen swipes remain entirely native');
     assert.equal(scroller.scrollLeft,beforeNativeSwipe,'JavaScript must not drive touch momentum');
   }
+  function sharedSelection(lang,hash='',stored='["en-old"]') {
+    const context={lang,URL,URLSearchParams,Set,Array,JSON,storageKey:'selection',location:{hash,href:'https://example.test/en/product/current/?category=test#product-en-current'},sessionStorage:{getItem:()=>stored}};
+    vm.runInNewContext(extract('  const cleanIds =','  let products')+'\nglobalThis.selection={get:()=>selected,set:ids=>selected=cleanIds(ids),url:comparisonUrl,read:sharedIds};',context);return context.selection;
+  }
+  const shared=sharedSelection('en','#compare=en-a,en-b,en-a,en-c,en-d,zh-other,../unsafe');assert.deepEqual([...shared.get()],['en-a','en-b','en-c']);
+  const sharedUrl=new URL(shared.url());assert.equal(sharedUrl.pathname,'/en/product/');assert.equal(sharedUrl.search,'');assert.equal(sharedUrl.hash,'#compare=en-a,en-b,en-c');
+  shared.set(['en-c','en-b']);assert.equal(new URL(shared.url()).hash,'#compare=en-c,en-b','Sharing follows the current selection and its order');
+  assert.deepEqual([...sharedSelection('en','#compare=<script>,zh-a,../invalid').get()],[]);
+  assert.deepEqual([...sharedSelection('en').get()],['en-old']);
+  const zhShare=sharedSelection('zh','#compare=zh-a,zh-b');assert.equal(new URL(zhShare.url()).pathname,'/product/');
+  const shareSource=fs.readFileSync('theme/assets/js/reader-share.js','utf8');const helpers=shareSource.slice(shareSource.indexOf('  const shareUrl ='),shareSource.indexOf('  const showShareQr ='));
+  let currentUrl='https://example.test/en/product/#compare=en-a,en-b';
+  const shareContext={options:{getUrl:()=>currentUrl,getTitle:()=> 'Selected Products'},body:{querySelector:()=>null},location:{href:'https://example.test/current/'},document:{title:'Page Title'}};
+  vm.runInNewContext(helpers+'\nglobalThis.share={url:shareUrl,title:shareTitle};',shareContext);assert.equal(shareContext.share.url(),currentUrl);currentUrl='https://example.test/en/product/#compare=en-b,en-c';assert.equal(shareContext.share.url(),currentUrl);assert.equal(shareContext.share.title(),'Selected Products');
+  shareContext.options={};assert.equal(shareContext.share.url(),'https://example.test/current/');assert.equal(shareContext.share.title(),'Page Title','Existing three-argument readers retain their normal sharing');
   console.log('PASS current product identities, no stale fallback, cancellation, safe row/notes rendering, missing fields, union alignment, three-product limit, removal and comparison entry points.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

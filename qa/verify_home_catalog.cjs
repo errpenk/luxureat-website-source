@@ -16,6 +16,7 @@ async function setup({badCatalog = false, failScript = false} = {}) {
   assert.deepEqual(calls.map(x=>x.url).sort(),['events','journal','products'].map(kind=>'/wp-json/luxureat/v1/catalog/en/'+kind).sort());
   assert(calls.every(x=>x.options.cache==='no-store')); assert.equal(c.window.LUXUREAT_PRODUCT_DATA.products['en-one'].title,'Current native product');
   assert(scripts.every(url=>url.includes('/assets/js/')&&!url.includes('/data/'))); assert(scripts.some(url=>url.includes('event-utils.js')));
+  assert(scripts.findIndex(url=>url.includes('product-compare.js')) > scripts.findIndex(url=>url.includes('products.js')),'Comparison loads after product and share runtimes on home readers');
   const count=scripts.length; await c.loadReaders(); assert.equal(scripts.length,count,'Successful runtime scripts load once');
   const invalid=await setup({badCatalog:true}); assert.equal(await invalid.c.loadReaders(),false); assert(!invalid.c.window.LUXUREAT_PRODUCT_DATA);
   const retry=await setup({failScript:true}); assert.equal(await retry.c.loadReaders(),false); assert.equal(await retry.c.loadReaders(),true);
