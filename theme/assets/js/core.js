@@ -662,6 +662,7 @@ const initLuxScrollReveal = (root = document) => {
 
   const protectedUI = [
     "[hidden]", "dialog", "[role=dialog]", "nav", "button", "[role=button]", "[role=tablist]",
+    "form", "details", "[role=tabpanel]", "[popover]", ".leaflet-container", "[data-map]",
     ".lux-header", ".lux-footer", ".lux-newsletter", ".lux-reader", ".lux-product-detail",
     ".timeline", ".vision-intro-rounds", ".lux-academy-sidebar", ".lux-gallery-stage",
     ".lux-home-service-card", ".lux-advantage-item", ".lux-flip-orbit", ".lux-service-bento",
