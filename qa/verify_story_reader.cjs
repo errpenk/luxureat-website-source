@@ -1,5 +1,36 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('theme/assets/js/journal.js','utf8');
+const anchorCode=source.slice(source.indexOf('function initLuxAboutAnchor('),source.indexOf('async function initLuxReader()'));
+function anchorHarness({hash='#current-section',found=true,following=true,root=true,supported=true}={}) {
+ const events=new EventTarget(),calls=[],observers=[];
+ const target={isConnected:true,scrollIntoView:options=>calls.push(JSON.parse(JSON.stringify(options)))};
+ const mount={compareDocumentPosition:()=>following?4:2};
+ class ResizeObserver {
+  constructor(callback){this.callback=callback;observers.push(this);}
+  observe(value){assert.equal(value,mount);this.resize();}
+  disconnect(){this.disconnected=true;}
+  resize(){if(!this.disconnected)this.callback();}
+ }
+ if(supported)events.ResizeObserver=ResizeObserver;
+ const c={window:events,location:{hash},document:{getElementById:id=>{c.id=id;return found?target:null;}},Node:{DOCUMENT_POSITION_FOLLOWING:4},AbortController,ResizeObserver};
+ vm.runInNewContext(anchorCode+'globalThis.start=initLuxAboutAnchor;',c);c.start(root?mount:null);
+ return {events,calls,observers,target,c};
+}
+const anchor=anchorHarness();
+assert.deepEqual(anchor.calls,[{behavior:'instant',block:'start'}]);
+anchor.observers[0].resize();anchor.observers[0].resize();
+assert.equal(anchor.calls.length,3,'Late story and image layout changes retain the requested section');
+for(const type of ['wheel','touchstart','pointerdown','keydown','hashchange']) {
+ const moved=anchorHarness();moved.events.dispatchEvent(new Event(type));moved.observers[0].resize();
+ assert.equal(moved.calls.length,1,'User navigation must stop anchor retention: '+type);
+ assert(moved.observers[0].disconnected);
+}
+for(const options of [{hash:''},{hash:'#%bad'},{found:false},{following:false},{root:false},{supported:false}]) assert.equal(anchorHarness(options).calls.length,0);
+const changed=anchorHarness();changed.c.location.hash='#another-section';changed.observers[0].resize();assert.equal(changed.calls.length,1);
+const removed=anchorHarness();removed.target.isConnected=false;removed.observers[0].resize();assert.equal(removed.calls.length,1);
+const encoded=anchorHarness({hash:'#current%2Dsection'});assert.equal(encoded.c.id,'current-section');
+assert(source.includes('initLuxAboutAnchor(aboutMount);'),'About anchor retention starts before the asynchronous story read');
+console.log('PASS About fragments survive asynchronous layout changes and release on user input, hash changes or removed targets.');
 const loader=source.slice(source.indexOf('  const loadStoryArticle = async'),source.indexOf('  let aboutArticle ='));
 const start=source.indexOf('  const render = async (id, push)');const prefix=source.slice(start,source.indexOf('    if (push && currentId) stack.push(currentId);',start));
 const article={source:'en-story-one',lang:'en',type:'story',title:'Current native title',opening:[],sections:[],sectionMedia:[],quoteHtml:''};
