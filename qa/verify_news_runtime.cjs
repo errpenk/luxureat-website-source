@@ -55,5 +55,21 @@ async function run(record, {ok = true, cancel = false} = {}) {
   const cancelled = await run(record, {cancel: true});
   assert.equal(cancelled.context.shown, undefined, 'Late news request must not replace another reader or reopen a closed reader');
   assert.deepEqual(cancelled.navigations, []);
+  const linkSource = fs.readFileSync('theme/assets/js/content-links.js', 'utf8');
+  const paragraphStyling = linkSource.slice(linkSource.indexOf('const styleLuxEditorialLinks ='), linkSource.indexOf('  const links =')) + '}; styleLuxEditorialLinks();';
+  const paragraph = textContent => {
+    const node = {textContent, marked: false};
+    node.classList = {toggle(name, active) {assert.equal(name, 'lux-news-further-reading'); node.marked = active;}};
+    return node;
+  };
+  const paragraphs = ['  延伸阅读：Example', 'Further reading: Example', 'FURTHER READING：Example', 'Ordinary article text', 'Mentioning further reading within a sentence'].map(paragraph);
+  vm.runInNewContext(paragraphStyling, {document: {querySelectorAll: selector => {
+    assert.equal(selector, '.lux-brand-news-copy p'); return paragraphs;
+  }}});
+  assert.deepEqual(paragraphs.map(p => p.marked), [true, true, true, false, false], 'News reference paragraphs get consistent spacing regardless of the previous text, quote or media block');
+  const addedParagraph = paragraph('延伸阅读：Late-loaded reference');
+  addedParagraph.matches = () => true; addedParagraph.querySelectorAll = () => [];
+  vm.runInNewContext(paragraphStyling, {document: addedParagraph});
+  assert(addedParagraph.marked, 'A dynamically inserted reference paragraph is styled when it is the observed root');
   console.log('PASS news lazy WordPress body, current fields, intentional empty body, identity/language/failure handling and cancelled reads.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
