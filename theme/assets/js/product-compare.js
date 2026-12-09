@@ -27,6 +27,7 @@
       button.setAttribute('aria-pressed', String(active));
       button.textContent = active ? text('已加入对比', 'Added to Compare') : text('加入对比', 'Add to Compare');
     });
+    document.querySelectorAll('[data-compare-inline-open]').forEach(button => { button.hidden = selected.length === 0; });
     picker.disabled = selected.length >= 3 || !products;
     if (products) picker.innerHTML = `<option value="">${text('选择产品', 'Choose a Product')}</option>` + Object.entries(products).filter(([id]) => !selected.includes(id)).map(([id, p]) => `<option value="${escape(id)}">${escape(p.title)}</option>`).join('');
     try { sessionStorage.setItem(storageKey, JSON.stringify(selected)); } catch { /* Selection still works without storage. */ }
@@ -90,7 +91,7 @@
     if (!labels.size) labels.set('unavailable', text('产品信息', 'Product Information'));
     const failed = text('资料暂时无法加载，请重试。', 'Information is unavailable. Please retry.');
     const empty = text('未提供', 'Not Provided');
-    results.innerHTML = `<table class="lux-compare-table" style="--lux-compare-count:${entries.length}"><caption class="screen-reader-text">${text('所选产品的当前 WordPress 信息表', 'Current overview tables for selected products')}</caption><thead><tr><th scope="col">${text('对比项目', 'Overview')}</th>${entries.map(p => `<th scope="col">${p.image ? `<img width="112" height="112" src="${escape(p.image)}" alt="" decoding="async">` : ''}<strong>${escape(p.title)}</strong><button type="button" data-compare-remove="${escape(p.id)}" aria-label="${escape(text('移除：', 'Remove: ') + p.title)}">${text('移除', 'Remove')}</button>${!p.rows ? `<p role="status">${failed}</p><button type="button" data-compare-retry>${text('重试', 'Retry')}</button>` : ''}</th>`).join('')}</tr></thead><tbody>${[...labels].map(([key, label]) => `<tr><th scope="row">${escape(label)}</th>${entries.map(p => { const row = p.rows?.get(key); return `<td>${escape(!p.rows ? failed : row?.value || empty)}${row?.notes.map(note => `<small>${escape(note)}</small>`).join('') || ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+    results.innerHTML = `<table class="lux-compare-table" style="--lux-compare-count:${entries.length}"><caption class="screen-reader-text">${text('所选产品的信息对比', 'Overview Comparison of Selected Products')}</caption><thead><tr><th scope="col">${text('对比项目', 'Overview')}</th>${entries.map(p => `<th scope="col">${p.image ? `<img width="112" height="112" src="${escape(p.image)}" alt="" decoding="async">` : ''}<strong>${escape(p.title)}</strong><button type="button" data-compare-remove="${escape(p.id)}" aria-label="${escape(text('移除：', 'Remove: ') + p.title)}">${text('移除', 'Remove')}</button>${!p.rows ? `<p role="status">${failed}</p><button type="button" data-compare-retry>${text('重试', 'Retry')}</button>` : ''}</th>`).join('')}</tr></thead><tbody>${[...labels].map(([key, label]) => `<tr><th scope="row">${escape(label)}</th>${entries.map(p => { const row = p.rows?.get(key); return `<td>${escape(!p.rows ? failed : row?.value || empty)}${row?.notes.map(note => `<small>${escape(note)}</small>`).join('') || ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
   };
   const refresh = async () => {
     const current = ++request;
@@ -118,6 +119,7 @@
     if (dialog.open) refresh();
   };
   document.addEventListener('click', async event => {
+    if (event.target.closest('[data-compare-open]')) { event.preventDefault(); dialog.showModal(); refresh(); return; }
     const button = event.target.closest('[data-product-compare]');
     if (!button) return;
     event.preventDefault();
@@ -126,7 +128,6 @@
     catch { tray.hidden = false; status.textContent = text('产品列表暂时无法加载，请重试。', 'The Product List Is Unavailable. Please Retry.'); }
     finally { button.disabled = false; }
   });
-  tray.querySelector('[data-compare-open]').addEventListener('click', () => { dialog.showModal(); refresh(); });
   tray.querySelector('[data-compare-clear]').addEventListener('click', () => { selected = []; status.textContent = ''; sync(); if (dialog.open) refresh(); });
   picker.addEventListener('change', () => { if (picker.value) change(picker.value); });
   dialog.addEventListener('click', event => {
