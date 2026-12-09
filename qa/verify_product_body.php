@@ -28,3 +28,8 @@ $tail = luxureat_product_body_slots($body . '<p>New paragraph after all existing
 check(str_contains($tail['proseHtml'], 'New paragraph after all existing blocks') && str_contains($tail['proseHtml'], 'new-body-image.webp') && !str_contains($tail['proseHtml'], 'body-gallery.webp'));
 $tail = luxureat_product_body_slots('<dl><dt>Size</dt><dd>100 g</dd></dl><p><a href="/guide/">Known reference</a></p><p><a href="/new/">New authored link</a></p>', array(), array('links' => array(array('href' => '/guide/', 'label' => 'Known reference'))));
 check(!str_contains($tail['proseHtml'], 'Known reference') && str_contains($tail['proseHtml'], 'New authored link'));
+
+$summary = '<section class="lux-product-summary-table"><h2>Authored summary</h2><table><tr><th scope="row">Ingredients</th><td>Current formulation</td></tr></table></section>';
+$slotted = luxureat_product_body_slots($body . $summary, array('Original summary'));
+check(str_contains($slotted['summaryHtml'], 'Current formulation') && !str_contains($slotted['proseHtml'], 'Authored summary'));
+check(!isset(luxureat_product_body_slots('', array())['summaryHtml']));
