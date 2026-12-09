@@ -8,6 +8,7 @@ function node({parent = null, protectedUI = false, protectedChild = false, contr
   const element = {classes, parent, protectedUI, protectedChild, position, backgroundAttachment, protectedSelector, style: {values: {}, setProperty(key,value){this.values[key]=value;}},
     getBoundingClientRect: () => ({width, height, top, bottom: top + height}),
     matches: selector => selector.split(", ").includes(tag),
+    querySelectorAll: () => [],
     querySelector: selector => protectedChild || (controlChild && selector.includes("button")) ? {} : null,
     closest(selector) {
       if (selector.startsWith('main,')) return this;
@@ -24,10 +25,10 @@ function node({parent = null, protectedUI = false, protectedChild = false, contr
   };
   return element;
 }
-function run({product = false, reduced = false, supported = true, height = 800} = {}) {
-  const card = node({controlChild: true}), text = node(), nested = node({parent: card}), offscreen = node({top: height + 100});
+function run({product = false, reduced = false, supported = true, height = 800, editorial = false} = {}) {
+  const card = node({controlChild: true, tag:"h2"}), text = node({tag:"p"}), nested = node({parent: card, tag:"p"}), offscreen = node({top: height + 100, tag:"p"});
   const ui = node({protectedUI: true}), timeline = node({protectedUI: true}), portrait = node({protectedUI: true});
-  const large = node({height: height * 2}), largeText = node({parent: large}), hidden = node({width: 0});
+  const large = node({height: height * 2}), largeText = node({parent: large, tag:"p"}), hidden = node({width: 0});
   const uiContainer = node({protectedChild: true});
   const image = node({tag: "img", height: height * 2}), video = node({tag: "video"});
   const fixedBackground = node({backgroundAttachment: "fixed"});
@@ -38,8 +39,9 @@ function run({product = false, reduced = false, supported = true, height = 800} 
   const items = [card, nested, text, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, sticky, tallText, fixedBackground];
   const area = {querySelectorAll: () => items};
   const observers = [];
-  const document = {body:{}, documentElement: {clientHeight: height},
-    querySelector: () => product ? {} : null,
+  const bodyClasses=new Set();
+  const document = {body:{classList:{add:value=>bodyClasses.add(value)}}, documentElement: {clientHeight: height},
+    querySelector: selector => selector.startsWith("body.lux-recipe-page") ? (editorial ? {} : null) : (product ? {} : null),
     querySelectorAll: selector => {
       if (selector === 'img, video') return media;
       if (selector.includes('.timeline')) return [timeline, portrait];
@@ -52,7 +54,7 @@ function run({product = false, reduced = false, supported = true, height = 800} 
     MutationObserver: class {constructor(callback){context.mutate=callback;}observe(){}},
     IntersectionObserver: class {constructor(callback, options) {this.callback = callback; this.options = options; this.targets = []; observers.push(this);} observe(element) {this.targets.push(element);}}};
   vm.runInNewContext(block + '\ninitLuxScrollReveal();', context);
-  return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, fixedBackground, sourcing, market, observers};
+  return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, fixedBackground, sourcing, market, bodyClasses, observers};
 }
 for (const height of [800, 900]) {
   const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === `${-Math.round(height * .12)}px 0px ${-Math.round(height * .14)}px`);
@@ -87,3 +89,11 @@ assert(!fs.readFileSync('theme/assets/js/new-arrivals.js','utf8').includes('item
 const catalogueCSS = fs.readFileSync('theme/assets/css/import-export-catalogues.css', 'utf8');
 assert(/\.lux-catalogue-preview\s*\{[^}]*object-fit: cover/s.test(catalogueCSS), 'All catalogue preview images fill their containers');
 console.log('PASS unified repeatable content motion, UI/timeline isolation, nested/large containers, mobile/desktop and product media, reduced-motion and parallax exclusions.');
+
+const editorialResult=run({editorial:true});
+assert(editorialResult.bodyClasses.has('lux-editorial-motion'));
+assert.equal(editorialResult.text.style.values['--lux-content-delay'],'120ms');
+assert.equal(editorialResult.video.style.values['--lux-media-delay'],'140ms');
+const addedParagraph=node({tag:'p'});addedParagraph.nodeType=1;
+editorialResult.context.mutate([{addedNodes:[addedParagraph]}]);
+assert(addedParagraph.classes.has('lux-section-motion') && addedParagraph.style.values['--lux-content-delay'], 'Late-loaded editorial paragraphs join the staggered observer');

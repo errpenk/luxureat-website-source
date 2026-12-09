@@ -115,3 +115,14 @@ $empty_index = (array) luxureat_recipe_data('en')['articles'];
 check($empty_index['en-recipe-current']['recipe']['ingredients'] === array() && $empty_index['en-recipe-current']['recipe']['time'] === '');
 luxureat_recipe_article($GLOBALS['post']);check($GLOBALS['detail_filter_calls'] === 1);
 echo "PASS lightweight index preserves blocks/shortcodes, facts, ingredients and intentional empties without running detail image filters; readers still run them.\n";
+
+foreach (array('相关食谱','Related recipes','More Recipes') as $heading) {
+  $related='<h2>'.$heading.'</h2><p>Try <a href="/recipe/current/">Current recipe</a>.</p><p>Read <a href="https://example.test/guide/">Current guide</a>.</p><h2>Next section</h2><p>Keep following prose</p>';
+  $grouped=luxureat_recipe_related_html($related);
+  check(substr_count($grouped,'class="lux-recipe-related"')===1 && str_contains($grouped,'</section><h2>Next section</h2>'));
+  check(str_contains($grouped,'href="/recipe/current/"') && str_contains($grouped,'https://example.test/guide/') && str_contains($grouped,'Keep following prose'));
+  check(luxureat_recipe_related_html($grouped)===$grouped);
+  $slotted=luxureat_recipe_body_slots($related,'');
+  check(str_contains($slotted['extraHtml'],'lux-recipe-related'));
+}
+check(luxureat_recipe_related_html('<p>Unchanged prose</p>')==='<p>Unchanged prose</p>');
