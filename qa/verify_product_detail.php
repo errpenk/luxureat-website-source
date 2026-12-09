@@ -26,6 +26,7 @@ foreach (array('zh', 'en') as $lang) {
     check(strpos($html, 'Current storage note') < strpos($html, 'Authored detail') && substr_count($html, 'Authored detail') === 1);
     check(str_contains($html, 'href="#lux-product-information"') && substr_count($html, 'class="lux-product-summary-rule"') === 1);
     check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
+    check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
     check($ok && str_contains($html, '<h3>Current WP body 更新</h3>'));
     preg_match_all('/<video[^>]*>/', $html, $videos);
     check(count($videos[0]) > 1 && str_contains(implode('', $videos[0]), 'own-film-poster.webp') && !str_contains(implode('', $videos[0]), 'current-cover.webp') && !str_contains(implode('', $videos[0]), 'controls'));
