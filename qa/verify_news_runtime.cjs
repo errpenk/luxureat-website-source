@@ -59,14 +59,14 @@ async function run(record, {ok = true, cancel = false} = {}) {
   const paragraphStyling = linkSource.slice(linkSource.indexOf('const styleLuxEditorialLinks ='), linkSource.indexOf('  const links =')) + '}; styleLuxEditorialLinks();';
   const paragraph = textContent => {
     const node = {textContent, marked: false};
-    node.classList = {toggle(name, active) {assert.equal(name, 'lux-news-further-reading'); node.marked = active;}};
+    node.classList = {toggle(name, active) {assert.equal(name, 'lux-further-reading'); node.marked = active;}};
     return node;
   };
   const paragraphs = ['  延伸阅读：Example', 'Further reading: Example', 'FURTHER READING：Example', 'Ordinary article text', 'Mentioning further reading within a sentence'].map(paragraph);
   vm.runInNewContext(paragraphStyling, {document: {querySelectorAll: selector => {
-    assert.equal(selector, '.lux-brand-news-copy p'); return paragraphs;
+    assert.equal(selector, '.lux-brand-news-copy p, .lux-reader-copy p, .lux-cms-prose p, .lux-event-reader-copy p'); return paragraphs;
   }}});
-  assert.deepEqual(paragraphs.map(p => p.marked), [true, true, true, false, false], 'News reference paragraphs get consistent spacing regardless of the previous text, quote or media block');
+  assert.deepEqual(paragraphs.map(p => p.marked), [true, true, true, false, false], 'News, seasonal, story and CMS reference paragraphs get consistent spacing regardless of the previous text, quote or media block');
   const addedParagraph = paragraph('延伸阅读：Late-loaded reference');
   addedParagraph.matches = () => true; addedParagraph.querySelectorAll = () => [];
   vm.runInNewContext(paragraphStyling, {document: addedParagraph});
