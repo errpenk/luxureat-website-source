@@ -33,6 +33,10 @@ document.addEventListener("change", (event) => {
 const luxIsMobile = matchMedia("(max-width: 640px)").matches;
 const luxSaveData = navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || "");
 // A prefetched public response is used once, within thirty seconds, never across pages.
+const luxNearbyImagePending = () => [...document.images].some(image => {
+  const rect = image.getBoundingClientRect();
+  return !image.complete && image.getAttribute('src') && rect.width > 0 && rect.bottom > -100 && rect.top < innerHeight + 350;
+});
 const luxContentPrefetch = new Map();
 window.luxFetchContent = (url, options = {}) => {
   const key = String(url);
@@ -66,10 +70,7 @@ if (!luxSaveData && 'IntersectionObserver' in window) {
   const queue = new Map();
   const drain = () => {
     if (active >= (luxIsMobile ? 1 : 2) || !queue.size) return;
-    if (luxIsMobile && [...document.images].some(image => {
-      const rect = image.getBoundingClientRect();
-      return !image.complete && image.getAttribute('src') && rect.width > 0 && rect.bottom > -100 && rect.top < innerHeight + 350;
-    })) return;
+    if (luxIsMobile && luxNearbyImagePending()) return;
     const [url, trigger] = queue.entries().next().value;
     queue.delete(url);
     const rect = trigger.getBoundingClientRect();
@@ -518,7 +519,7 @@ const loadLuxVideoPoster = (video) => {
 const luxPosterObserver = "IntersectionObserver" in window ? new IntersectionObserver((entries, observer) => {
   entries.filter(entry => entry.isIntersecting).forEach(({target}) => {
     loadLuxVideoPoster(target);
-    if (!target.getAttribute('poster')) {
+    if (!target.getAttribute('poster') && (!luxIsMobile || !luxNearbyImagePending())) {
       target.preload = 'metadata';
       loadLuxVideo(target);
     }

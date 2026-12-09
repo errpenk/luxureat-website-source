@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/core.js','utf8');
-const code = source.slice(source.indexOf('const luxContentPrefetch ='),source.indexOf('const luxContentTriggerSelector ='));
+const code = source.slice(source.indexOf('const luxNearbyImagePending ='),source.indexOf('const luxContentTriggerSelector ='));
 let now = 0, requests = 0, fail = false, response = {ok:true};
 const c = {window:{}, Map, luxSaveData:false, luxIsMobile:false, Date:{now:()=>now}, setTimeout(){}, fetch:async(url,options)=>{requests++;c.options=options;if(fail)throw Error('offline');return response;}};
 vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;',c);

@@ -5,9 +5,9 @@ const source=fs.readFileSync('theme/assets/js/core.js','utf8');
 const block=source.slice(source.indexOf('const loadLuxVideoPoster ='),source.indexOf('const luxAutoplaySelector ='));
 function setup(mobile=true){
   const observers=[];
-  const context={luxIsMobile:mobile,Promise,luxBackgroundSource:(video)=>mobile && video.dataset.luxPosterMobile || video.dataset.luxPoster,window:{IntersectionObserver:true},IntersectionObserver:class {constructor(fn,options){observers.push({fn,options});} observe(){} unobserve(){}}, document:{readyState:'complete'},addEventListener(){}};
+  const context={luxIsMobile:mobile,Promise,luxNearbyImagePending:()=>false,luxBackgroundSource:(video)=>mobile && video.dataset.luxPosterMobile || video.dataset.luxPoster,window:{IntersectionObserver:true},IntersectionObserver:class {constructor(fn,options){observers.push({fn,options});} observe(){} unobserve(){}}, document:{readyState:'complete'},addEventListener(){}};
   vm.runInNewContext(block+';globalThis.init=initLuxVideo;globalThis.start=startLuxVideo;',context);
-  return {init:context.init,start:context.start,entries:entries=>observers[1].fn(entries),posterEntries:entries=>observers[0].fn(entries,{unobserve(){}}),observers};
+  return {pending:value=>{context.luxNearbyImagePending=()=>value;},init:context.init,start:context.start,entries:entries=>observers[1].fn(entries),posterEntries:entries=>observers[0].fn(entries,{unobserve(){}}),observers};
 }
 function video(){
   const listeners={}; const source={dataset:{src:'https://example.test/current.mp4'}};
@@ -31,6 +31,10 @@ function video(){
   player.posterEntries([{target:deferred,isIntersecting:true}]);
   assert.equal(deferred.poster,`https://example.test/own-frame${isMobile?'-small':''}.webp`);assert.equal(deferred.loads,0,'Poster prefetch does not download the video');
   assert.equal(player.observers[0].options.rootMargin,'800px 0px');
+  if (isMobile) {
+    const waiting=video();waiting.poster='';player.init(waiting);player.pending(true);player.posterEntries([{target:waiting,isIntersecting:true}]);
+    assert.equal(waiting.loads,0,'Metadata must not compete with pending mobile pictures');player.pending(false);
+  }
   const bare=video();bare.poster='';player.init(bare);player.posterEntries([{target:bare,isIntersecting:true}]);
   assert.equal(bare.preload,'metadata');assert.equal(bare.loads,1);assert.equal(bare.plays,0,'Posterless metadata warming never autoplays offscreen');
   player.entries([{target:bare,isIntersecting:true}]);assert.equal(bare.plays,1,'Visible video still autoplays without a player UI');
