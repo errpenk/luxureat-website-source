@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--heading-source', required=True)
 parser.add_argument('--body-source', required=True)
 parser.add_argument('--pages', required=True, type=Path)
+parser.add_argument('--critical-only', action='store_true', help='Refresh first-view fonts without rebuilding the complete Unicode ranges.')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 output = root / 'theme/assets/fonts/chinese'
@@ -61,6 +62,8 @@ for role, source, family, weight in [('heading', args.heading_source, 'KingHwa O
     remaining = sorted(available - used)
     groups += [set(remaining[i:i + 256]) for i in range(0, len(remaining), 256)]
     for index, codes in enumerate(filter(None, groups)):
+        if args.critical_only:
+            continue
         name = f'{role}-{index:03d}.woff2'
         jobs.append((source, codes, name, role))
         rules.append((family, weight, name, unicode_ranges(codes)))
@@ -88,23 +91,33 @@ def build(job):
     font.save(output / name)
     actual = set(TTFont(output / name).getBestCmap())
     assert codes <= actual, f'Missing glyphs in {name}'
-    return (name, (output / name).stat().st_size)
+    return (name, (output / name).stat().st_size, unicode_ranges(actual))
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-    sizes = dict(pool.map(build, jobs))
+    built = list(pool.map(build, jobs))
+sizes = {name: size for name, size, coverage in built}
+coverage = {name: ranges for name, size, ranges in built if not re.fullmatch(r'(?:heading|body)-\d+\.woff2', name)}
 css = []
 for family, weight, name, ranges in rules:
     version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:10]
     css.append(f'@font-face{{font-family:"{family}";font-weight:{weight};font-style:normal;font-display:swap;src:url("{name}?v={version}") format("woff2");unicode-range:{ranges}}}')
-(output / 'fonts.css').write_text('\n'.join(css) + '\n')
-(output / 'manifest.json').write_text(json.dumps({'critical': critical, 'sizes': sizes}, indent=2) + '\n')
+if args.critical_only:
+    existing = json.loads((output / 'manifest.json').read_text())
+    existing['critical'].update(critical)
+    existing['sizes'].update(sizes)
+    existing.setdefault('coverage', {}).update(coverage)
+else:
+    (output / 'fonts.css').write_text('\n'.join(css) + '\n')
+    existing = {'critical': critical, 'sizes': sizes, 'coverage': coverage}
+(output / 'manifest.json').write_text(json.dumps(existing, indent=2) + '\n')
 for role, available in expected.items():
+    if args.critical_only:
+        continue
     delivered = set()
     for source, codes, name, job_role in jobs:
         if job_role == role and re.fullmatch(role + r'-\d+\.woff2', name):
             assert not delivered & codes, f'Overlapping {role} ranges'
             delivered.update(codes)
     assert delivered == available, f'Incomplete {role} coverage'
-largest = max(size for name, size in sizes.items() if re.search(r"-\d+\.woff2$", name))
-print(f'Built and checked {len(sizes)} font files; largest range: {largest:,} bytes.')
+print(f'Built and checked {len(sizes)} font files.')
 print('First-view inline bytes:', {route: sum(sizes[n] for n in roles.values()) for route, roles in critical.items()})
