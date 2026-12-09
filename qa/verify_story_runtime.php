@@ -10,6 +10,7 @@ function wp_get_attachment_url($id) { return 'https://example.test/uploads/curre
 function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
 function luxureat_origin_upload_images($v) { return $v; }
 function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
+function esc_html($text) { return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return empty($GLOBALS['empty_cover']) ? 'https://example.test/uploads/edited-featured.webp' : ''; }
@@ -73,9 +74,12 @@ class WP_HTML_Tag_Processor {
 $card='<article class="other lux-journal-season-card"><div><img class="cover" src="old.webp" srcset="old-small.webp 420w" data-lux-src="old.webp" data-lux-mobile-src="old-small.webp" width="420" height="300"><button data-reader-open="en-story-one">Read</button></div><h4>Keep authored layout</h4></article>';
 $other='<article><img src="unrelated.webp"></article>';
 $current=luxureat_story_card_images($other.$card,'en');
-check(str_starts_with($current,$other)&&str_contains($current,wp_get_attachment_url(7))&&!str_contains($current,'old.webp')&&!str_contains($current,'srcset=')&&!str_contains($current,'data-lux-')&&str_contains($current,'class="cover"')&&str_contains($current,'Keep authored layout'));
+check(str_starts_with($current,$other)&&str_contains($current,get_the_post_thumbnail_url(1,'full'))&&!str_contains($current,wp_get_attachment_url(7))&&!str_contains($current,'old.webp')&&!str_contains($current,'srcset=')&&!str_contains($current,'data-lux-')&&str_contains($current,'class="cover"')&&str_contains($current,'Current native title')&&str_contains($current,'object-position: center')&&!str_contains($current,'Separate card title'));
 check(luxureat_story_card_images($current,'en')===$current&&luxureat_story_card_images($card,'zh')==='');
+$position_data=json_decode($GLOBALS['meta'][1]['_luxureat_story_data'],true);$position_data['cardPosition']='center 62%';$GLOBALS['meta'][1]['_luxureat_story_data']=json_encode($position_data);
+check(str_contains(luxureat_story_card_images($card,'en'),'object-position: center 62%'));
+$post->post_title='Current <title> & cover';$escaped=luxureat_story_card_images($card,'en');check(str_contains($escaped,'Current &lt;title&gt; &amp; cover')&&!str_contains($escaped,'<h4>Current <title>'));$post->post_title='Current native title';
 $post->post_status='draft';check(luxureat_story_card_images($other.$card,'en')===$other);$post->post_status='publish';
 $GLOBALS['attachments'][7]->post_status='trash';check(luxureat_story_card_images($card,'en')==='');
 check(luxureat_story_card_images('','en')===''&&luxureat_story_card_images($other,'en')===$other);
-echo "PASS seasonal initial native cover, independent card override, stale candidate removal, unrelated markup preservation, idempotency and unpublished/language/media isolation.\n";
+echo "PASS seasonal initial native cover, article title/cover instead of independent card overrides, stale candidate removal, unrelated markup preservation, idempotency and unpublished/language/media isolation.\n";
