@@ -22,6 +22,7 @@
     "verify_category_archive",
     "verify_editor_versions",
     "verify_root_metadata_publish",
+    "verify_search_submissions",
     "verify_newsletter_challenge"
   ],
   "node": [
