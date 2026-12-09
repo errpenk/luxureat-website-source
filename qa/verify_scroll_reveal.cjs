@@ -92,6 +92,9 @@ assert(/\.lux-catalogue-preview\s*\{[^}]*object-fit: cover/s.test(catalogueCSS),
 console.log('PASS unified repeatable content motion, UI/timeline isolation, nested/large containers, mobile/desktop and product media, reduced-motion and parallax exclusions.');
 
 const editorialResult=run({editorial:true});
+const exhibitionImage=node({tag:'img',protectedSelector:'.lux-home-exhibition-card'});exhibitionImage.nodeType=1;
+editorialResult.context.mutate([{addedNodes:[exhibitionImage]}]);
+assert(!exhibitionImage.classes.has('lux-section-motion'), 'Home exhibition card images stay visible without scroll entrance or exit motion');
 assert(editorialResult.bodyClasses.has('lux-editorial-motion'));
 assert.equal(editorialResult.text.style.values['--lux-content-delay'],'120ms');
 assert.equal(editorialResult.video.style.values['--lux-media-delay'],'140ms');
