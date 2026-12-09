@@ -14364,7 +14364,7 @@ html[lang] body a.lux-content-link:is(:hover, :focus-visible) {
   text-decoration-color: currentColor !important;
   transform: none !important;
 }
-html[lang] body a.lux-content-link .lux-content-link-end { font: inherit !important; color: inherit !important; letter-spacing: inherit !important; text-transform: inherit !important; white-space: nowrap; }
+html[lang] body a.lux-content-link .lux-content-link-end { display: inline !important; font: inherit !important; color: inherit !important; letter-spacing: inherit !important; text-transform: inherit !important; white-space: nowrap; }
 html[lang] body a.lux-content-link .lux-content-link-arrow {
   display: inline-block !important;
   width: 18px !important;
@@ -14581,7 +14581,7 @@ html[lang] body .lux-product-downloads a { min-width: 0; font-size: 16px !import
 
 /* Keep the availability action together, including its generated arrow. */
 html[lang] body .lux-caviar-empty a {
-  display: inline-flex; align-items: baseline; gap: .35em; width: max-content; max-width: 100%;
+  display: inline-flex !important; align-items: baseline; gap: .35em; width: max-content; max-width: 100%;
   white-space: nowrap; color: #9df5ec !important; border-color: currentColor;
   transition: color .2s ease, border-color .2s ease;
 }
