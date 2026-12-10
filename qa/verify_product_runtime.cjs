@@ -16,6 +16,8 @@ for (const lang of ['zh', 'en']) {
   const href = context.quoteHref(product);
   assert.equal(new URL(href).pathname, new URL(base).pathname);
   assert.equal(new URL(href).search, '');
+  assert.equal(new URLSearchParams(new URL(href).hash.slice(1)).get('sku'), product.sku);
+  assert.equal(new URLSearchParams(new URL(href).hash.slice(1)).get('format'), 'Large 125 g');
   assert.equal(new URLSearchParams(new URL(href).hash.slice(1)).get('product'), 'Current & "quoted" product · SKU: TEST<&001 · Large 125 g');
   assert.equal(context.quoteHref(), base + '#inquiry');
   assert.equal(new URLSearchParams(new URL(context.quoteHref({title: 'Current', unit: '125 g'})).hash.slice(1)).get('product'), 'Current · 125 g');
@@ -24,9 +26,11 @@ for (const lang of ['zh', 'en']) {
   const details = {};
   const summary = {querySelector: (selector) => selector.includes('quote-link') ? quote : {textContent: product.title}};
   const select = {selectedOptions: [{textContent: 'Small 25 g', dataset: {details: 'Current packaging details'}}], closest: (selector) => selector === '[data-product-formats]' ? {querySelector: () => details} : summary};
-  vm.runInNewContext(formatCode, {URL, document: {addEventListener: (name, callback) => {change = callback;}}});
+  vm.runInNewContext(formatCode, {URL, URLSearchParams, document: {addEventListener: (name, callback) => {change = callback;}}});
   change({target: {closest: () => select}});
   assert.equal(details.textContent, 'Current packaging details');
+  assert.equal(new URLSearchParams(new URL(quote.href).hash.slice(1)).get('sku'), product.sku);
+  assert.equal(new URLSearchParams(new URL(quote.href).hash.slice(1)).get('format'), 'Small 25 g');
   const input = {value: ''}; let scrolled = '';
   vm.runInNewContext(prefillCode, {URLSearchParams, location: {hash: new URL(quote.href).hash, search: ''}, isQuoteForm: true, field: () => input, document: {getElementById: (id) => ({scrollIntoView: () => {scrolled = id;}})}});
   assert.equal(input.value, 'Current & "quoted" product · SKU: TEST<&001 · Small 25 g');

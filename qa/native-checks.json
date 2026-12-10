@@ -23,7 +23,8 @@
     "verify_editor_versions",
     "verify_root_metadata_publish",
     "verify_search_submissions",
-    "verify_newsletter_challenge"
+    "verify_newsletter_challenge",
+    "verify_analytics_delay"
   ],
   "node": [
     "verify_academy_runtime",
@@ -50,6 +51,7 @@
     "verify_newsletter_refresh",
     "verify_font_wait",
     "verify_catalogue_prefetch",
-    "verify_product_compare"
+    "verify_product_compare",
+    "verify_quote_analytics"
   ]
 }

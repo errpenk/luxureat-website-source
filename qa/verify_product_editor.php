@@ -3,7 +3,13 @@ define('ABSPATH', __DIR__);
 class WP_Error { public function __construct(public $code, public $message, public $data = null) {} }
 function is_wp_error($v) { return $v instanceof WP_Error; }
 function add_action(...$args) {}
-function get_post_meta($id, $key, $single) { return $GLOBALS['raw']; }
+function add_filter($hook, $callback, ...$args) { $GLOBALS['filters'][$hook] = $callback; }
+function current_user_can(...$args) { return $GLOBALS['can_edit'] ?? true; }
+function update_post_meta($id, $key, $value) { $GLOBALS['meta'][$id][$key] = $value; }
+function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES); }
+function esc_html($value) { return esc_attr($value); }
+function selected($current, $value, $echo = true) { return $current === $value ? ' selected' : ''; }
+function get_post_meta($id, $key, $single) { return $key === '_luxureat_document_language' ? ($GLOBALS['meta'][$id][$key] ?? '') : $GLOBALS['raw']; }
 function get_post($id) { return $GLOBALS['attachments'][$id] ?? null; }
 function get_post_mime_type($post) { return (is_object($post) ? $post : get_post($post))->post_mime_type; }
 function get_post_thumbnail_id($id) { return $GLOBALS['video_cover'] ?? 1; }
@@ -55,3 +61,20 @@ check(luxureat_product_resolve_media($post, $edited)['videoPosters'] === array()
 $GLOBALS['video_cover'] = 0;
 check(luxureat_product_resolve_media($post, $edited)['videoPosters'] === array());
 echo "PASS product editor: ordered per-use media, typed image/video/PDF roles, ratio/format/link validation, removals, cover following, unknown manual-field preservation and missing/protected/deleted media rejection.\n";
+
+$save_language = $GLOBALS['filters']['attachment_fields_to_save'];
+$fields_language = $GLOBALS['filters']['attachment_fields_to_edit'];
+$save_language(array('ID' => 3), array('luxureat_document_language' => 'zh'));
+check(luxureat_product_resolve_media($post, $edited)['documentLanguages'] === array('cataloguePdf' => 'zh'));
+check(str_contains($fields_language(array(), get_post(3))['luxureat_document_language']['html'], 'value="zh" selected'));
+$save_language(array('ID' => 3), array('luxureat_document_language' => 'unsupported'));
+check(get_post_meta(3, '_luxureat_document_language', true) === 'zh');
+$GLOBALS['can_edit'] = false;
+$save_language(array('ID' => 3), array('luxureat_document_language' => 'en'));
+check(get_post_meta(3, '_luxureat_document_language', true) === 'zh');
+$GLOBALS['can_edit'] = true;
+$save_language(array('ID' => 1), array('luxureat_document_language' => 'en'));
+check($fields_language(array(), get_post(1)) === array() && get_post_meta(1, '_luxureat_document_language', true) === '');
+$save_language(array('ID' => 3), array('luxureat_document_language' => ''));
+check(luxureat_product_resolve_media($post, $edited)['documentLanguages'] === array());
+echo "PASS PDF language metadata: current WP attachment language, shared references, permission/type validation, clearing and no inference from filenames.\n";
