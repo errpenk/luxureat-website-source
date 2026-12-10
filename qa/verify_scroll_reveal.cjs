@@ -38,7 +38,7 @@ function run({product = false, reduced = false, supported = true, height = 800, 
   const tallText = node({tag: "p", height: height * 2});
   const media = [image, video, backdrop, sourcing, market];
   const items = [card, nested, text, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, sticky, tallText, fixedBackground];
-  const area = {querySelectorAll: () => items};
+  const area = {querySelectorAll: selector => items.filter(item => item.matches(selector))};
   const observers = [];
   const bodyClasses=new Set();
   const document = {body:{classList:{add:value=>bodyClasses.add(value)}}, documentElement: {clientHeight: height},
@@ -58,11 +58,12 @@ function run({product = false, reduced = false, supported = true, height = 800, 
   return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, fixedBackground, sourcing, market, bodyClasses, observers};
 }
 for (const height of [800, 900]) {
-  const r = run({height}), motion = r.observers.find(o => o.options.rootMargin === `${-Math.round(height * .12)}px 0px ${-Math.round(height * .14)}px`);
+  const r = run({height}), motion = r.observers.at(-1);
+  assert.equal(motion.options.rootMargin, "0px", "Never fade text while it is still within the reading viewport");
   assert.deepEqual(motion.targets, [r.card, r.text, r.offscreen, r.largeText, r.tallText, r.image, r.video, r.backdrop]);
   assert(r.image.classes.has('is-section-media') && r.video.classes.has('is-section-media'), 'Standalone and tall media receive motion');
   assert(r.backdrop.classes.has('is-section-backdrop'), 'Positioned media fades without moving its background edges');
-  assert.deepEqual([r.image,r.video,r.backdrop].map(e=>e.style.values['--lux-media-delay']), ['0ms','110ms','220ms'], 'Media enters and exits in a bounded stagger');
+  assert.deepEqual([r.image,r.video,r.backdrop].map(e=>e.style.values['--lux-media-offset']), ['-18px','18px','-18px'], 'Media alternates its entrance direction without changing layout');
   assert(!r.sourcing.classes.has('lux-section-motion') && !r.market.classes.has('lux-section-motion'), 'The two specified China-service images stay unchanged');
   assert(!r.fixedBackground.classes.has('lux-section-motion'), 'Fixed parallax backgrounds never enter a transformed wrapper');
   assert(!r.sticky.classes.has('lux-section-motion'), 'Sticky positioning is preserved');
@@ -73,9 +74,11 @@ for (const height of [800, 900]) {
   assert(!r.ui.classes.has('lux-section-motion') && !r.uiContainer.classes.has('lux-section-motion'), 'Component choreography is untouched');
   assert(r.timeline.classes.has('lux-scroll-reveal') && r.portrait.classes.has('lux-scroll-reveal'), 'Existing timeline and portrait observers remain');
   for (const visible of [true, false, true]) {
-    motion.callback(motion.targets.map(target => ({target, isIntersecting: visible, boundingClientRect: {bottom: -10}, rootBounds: {top: 40}})));
+    motion.callback(motion.targets.map((target, index) => ({target, isIntersecting: visible, boundingClientRect: {top: index * 20, left: 0, bottom: visible ? 100 : -10}, rootBounds: {top: 0}})));
+    if (!visible) assert(motion.targets.every(target => target.style.values['--lux-reveal-delay'] === '0ms'), 'Exit never waits on the entry stagger');
     for (const target of motion.targets) assert.equal(target.classes.has('is-section-visible'), visible);
   }
+  assert.deepEqual(motion.targets.map(target => target.style.values['--lux-reveal-delay']), ['0ms','90ms','180ms','270ms','270ms','270ms','270ms','270ms'], 'All text and media share a bounded visual-order stagger');
   const added=node({tag:'img'});added.nodeType=1;r.context.mutate([{addedNodes:[added]}]);
   assert(added.classes.has('is-section-media'), 'Media added by a popup reader gets the same stagger');
   const unhidden=node({tag:'video'});r.context.mutate([{type:'attributes',target:unhidden}]);
@@ -84,7 +87,7 @@ for (const height of [800, 900]) {
   assert.equal(r.observers.at(-1).targets.length, 0, 'Repeated initialization never stacks observers on existing targets');
 }
 const productResult=run({product:true});
-assert.deepEqual(productResult.observers[0].targets, [productResult.image,productResult.video,productResult.backdrop], 'Product pages add media motion while keeping text and layout stationary');
+assert(productResult.text.classes.has('lux-section-motion'), 'Plain product-page text uses the same paragraph motion');
 for (const options of [{reduced:true}, {supported:false}]) assert.equal(run(options).observers.length, 0, 'Reduced-motion and unsupported browsers remain readable without added motion');
 assert(!fs.readFileSync('theme/assets/js/new-arrivals.js','utf8').includes('item.classList.add("lux-new-reveal")'), 'New arrivals uses the same content entrance system');
 const catalogueCSS = fs.readFileSync('theme/assets/css/import-export-catalogues.css', 'utf8');
@@ -95,17 +98,22 @@ const editorialResult=run({editorial:true});
 const exhibitionImage=node({tag:'img',protectedSelector:'.lux-home-exhibition-card'});exhibitionImage.nodeType=1;
 editorialResult.context.mutate([{addedNodes:[exhibitionImage]}]);
 assert(!exhibitionImage.classes.has('lux-section-motion'), 'Home exhibition card images stay visible without scroll entrance or exit motion');
-assert(editorialResult.bodyClasses.has('lux-editorial-motion'));
-assert.equal(editorialResult.text.style.values['--lux-content-delay'],'120ms');
-assert.equal(editorialResult.video.style.values['--lux-media-delay'],'140ms');
+assert.equal(editorialResult.bodyClasses.size,0, 'No page-specific motion override is needed');
 const addedParagraph=node({tag:'p'});addedParagraph.nodeType=1;
 editorialResult.context.mutate([{addedNodes:[addedParagraph]}]);
-assert(addedParagraph.classes.has('lux-section-motion') && addedParagraph.style.values['--lux-content-delay'], 'Late-loaded editorial paragraphs join the staggered observer');
+assert(addedParagraph.classes.has('lux-section-motion'), 'Late-loaded paragraphs join the same observer on every page');
 const readerParagraph=node({reader:true, tag:'p', top:750, height:30});readerParagraph.nodeType=1;
 const readerImage=node({reader:true, tag:'img', top:750, height:30});readerImage.nodeType=1;
 editorialResult.context.mutate([{addedNodes:[readerParagraph,readerImage]}]);
 const readerObserver=editorialResult.observers.at(-1);
 assert.equal(readerObserver.options.rootMargin, '0px', 'Reader content can reveal all the way to the bottom edge');
-assert.deepEqual(readerObserver.targets, [readerParagraph,readerImage], 'Reader text and media use the same full-viewport observer');
+assert.deepEqual(readerObserver.targets.slice(-2), [readerParagraph,readerImage], 'Reader text and media use the same full-viewport observer');
 readerObserver.callback(readerObserver.targets.map(target=>({target,isIntersecting:true,boundingClientRect:{bottom:780},rootBounds:{top:0}})));
 assert(readerParagraph.classes.has('is-section-visible') && readerImage.classes.has('is-section-visible'), 'Footer links and media reveal even below the ordinary page animation boundary');
+
+const css = fs.readFileSync('theme/assets/css/market-services.css', 'utf8');
+assert(/\.lux-faq-rail\s*\{\s*display: contents/s.test(css), 'The FAQ heading spans both columns without copying WordPress content');
+assert(/#faq \.lux-ms-heading\s*\{[^}]*grid-column: 1 \/ -1;[^}]*text-align: center/s.test(css));
+assert(/\.lux-faq-scroll-visual\s*\{[^}]*grid-row: 2/s.test(css));
+assert(/\.lux-faq-content\s*\{[^}]*grid-row: 2/s.test(css), 'Image and search start on the same row');
+console.log('PASS paragraph/media staggering, viewport-edge readability, dynamic content, and centered FAQ grid.');
