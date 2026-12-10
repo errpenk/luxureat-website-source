@@ -2,6 +2,37 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/products.js', 'utf8');
+// Exercise the real URL builder, format-change handler and receiving quote form together.
+const quoteCode = source.slice(source.indexOf('const luxQuoteProduct'), source.indexOf('function renderLuxProductCatalog'));
+const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
+const formatCode = core.slice(core.indexOf('document.addEventListener("change",'), core.indexOf('const luxIsMobile'));
+const brand = fs.readFileSync('theme/assets/js/brand.js', 'utf8');
+const prefillCode = brand.slice(brand.indexOf('  if (field("product_industry")) {'), brand.indexOf('  const shake ='));
+for (const lang of ['zh', 'en']) {
+  const base = `https://example.test/${lang === 'zh' ? '' : 'en/'}cooperation/`;
+  const context = {URL, URLSearchParams, location: {href: 'https://example.test/product/'}, document: {documentElement: {lang}, querySelector: () => ({href: base})}};
+  vm.runInNewContext(quoteCode + '\nthis.quoteHref = luxQuoteHref;', context);
+  const product = {title: 'Current & "quoted" product', sku: 'TEST<&001', unit: '125 g', formats: [{id:'small', label:'Small 25 g'}, {id:'large', label:'Large 125 g'}], defaultFormat: 'large'};
+  const href = context.quoteHref(product);
+  assert.equal(new URL(href).pathname, new URL(base).pathname);
+  assert.equal(new URL(href).search, '');
+  assert.equal(new URLSearchParams(new URL(href).hash.slice(1)).get('product'), 'Current & "quoted" product · SKU: TEST<&001 · Large 125 g');
+  assert.equal(context.quoteHref(), base + '#inquiry');
+  assert.equal(new URLSearchParams(new URL(context.quoteHref({title: 'Current', unit: '125 g'})).hash.slice(1)).get('product'), 'Current · 125 g');
+  const quote = {href, dataset: {productQuote: 'Current & "quoted" product · SKU: TEST<&001'}};
+  let change;
+  const details = {};
+  const summary = {querySelector: (selector) => selector.includes('quote-link') ? quote : {textContent: product.title}};
+  const select = {selectedOptions: [{textContent: 'Small 25 g', dataset: {details: 'Current packaging details'}}], closest: (selector) => selector === '[data-product-formats]' ? {querySelector: () => details} : summary};
+  vm.runInNewContext(formatCode, {URL, document: {addEventListener: (name, callback) => {change = callback;}}});
+  change({target: {closest: () => select}});
+  assert.equal(details.textContent, 'Current packaging details');
+  const input = {value: ''}; let scrolled = '';
+  vm.runInNewContext(prefillCode, {URLSearchParams, location: {hash: new URL(quote.href).hash, search: ''}, isQuoteForm: true, field: () => input, document: {getElementById: (id) => ({scrollIntoView: () => {scrolled = id;}})}});
+  assert.equal(input.value, 'Current & "quoted" product · SKU: TEST<&001 · Small 25 g');
+  assert.equal(scrolled, 'inquiry');
+}
+
 const loader = source.slice(source.indexOf('  let detailRequest ='), source.indexOf('    if (push && !detail.hidden'));
 const close = source.slice(source.indexOf('  const close = () => {', source.indexOf('  let detailRequest =')), source.indexOf('\n  window.addEventListener("resize", syncRecentNav)'));
 const listeners = source.slice(source.indexOf('  window.addEventListener("popstate",'), source.indexOf('\n  const initialId ='));

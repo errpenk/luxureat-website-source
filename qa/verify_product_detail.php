@@ -8,6 +8,7 @@ function luxureat_static_url($path) { return 'https://example.test/' . $path . '
 function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_attr($value) { return esc_html((string) $value); }
 function esc_url($value) { return esc_attr($value); }
+function selected($value, $current, $echo = true) { return $value === $current ? ' selected="selected"' : ''; }
 function wp_json_encode($value) { return json_encode($value); }
 function get_post_thumbnail_id($id) { return 7; }
 function wp_get_attachment_image(...$args) { return '<img src="https://example.test/uploads/current-cover.webp" width="1000" height="1000" alt="Current title">'; }
@@ -45,6 +46,29 @@ $GLOBALS['product']['bodySlots']['summaryHtml'] = '';
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $without_summary = ob_get_clean();
 check(!str_contains($without_summary, '#lux-product-information') && !str_contains($without_summary, 'lux-product-summary-rule'));
 $GLOBALS['product']['bodySlots']['summaryHtml'] = $saved_summary;
+// Quote links work in the server HTML, carry current WP identity/format, and respect unavailable products.
+$GLOBALS['product']['title'] = 'Current & "quoted" product';
+$GLOBALS['product']['sku'] = 'TEST<&001';
+$GLOBALS['product']['unit'] = '125 g';
+$GLOBALS['product']['formats'] = array(array('id'=>'small', 'label'=>'Small & 25 g', 'details'=>'Small pack'), array('id'=>'large', 'label'=>'Large 125 g', 'details'=>'Large pack'));
+$GLOBALS['product']['defaultFormat'] = 'large';
+$GLOBALS['product']['specificationPdf'] = 'https://example.test/uploads/current-spec.pdf';
+$GLOBALS['product']['cataloguePdf'] = 'https://example.test/uploads/current.pdf';
+foreach (array('zh', 'en') as $lang) {
+    ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $quote_html = ob_get_clean();
+    $doc = new DOMDocument(); @$doc->loadHTML('<?xml encoding="UTF-8">' . $quote_html);
+    $xpath = new DOMXPath($doc); $links = $xpath->query('//a[@class="lux-product-quote-link"]');
+    check($links->length === 1 && !str_contains($quote_html, 'data-buy-soon'));
+    $link = $links->item(0);
+    check($link->getAttribute('data-product-quote') === 'Current & "quoted" product · SKU: TEST<&001');
+    $href = $link->getAttribute('href');
+    check(str_starts_with($href, 'https://example.test/' . $lang . '/cooperation/#inquiry&product='));
+    parse_str(parse_url($href, PHP_URL_FRAGMENT), $query);
+    check($query['product'] === 'Current & "quoted" product · SKU: TEST<&001 · Large 125 g');
+}
+$GLOBALS['product']['available'] = false;
+ob_start(); luxureat_render_product_detail('en-current', 'en'); $unavailable = ob_get_clean();
+check(str_contains($unavailable, '<button type="button" disabled>Out of Stock</button>') && !str_contains($unavailable, 'class="lux-product-quote-link"'));
 $GLOBALS['missing'] = true;
 ob_start(); $ok = luxureat_render_product_detail('en-current', 'en'); $html = ob_get_clean();
 check(!$ok && str_contains($html, 'Content is temporarily unavailable.') && !str_contains($html, 'Keep current text'));
