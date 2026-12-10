@@ -88,6 +88,9 @@ for (const height of [800, 900]) {
 }
 const productResult=run({product:true});
 assert(productResult.text.classes.has('lux-section-motion'), 'Plain product-page text uses the same paragraph motion');
+const productParagraph=node({tag:'p',protectedSelector:'.lux-product-detail'});productParagraph.nodeType=1;
+productResult.context.mutate([{addedNodes:[productParagraph]}]);
+assert(productParagraph.classes.has('lux-section-motion'), 'Dynamically loaded product descriptions use paragraph motion while controls remain excluded');
 for (const options of [{reduced:true}, {supported:false}]) assert.equal(run(options).observers.length, 0, 'Reduced-motion and unsupported browsers remain readable without added motion');
 assert(!fs.readFileSync('theme/assets/js/new-arrivals.js','utf8').includes('item.classList.add("lux-new-reveal")'), 'New arrivals uses the same content entrance system');
 const catalogueCSS = fs.readFileSync('theme/assets/css/import-export-catalogues.css', 'utf8');
