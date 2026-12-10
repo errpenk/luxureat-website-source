@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
-const code = source.slice(source.indexOf('function initLuxHomeServiceCards()'), source.indexOf('document.addEventListener("DOMContentLoaded", () => {\n  const productHero'));
+const code = source.slice(source.indexOf('function initLuxHomeServiceCards()'), source.indexOf('document.addEventListener("DOMContentLoaded", () => {\n  initLuxHomeServiceCards();'));
 let touch = true;
 const cards = Array.from({length: 3}, () => {
   const state = new Set();
