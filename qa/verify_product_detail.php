@@ -65,6 +65,7 @@ foreach (array('zh', 'en') as $lang) {
     check(str_starts_with($href, 'https://example.test/' . $lang . '/cooperation/#inquiry&product='));
     parse_str(parse_url($href, PHP_URL_FRAGMENT), $query);
     check($query['product'] === 'Current & "quoted" product · SKU: TEST<&001 · Large 125 g');
+    check($query['sku'] === 'TEST<&001' && $query['format'] === 'Large 125 g');
 }
 $GLOBALS['product']['available'] = false;
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $unavailable = ob_get_clean();
@@ -73,3 +74,8 @@ $GLOBALS['missing'] = true;
 ob_start(); $ok = luxureat_render_product_detail('en-current', 'en'); $html = ob_get_clean();
 check(!$ok && str_contains($html, 'Content is temporarily unavailable.') && !str_contains($html, 'Keep current text'));
 echo "PASS native product template reads current WP prose/nutrition/media roles, keeps URL language prefixes/ratios and shows explicit missing-content state.\n";
+
+check(luxureat_product_document_suffix(array('documentLanguages' => array('cataloguePdf' => 'zh')), 'cataloguePdf', 'en') === ' (Chinese)');
+check(luxureat_product_document_suffix(array('documentLanguages' => array('cataloguePdf' => 'en')), 'cataloguePdf', 'zh') === '（英文）');
+check(luxureat_product_document_suffix(array('documentLanguages' => array('cataloguePdf' => 'zh')), 'cataloguePdf', 'zh') === '');
+check(luxureat_product_document_suffix(array(), 'cataloguePdf', 'en') === '');

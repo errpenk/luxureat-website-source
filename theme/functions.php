@@ -1076,7 +1076,7 @@ function luxureat_static_delay_analytics($tag, $handle, $src) {
     $aliases = luxureat_static_aliases();
     $path = isset($aliases[$path]) ? $aliases[$path] : ($path === '' ? 'zh' : $path);
     if ($handle === 'google_gtagjs' && isset(luxureat_static_routes()[$path])) {
-        return '<script data-lux-analytics-src="' . esc_url($src) . '"></script>';
+        return '<template data-lux-analytics-scripts>' . $tag . '</template>';
     }
     return $tag;
 }
