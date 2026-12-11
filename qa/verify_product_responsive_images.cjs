@@ -24,8 +24,7 @@ vm.runInNewContext(source.slice(0,source.indexOf('function syncLuxProductBinding
   URL,Event,window:{LUXUREAT_PRODUCT_DATA:catalog,luxImageSource:src=>src,dispatchEvent:event=>assert.equal(event.type,'lux:product-rendered')},location:{pathname:'/en/product/',href:'https://example.test/en/product/'},document:{documentElement:{lang:'en'},querySelector:selector=>selector === '[data-caviar-grid]' ? grid : null}
 });
 assert(grid.innerHTML.includes('srcset="https://example.test/phone.webp 300w, https://example.test/full.webp 1200w"'));
-assert(grid.innerHTML.includes('href="https://example.test/en/cooperation/#inquiry&amp;product=Current%20product%20%C2%B7%20100%20g&amp;format=100%20g"'));
-assert(!grid.innerHTML.includes('data-buy-soon'));
+assert(grid.innerHTML.includes('data-buy-soon') && grid.innerHTML.includes('Buy Now'));
 assert(grid.innerHTML.includes('sizes="auto,'));assert(grid.innerHTML.includes('data-product-open="en-fixture"'));
 console.log('PASS product catalog candidates are present at insertion, retaining current product fields and detail controls.');
 

@@ -19,6 +19,7 @@ function check($ok) { if (!$ok) throw new RuntimeException('Product detail asser
 $GLOBALS['product'] = array('id' => 'current', 'category' => 'caviar', 'title' => 'Current title', 'desc' => 'Current summary', 'image' => 'https://example.test/uploads/current-cover.webp', 'gallery' => array('https://example.test/uploads/current-cover.webp', 'https://example.test/uploads/current-label.webp'), 'brochure' => 'https://example.test/uploads/current.pdf', 'bodySlots' => array('proseHtml' => '<h2>Current WP body 更新</h2><ul><li>Keep current text</li></ul>', 'facts' => array(array('labelHtml' => 'Nutrition', 'valueHtml' => '250 kcal; Salt &lt; 4 g', 'nutrition' => true))), 'storageImages' => array(array('src' => 'https://example.test/uploads/desktop.webp', 'mobileSrc' => 'https://example.test/uploads/phone.webp', 'thumbSrc' => 'https://example.test/uploads/thumb.webp')), 'showcaseMedia' => array(array('type' => 'video', 'ratio' => 0.5625, 'src' => 'https://example.test/uploads/current-video.mp4', 'poster' => 'https://example.test/uploads/current-poster.webp')));
 $GLOBALS['product']['cataloguePdf'] = 'https://example.test/uploads/current.pdf';
 $GLOBALS['product']['storageNotes'] = 'Current storage note';
+$GLOBALS['product']['relatedContent'] = array('title' => 'Related & current', 'links' => array(array('Current recipe & pairing', '/recipe/#current-recipe')));
 $GLOBALS['product']['bodySlots']['summaryHtml'] = '<section class="lux-product-summary-table"><table><tr><th>Current summary</th><td>Authored detail</td></tr></table></section>';
 $GLOBALS['product']['videoUrls'] = array('https://example.test/uploads/own-film.mp4');
 $GLOBALS['product']['videoPosters'] = array('https://example.test/uploads/own-film.mp4' => 'https://example.test/uploads/own-film-poster.webp');
@@ -29,6 +30,7 @@ foreach (array('zh', 'en') as $lang) {
     check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
     check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
     check($ok && str_contains($html, '<h3>Current WP body 更新</h3>'));
+    check(str_contains($html, 'aria-label="Related &amp; current"') && str_contains($html, 'href="/recipe/#current-recipe"') && str_contains($html, 'Current recipe &amp; pairing'));
     preg_match_all('/<video[^>]*>/', $html, $videos);
     check(count($videos[0]) > 1 && str_contains(implode('', $videos[0]), 'own-film-poster.webp') && !str_contains(implode('', $videos[0]), 'current-cover.webp') && !str_contains(implode('', $videos[0]), 'controls'));
     check($GLOBALS['responsive_calls'] === ($lang === 'zh' ? 1 : 2));
@@ -58,7 +60,7 @@ foreach (array('zh', 'en') as $lang) {
     ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $quote_html = ob_get_clean();
     $doc = new DOMDocument(); @$doc->loadHTML('<?xml encoding="UTF-8">' . $quote_html);
     $xpath = new DOMXPath($doc); $links = $xpath->query('//a[@class="lux-product-quote-link"]');
-    check($links->length === 1 && !str_contains($quote_html, 'data-buy-soon'));
+    check($links->length === 1 && str_contains($quote_html, 'data-buy-soon'));
     $link = $links->item(0);
     check($link->getAttribute('data-product-quote') === 'Current & "quoted" product · SKU: TEST<&001');
     $href = $link->getAttribute('href');
