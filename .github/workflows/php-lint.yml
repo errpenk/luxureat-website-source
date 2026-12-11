@@ -2,7 +2,7 @@ name: PHP Lint
 on:
   push:
     branches: [main]
-    paths: ['theme/**', 'qa/**', 'scripts/**', 'tools/**', '.github/workflows/php-lint.yml']
+    paths: ['theme/**', 'integrations/**', 'qa/**', 'scripts/**', 'tools/**', '.github/workflows/php-lint.yml']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,6 +19,6 @@ jobs:
       - name: Build native visual theme
         run: npm run theme:check
       - name: Lint native PHP
-        run: find theme -name '*.php' -print0 | xargs -0 -n 1 php -l
+        run: find theme integrations -name '*.php' -print0 | xargs -0 -n 1 php -l
       - name: Verify current WordPress readers and editors
         run: python3 qa/run-native-checks.py
