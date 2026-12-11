@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: LuxurEat Runtime Stability
- * Description: Stage Git theme deployments before switching files and skip disabled traffic maintenance.
- * Version: 1.0.0
+ * Description: Stage Git theme deployments before switching files and keep legacy traffic schema updates compatible.
+ * Version: 1.0.1
  */
 defined('ABSPATH') || exit;
 
@@ -100,12 +100,14 @@ function luxureat_runtime_switch_theme($result, $extra) {
 }
 add_filter('upgrader_install_package_result', 'luxureat_runtime_switch_theme', PHP_INT_MAX, 2);
 
-add_action('init', function () {
-    // The disabled module otherwise retries incompatible schema DDL every five minutes.
-    if (class_exists('baiduseo_cron') && empty(get_option('baiduseo_liuliang')['open'])) {
-        remove_all_actions('baiduseo_traffic_maintenance');
-    }
-}, PHP_INT_MAX);
+function luxureat_runtime_legacy_traffic_ddl($sql) {
+    global $wpdb;
+    // MariaDB 5.5 rejects online-DDL flags; retain the plugin's bounded lock wait.
+    if (strpos($sql, 'ALTER TABLE ' . $wpdb->prefix . 'baiduseo_liuliang ') !== 0
+        || version_compare($wpdb->db_version(), '5.6.6', '>=')) return $sql;
+    return preg_replace('/, ALGORITHM=INPLACE, LOCK=NONE$/D', '', $sql);
+}
+add_filter('query', 'luxureat_runtime_legacy_traffic_ddl');
 
 add_filter('debug_information', function ($info) {
     $info['luxureat-runtime-stability'] = array(
@@ -113,7 +115,7 @@ add_filter('debug_information', function ($info) {
         'fields' => array(
             'lock' => array('label' => 'Request lock', 'value' => is_resource($GLOBALS['luxureat_runtime_lock']) ? 'Ready' : 'Unavailable'),
             'deploy' => array('label' => 'Last staged theme switch (UTC)', 'value' => get_option('luxureat_runtime_last_deploy') ?: 'Not deployed yet'),
-            'traffic' => array('label' => 'Disabled visitor maintenance', 'value' => empty(get_option('baiduseo_liuliang')['open']) ? 'Skipped' : 'Enabled'),
+            'traffic' => array('label' => 'Visitor statistics', 'value' => empty(get_option('baiduseo_liuliang')['open']) ? 'Disabled' : 'Enabled'),
         ),
     );
     return $info;

@@ -16,7 +16,11 @@ function remove_all_actions($hook) { unset($GLOBALS['hooks'][$hook]); }
 function get_option($key) { return $GLOBALS['options'][$key] ?? false; }
 function update_option($key, $value, $autoload = null) { $GLOBALS['options'][$key] = $value; }
 function wp_mail() { throw new Exception('Mail must never be called.'); }
-class baiduseo_cron {}
+class TestDatabase {
+    public $prefix = 'test_'; public $version = '5.5.68';
+    public function db_version() { return $this->version; }
+}
+$wpdb = new TestDatabase();
 class TestFilesystem {
     public $method = 'direct';
     public function delete($path, $recursive = false) {
@@ -88,12 +92,17 @@ try {
     check(proc_close($child) === 0 && file_get_contents($root . '/reader-result') === 'new', 'Waiting reader got complete new theme');
     check(file_get_contents(WP_CONTENT_DIR . '/untouched-data') === 'keep', 'Non-theme data unchanged');
 
-    $hooks['baiduseo_traffic_maintenance'] = array('traffic'); $hooks['baiduseo_cronhook'] = array('search');
-    $options['baiduseo_liuliang'] = array('open' => 1); $hooks['init'][0]();
-    check(isset($hooks['baiduseo_traffic_maintenance']), 'Enabled traffic maintenance remains');
-    $options['baiduseo_liuliang']['open'] = 0; $hooks['init'][0]();
-    check(!isset($hooks['baiduseo_traffic_maintenance']) && isset($hooks['baiduseo_cronhook']), 'Disabled traffic maintenance skipped; search tasks kept');
-    echo "PASS staged deployment, copy failure isolation, package boundaries, concurrent old/new readers, disabled traffic cron and data preservation; no network or mail.\n";
+    $ddl = 'ALTER TABLE test_baiduseo_liuliang ADD INDEX baiduseo_visit_pid (pid, id), ALGORITHM=INPLACE, LOCK=NONE';
+    check(luxureat_runtime_legacy_traffic_ddl($ddl) === 'ALTER TABLE test_baiduseo_liuliang ADD INDEX baiduseo_visit_pid (pid, id)', 'Legacy server keeps indexes without unsupported flags');
+    $other = str_replace('test_baiduseo_liuliang', 'test_other_table', $ddl);
+    check(luxureat_runtime_legacy_traffic_ddl($other) === $other, 'Other tables remain untouched');
+    $select = 'SELECT * FROM test_baiduseo_liuliang';
+    check(luxureat_runtime_legacy_traffic_ddl($select) === $select, 'Traffic reads remain untouched');
+    foreach (array('5.6.6', '8.0.40', '10.11.6') as $version) {
+        $wpdb->version = $version;
+        check(luxureat_runtime_legacy_traffic_ddl($ddl) === $ddl, 'Modern server retains online DDL: ' . $version);
+    }
+    echo "PASS staged deployment, copy failure isolation, package boundaries, concurrent old/new readers, legacy DDL compatibility and data preservation; no network or mail.\n";
 } finally {
     if (isset($GLOBALS['luxureat_runtime_lock']) && is_resource($GLOBALS['luxureat_runtime_lock'])) fclose($GLOBALS['luxureat_runtime_lock']);
     $wp_filesystem->delete($root, true);
