@@ -12,6 +12,7 @@ function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
 function luxureat_cms_post(...$args) { return $GLOBALS['post']; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
+function get_post_thumbnail_id($id) { return 99; }
 function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/current-cover.webp'; }
 function wp_strip_all_tags($v) { return strip_tags($v); }
 function apply_filters($name, $value) { $GLOBALS['detail_filter_calls'] = ($GLOBALS['detail_filter_calls'] ?? 0) + 1; return $value; }
@@ -39,8 +40,10 @@ $GLOBALS['post'] = (object) array('ID' => 1, 'post_status' => 'publish', 'post_p
 $GLOBALS['posts'] = array($GLOBALS['post']);
 $GLOBALS['meta'][1] = array('_luxureat_source_id' => 'en-recipe-current', '_luxureat_lang' => 'en', '_luxureat_recipe_data' => json_encode(array('order' => 0, 'recipe' => array('region' => 'Italy', 'nutritionNote' => 'Separate WP nutrition note'), 'video' => array('attachmentId' => 7, 'src' => 'https://stale.test/old.mp4', 'description' => 'Current WP caption'), 'extraVideoIds' => array(8), 'extraVideoRatios' => array(0.5625))));
 foreach (array(7, 8) as $id) $GLOBALS['attachments'][$id] = (object) array('ID' => $id, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_password' => '', 'post_mime_type' => 'video/mp4');
+$GLOBALS['meta'][99]['_wp_attachment_image_alt'] = '测试料理与蔬菜摆盘';
 $article = luxureat_recipe_article($GLOBALS['post']);
 check($article['title'] === 'Current WP title' && $article['video']['src'] === wp_get_attachment_url(7) && $article['extraVideos'] === array(wp_get_attachment_url(8)));
+check($article['imageAlt'] === '测试料理与蔬菜摆盘');
 $index = (array) luxureat_recipe_data('en')['articles'];
 check(count($index) === 1 && $index['en-recipe-current']['recipe']['ingredients'] === array('Keep fresh eggs') && $index['en-recipe-current']['recipe']['time'] === '10 min');
 foreach (array('bodySlots', 'cmsHtml', 'video', 'extraVideos') as $key) check(!isset($index['en-recipe-current'][$key]));
@@ -107,6 +110,7 @@ $GLOBALS['post']->post_content = '<!-- wp:html --><p>Time: 5 min · Difficulty: 
 $GLOBALS['post']->post_password = '';
 $GLOBALS['attachments'][7]->post_status = 'inherit';
 $GLOBALS['detail_filter_calls'] = 0;
+check($article['imageAlt'] === '测试料理与蔬菜摆盘');
 $index = (array) luxureat_recipe_data('en')['articles'];
 check($GLOBALS['detail_filter_calls'] === 0 && $index['en-recipe-current']['recipe']['ingredients'] === array('Fixture ingredient'));
 check($index['en-recipe-current']['recipe']['time'] === '5 min');
