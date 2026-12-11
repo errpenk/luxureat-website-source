@@ -121,11 +121,11 @@ function harness({response = record, ok = true, pending = false} = {}) {
 
 const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {');
 const jumpEnd = source.indexOf('    const productBack =', jumpStart);
-for (const reduced of [false, true]) {
+for (const reduced of [false, true]) for (const target of ["#lux-product-information", "#lux-product-label"]) {
   let click, prevented=false, scroll, focused;
-  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,'#lux-product-information');return {scrollIntoView:options=>{scroll=options;},focus:options=>{focused=options;}};}},matchMedia:()=>({matches:reduced})};
+  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,target);return {scrollIntoView:options=>{scroll=options;},focus:options=>{focused=options;}};}},matchMedia:()=>({matches:reduced})};
   vm.runInNewContext(source.slice(jumpStart,jumpEnd)+'  });',context);
-  click({target:{closest:()=>({})},preventDefault(){prevented=true;}});
+  click({target:{closest:()=>({getAttribute:()=>target})},preventDefault(){prevented=true;}});
   assert(prevented && scroll.block==='start' && scroll.behavior===(reduced?'auto':'smooth') && focused.preventScroll, 'Summary jumps stay inside the current popup and respect reduced motion');
 }
 
