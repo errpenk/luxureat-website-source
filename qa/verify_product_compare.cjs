@@ -51,15 +51,25 @@ async function load({response=record,ok=true,error}={}) {
     assert(!nativeSwipe.prevented&&!captured.size&&!classes.size,'Touch and pen swipes remain entirely native');
     assert.equal(scroller.scrollLeft,beforeNativeSwipe,'JavaScript must not drive touch momentum');
   }
-  function sharedSelection(lang,hash='',stored='["en-old"]') {
-    const context={lang,URL,URLSearchParams,Set,Array,JSON,storageKey:'selection',location:{hash,href:'https://example.test/en/product/current/?category=test#product-en-current'},sessionStorage:{getItem:()=>stored}};
+  function sharedSelection(lang,hash='',stored='["en-old"]',common=null) {
+    const context={lang,URL,URLSearchParams,Set,Array,JSON,storageKey:'selection',location:{hash,href:'https://example.test/en/product/current/?category=test#product-en-current'},localStorage:{getItem:()=>common},sessionStorage:{getItem:()=>stored}};
     vm.runInNewContext(extract('  const cleanIds =','  let products')+'\nglobalThis.selection={get:()=>selected,set:ids=>selected=cleanIds(ids),url:comparisonUrl,read:sharedIds};',context);return context.selection;
   }
   const shared=sharedSelection('en','#compare=en-a,en-b,en-a,en-c,en-d,zh-other,../unsafe');assert.deepEqual([...shared.get()],['en-a','en-b','en-c']);
   const sharedUrl=new URL(shared.url());assert.equal(sharedUrl.pathname,'/en/product/');assert.equal(sharedUrl.search,'');assert.equal(sharedUrl.hash,'#compare=en-a,en-b,en-c');
   shared.set(['en-c','en-b']);assert.equal(new URL(shared.url()).hash,'#compare=en-c,en-b','Sharing follows the current selection and its order');
-  assert.deepEqual([...sharedSelection('en','#compare=<script>,zh-a,../invalid').get()],[]);
+  assert.deepEqual([...sharedSelection('en','#compare=<script>,zh-a,../invalid').get()],['en-a']);
   assert.deepEqual([...sharedSelection('en').get()],['en-old']);
+  assert.deepEqual([...sharedSelection('zh','','[]','["a","b","a"]' ).get()],['zh-a','zh-b']);
+  assert.deepEqual([...sharedSelection('en','','["en-old"]','[]').get()],[], 'A shared clear must not revive the old per-language selection');
+  assert.deepEqual([...sharedSelection('zh','','["en-old"]','invalid').get()],['zh-old'], 'Legacy IDs migrate to the current language');
+  assert.deepEqual([...sharedSelection('en','','[]','[null,42,"../bad","<script>","zh-a"]' ).get()],['en-a']);
+  const selectionEvents={}, savedSync=[], syncContext={storageKey:'selection',storedIds:()=>['zh-a','zh-gone'],products:{'zh-a':{}},selected:[],Object,window:{addEventListener:(type,fn)=>{selectionEvents[type]=fn;}},document:{addEventListener(){}},sync:persist=>savedSync.push(persist),dialog:{open:true},refresh(){syncContext.refreshed=(syncContext.refreshed||0)+1;}};
+  vm.createContext(syncContext);
+  vm.runInContext(source.slice(source.indexOf('  const restoreSelection ='),source.indexOf('  sync();',source.indexOf('  const restoreSelection ='))),syncContext);
+  selectionEvents.storage({key:'other'});assert.equal(savedSync.length,0);
+  selectionEvents.storage({key:'selection'});assert.deepEqual([...syncContext.selected],['zh-a']);assert.deepEqual(savedSync,[false]);assert.equal(syncContext.refreshed,1);
+  selectionEvents.pageshow({persisted:true});assert.equal(syncContext.refreshed,2);
   const zhShare=sharedSelection('zh','#compare=zh-a,zh-b');assert.equal(new URL(zhShare.url()).pathname,'/product/');
   const shareSource=fs.readFileSync('theme/assets/js/reader-share.js','utf8');const helpers=shareSource.slice(shareSource.indexOf('  const shareUrl ='),shareSource.indexOf('  const showShareQr ='));
   const assetContext={URL,document:{currentScript:{src:'https://example.test/theme/assets/js/reader-share.js?ver=123'}}};

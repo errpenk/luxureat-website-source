@@ -54,6 +54,7 @@
     "verify_font_wait",
     "verify_catalogue_prefetch",
     "verify_product_compare",
-    "verify_quote_analytics"
+    "verify_quote_analytics",
+    "verify_product_filters"
   ]
 }
