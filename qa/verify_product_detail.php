@@ -31,7 +31,8 @@ foreach (array('zh', 'en') as $lang) {
     check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
     check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
     check($ok && str_contains($html, '<h3>Current WP body 更新</h3>'));
-    check(str_contains($html, '<p class="lux-product-subtitle">Nome &amp; &quot;current&quot;</p>'));
+    check(!str_contains($html, 'lux-product-subtitle'));
+    check(!str_contains($html, 'href="#lux-product-label"'));
     check(str_contains($html, 'aria-label="Related &amp; current"') && str_contains($html, 'href="/recipe/#current-recipe"') && str_contains($html, 'Current recipe &amp; pairing'));
     preg_match_all('/<video[^>]*>/', $html, $videos);
     check(count($videos[0]) > 1 && str_contains(implode('', $videos[0]), 'own-film-poster.webp') && !str_contains(implode('', $videos[0]), 'current-cover.webp') && !str_contains(implode('', $videos[0]), 'controls'));
@@ -46,6 +47,13 @@ unset($GLOBALS['product']['cataloguePdf']);
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $no_pdf = ob_get_clean();
 check(str_contains($no_pdf, '#lux-product-information'));
 $saved_summary = $GLOBALS['product']['bodySlots']['summaryHtml'];
+$GLOBALS['product']['bodySlots']['summaryHtml'] .= '<figure id="lux-product-label"><img src="https://example.test/label.png" alt="测试中文标签"></figure>';
+foreach (array('zh', 'en') as $lang) {
+    ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $with_label = ob_get_clean();
+    check(str_contains($with_label, 'href="#lux-product-label"') && str_contains($with_label, $lang === 'zh' ? '查看产品标签' : 'View Product Label'));
+    check(strpos($with_label, 'href="#lux-product-information"') < strpos($with_label, 'href="#lux-product-label"'));
+}
+$GLOBALS['product']['bodySlots']['summaryHtml'] = $saved_summary;
 $GLOBALS['product']['bodySlots']['summaryHtml'] = '';
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $without_summary = ob_get_clean();
 check(!str_contains($without_summary, '#lux-product-information') && !str_contains($without_summary, 'lux-product-summary-rule'));
