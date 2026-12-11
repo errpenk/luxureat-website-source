@@ -24,7 +24,8 @@
     "verify_root_metadata_publish",
     "verify_search_submissions",
     "verify_newsletter_challenge",
-    "verify_analytics_delay"
+    "verify_analytics_delay",
+    "verify_media_review"
   ],
   "node": [
     "verify_academy_runtime",
