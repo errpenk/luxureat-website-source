@@ -38,12 +38,13 @@ function checkBack(arrival, kind, localSteps, depth, hidden) {
 }
 for (const kind of ['reader', 'product']) {
   checkBack(null, kind, 0, 0, true);
-  checkBack(null, kind, 1, 1, true);
+  checkBack(null, kind, 1, 1, false);
   checkBack(null, kind, 2, 2, false);
   const firstLink = {panel: kind, depth: 1, fromReader: true};
-  checkBack(firstLink, kind, 0, 1, true);
+  checkBack(firstLink, kind, 0, 1, false);
   checkBack(firstLink, kind, 1, 2, false);
   checkBack({...firstLink, depth: 2}, kind, 0, 2, false);
-  checkBack({panel: kind, fromReader: true}, kind, 0, 1, true);
+  checkBack({panel: kind, fromReader: true}, kind, 0, 1, false);
+  checkBack({panel: kind, depth: 1, fromReader: false}, kind, 0, 1, true);
 }
-console.log('PASS Back appears from the second reading link across documents and within a reader.');
+console.log('PASS Back appears on the second text view, including the first link followed within a reader.');
