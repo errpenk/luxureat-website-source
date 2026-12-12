@@ -139,6 +139,7 @@ require_once __DIR__ . '/page-background.php';
 require_once __DIR__ . '/shared-content.php';
 require_once __DIR__ . '/collection-pages.php';
 require_once __DIR__ . '/native-seo.php';
+require_once __DIR__ . '/reading-metadata-upgrade.php';
 require_once __DIR__ . '/legacy-media.php';
 require_once __DIR__ . '/native-links.php';
 require_once __DIR__ . '/root-metadata.php';
@@ -1422,6 +1423,9 @@ function luxureat_static_refresh_changed_routes() {
     $route_version = md5(wp_json_encode(array(luxureat_static_routes(), luxureat_static_aliases(), '__LUXUREAT_BUILD_ID__')));
     if (get_option('luxureat_static_route_version') === $route_version) {
         return;
+    }
+    if (!get_option('luxureat_reading_metadata_upgraded_v1') && !wp_next_scheduled('luxureat_upgrade_reading_metadata')) {
+        wp_schedule_single_event(time(), 'luxureat_upgrade_reading_metadata');
     }
     flush_rewrite_rules(false);
     if (function_exists('wp_cache_clear_cache')) {
