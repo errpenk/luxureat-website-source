@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
-import requests, json, time, threading, re, os
+import requests, json, time, threading, re, hashlib
+from datetime import datetime, timezone
 from html import unescape
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
@@ -18,17 +19,25 @@ def check(url):
         r=local.session.get(url,timeout=(8,18))
         s=r.text
         headers={k:r.headers[k][:180] for k in ['Server','Retry-After','Content-Type','Content-Encoding','X-Request-ID','X-Cache','X-Powered-By','Cache-Control'] if k in r.headers}
-        row=dict(path=urlsplit(url).path,status=r.status_code,seconds=round(time.monotonic()-start,2),bytes=len(r.content),headers=headers)
+        row=dict(at=datetime.now(timezone.utc).isoformat(),path=urlsplit(url).path,status=r.status_code,seconds=round(time.monotonic()-start,2),bytes=len(r.content),headers=headers)
         if r.status_code>=400:
             row['markers']=[k for k in body_markers if k.lower() in s.lower()]
-            row['generic_error_text']=re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]+>',' ',s))).strip()[:450] if len(s)<4500 and not re.search(r'(?:password|secret|token|/home/|/var/|stack trace|SQLSTATE|authorization)',s,re.I) else ''
+            row['body_sha256']=hashlib.sha256(r.content).hexdigest()
         else: row['complete']=('</html>' in s.lower() and bool(re.search(r'<h1\b',s,re.I))) if '/robots.txt' not in url else bool('User-agent:' in s)
         return row
     except requests.RequestException as e: return dict(path=urlsplit(url).path,status=0,error=type(e).__name__)
+sitemap=requests.get(base+'/sitemap.xml',timeout=15)
+sitemap.raise_for_status()
+urls=[e.text for e in ET.fromstring(sitemap.content).findall('{*}url/{*}loc') if urlsplit(e.text).netloc=='luxureat.cn']
+urls=list(dict.fromkeys(failed+urls))
+local=threading.local()
 out=[]
-for workers,urls in [(4,failed)]:
-    local=threading.local()
-    with ThreadPoolExecutor(workers) as pool: rows=list(pool.map(check,urls))
-    out.append(dict(workers=workers,rows=rows));print(workers,Counter(r['status'] for r in rows),[r for r in rows if r['status']>=400][:2],flush=True)
-    time.sleep(2)
+with ThreadPoolExecutor(4) as pool:
+    for position in range(0,len(urls),16):
+        rows=list(pool.map(check,urls[position:position+16]))
+        out.extend(rows)
+        if sum(r['status']!=200 for r in rows)>=5:
+            print('Paused after repeated failures in this batch',flush=True)
+            break
 json.dump(out,open('result-availability.json','w'))
+print('Pages checked',len(out),'sitemap count',len(urls),'HTTP',dict(Counter(r['status'] for r in out)),flush=True)
