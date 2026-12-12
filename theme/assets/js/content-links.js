@@ -87,8 +87,7 @@ document.addEventListener('click', (event) => {
     const link = event.target.closest?.('a[href]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
         (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-    if (!link.closest('main, .lux-reader-body, .lux-product-body, .lux-gallery-caption') ||
-        link.closest('.lux-header, footer, [data-reader-open], [data-product-open], [data-event-open], [data-news-open], [data-lux-native-page], .lux-breadcrumb')) return;
+    if (link.closest('#wpadminbar, [data-reader-open], [data-product-open], [data-event-open], [data-news-open]')) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || documentUrl(url) === documentUrl(location) ||
         /\/(?:wp-(?:admin|content|includes|json)|feed)(?:\/|$)|\/[^/]+\.[a-z0-9]+$/i.test(url.pathname)) return;
