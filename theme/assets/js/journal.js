@@ -737,7 +737,7 @@ async function initLuxReader() {
   let restoringEntry = true;
   let returnPosition;
   const enterView = (id, push, preserveStack = false) => {
-    if (push && currentId && currentId !== id) stack.push({ id: currentId, top: body.scrollTop });
+    if (push && currentId && currentId !== id) stack.push({ id: currentId, ...window.luxReaderPosition(body) });
     else if (!push && !preserveStack) stack.length = 0;
     if (restoringEntry) {
       const prior = history.state?.luxReaderTrail;
@@ -769,7 +769,7 @@ async function initLuxReader() {
     body.scrollTop = 0;
     if (!body.querySelector(".lux-reader-loading")) {
       history.replaceState({ ...history.state, luxReaderTrail: { id: currentId, parents: stack.slice() } }, "");
-      if (returnPosition?.id === currentId) body.scrollTop = returnPosition.top;
+      if (returnPosition?.id === currentId) window.luxRestoreReaderPosition(body, returnPosition);
       returnPosition = null;
       window.luxRestoreLinkPosition?.(body);
     }

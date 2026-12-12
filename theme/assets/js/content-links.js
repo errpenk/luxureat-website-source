@@ -70,9 +70,53 @@ const luxArticleReaderHref = (href) => {
     }
   } catch { /* Native links also work without session storage. */ }
 
+  let readerTrigger;
+  const anchorPosition = (scope, link) => {
+    if (!link || !scope.contains(link)) return {};
+    const peers = [...scope.querySelectorAll('a[href]')].filter(a => a.href === link.href);
+    return { link: link.href, occurrence: peers.indexOf(link), offset: link.getBoundingClientRect().top };
+  };
+  window.luxReaderPosition = panel => ({ top: panel.scrollTop, ...anchorPosition(panel, readerTrigger) });
+
+  // Images and web fonts can move the tapped link after the WordPress body mounts.
+  // Keep that link at its previous viewport offset until the reader interacts again.
+  let stopAligning;
+  const alignAnchor = (scope, saved) => {
+    stopAligning?.();
+    if (!saved.link) return;
+    const link = [...scope.querySelectorAll('a[href]')].filter(a => a.href === saved.link)[saved.occurrence];
+    if (!link) return;
+    const url = location.href;
+    const controller = new AbortController();
+    const align = () => {
+      if (controller.signal.aborted) return;
+      if (!link.isConnected || location.href !== url) { stop(); return; }
+      if (!link.getClientRects().length) return;
+      const delta = link.getBoundingClientRect().top - saved.offset;
+      if (Math.abs(delta) > 0.5) (scope === document ? window : scope).scrollBy({ top: delta, behavior: 'instant' });
+    };
+    const observer = new ResizeObserver(align);
+    const stop = () => { observer.disconnect(); controller.abort(); clearTimeout(timer); };
+    const timer = setTimeout(stop, 8000);
+    stopAligning = stop;
+    for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'pagehide']) {
+      window.addEventListener(type, stop, { capture: true, passive: true, signal: controller.signal });
+    }
+    observer.observe(scope === document ? document.body : scope.firstElementChild || scope);
+    scope.addEventListener('load', align, { capture: true, signal: controller.signal });
+    document.fonts?.ready.then(align);
+    align();
+    requestAnimationFrame(align);
+  };
+  window.luxRestoreReaderPosition = (panel, saved) => {
+    panel.scrollTo({ top: saved.top, behavior: 'instant' });
+    alignAnchor(panel, saved);
+  };
+
   let departing;
   document.addEventListener('click', (event) => {
     const link = event.target.closest?.('a[href]');
+    if (link?.closest('.lux-reader-body')) readerTrigger = link;
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
         (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     if (link.closest('#wpadminbar, [data-reader-open], [data-product-open], [data-event-open], [data-news-open]')) return;
@@ -93,11 +137,10 @@ const luxArticleReaderHref = (href) => {
       target = url;
     }
     const scope = panel || document;
-    const peers = [...scope.querySelectorAll('a[href]')].filter(a => a.href === link.href);
     const saved = {
       url: location.href, windowY: scrollY, top: panel?.scrollTop || 0,
       panel: panel?.classList.contains('lux-reader-body') ? 'reader' : panel ? 'product' : '',
-      link: link.href, occurrence: peers.indexOf(link), offset: link.getBoundingClientRect().top,
+      ...anchorPosition(scope, link),
     };
     departing = { from: location.href, to: target.href, panel: isArticle ? 'reader' : panelFor(target), fromReader: saved.panel === 'reader', sourceKey: window.navigation?.currentEntry?.key };
     history.replaceState({ ...history.state, luxLinkScroll: saved }, '');
@@ -144,13 +187,8 @@ const luxArticleReaderHref = (href) => {
     restore = null;
     const scope = panel || document;
     window.scrollTo({ top: saved.windowY, behavior: 'instant' });
-    if (panel) panel.scrollTo({ top: saved.top, behavior: 'instant' });
-    const link = [...scope.querySelectorAll('a[href]')].filter(a => a.href === saved.link)[saved.occurrence];
-    if (link?.getClientRects().length) {
-      const delta = link.getBoundingClientRect().top - saved.offset;
-      if (panel) panel.scrollBy({ top: delta, behavior: 'instant' });
-      else window.scrollBy({ top: delta, behavior: 'instant' });
-    }
+    if (panel) window.luxRestoreReaderPosition(panel, saved);
+    else alignAnchor(scope, saved);
   };
   addEventListener('pageshow', (event) => {
     closing = false;

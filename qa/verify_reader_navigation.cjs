@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const journal = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
 const enterView = journal.slice(journal.indexOf('  const enterView ='), journal.indexOf('  const setReaderHash ='));
 function reader(state) {
-  const context = { history: { state }, body: { scrollTop: 0 }, stack: [], currentId: '', restoringEntry: true };
+  const context = { window: {luxReaderPosition: panel => ({top: panel.scrollTop})}, history: { state }, body: { scrollTop: 0 }, stack: [], currentId: '', restoringEntry: true };
   vm.runInNewContext(enterView + '\nthis.enter = enterView;', context);
   return context;
 }
