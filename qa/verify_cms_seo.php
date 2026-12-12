@@ -22,7 +22,7 @@ function get_post_meta($id,$key,$single) { return $GLOBALS['metadata'][$id][$key
 function metadata_exists($type,$id,$key) { return array_key_exists($key,$GLOBALS['metadata'][$id] ?? array()); }
 function wp_strip_all_tags($text) { return strip_tags($text); }
 function wpseo_replace_vars($text,$post) { return str_replace(array('%%title%%','%%term_title%%'),array($post->post_title ?? '',$post->name ?? ''),$text); }
-function wp_get_post_terms(...$args) { return array('Native tag'); }
+function wp_get_post_terms($id, ...$args) { $GLOBALS['tag_reads'][] = $id; return array('Native tag'); }
 function is_wp_error($value) { return false; }
 function luxureat_content_route_available($route) { foreach ($GLOBALS['posts'] as $p) if (($GLOBALS['metadata'][$p->ID]['_luxureat_route']??$GLOBALS['metadata'][$p->ID]['_luxureat_migration_route']??'')===$route) return $p->post_status==='publish'&&$p->post_password===''; return false; }
 function luxureat_static_current_path() { return $GLOBALS['route']; }
@@ -49,6 +49,15 @@ function get_option($key, $default=false) { return $GLOBALS['geo_options'][$key]
 function get_queried_object() { return $GLOBALS['geo_queried_object'] ?? null; }
 require __DIR__.'/../theme/native-seo.php';
 $c = luxureat_static_seo_catalog();
+check($c['en/product/current']['product_layout'] === 'product', 'Standard products use the product layout.');
+$metadata[3]['_luxureat_product_data'] = json_encode(array_merge(json_decode($metadata[3]['_luxureat_product_data'], true), array('category'=>'caviar')));
+$GLOBALS['luxureat_resolved_routes'] = array('stale layout');
+$luxureat_seo_catalog = null;
+$c = luxureat_static_seo_catalog();
+check(!isset($GLOBALS['luxureat_resolved_routes']) && $c['en/product/current']['product_layout'] === 'product-caviar', 'A rebuilt native catalog drops stale layouts and honors an edited product category.');
+check(empty($GLOBALS['tag_reads']), 'Building the route catalog must not query tags for every record.');
+check(luxureat_cms_seo_overrides('en/blog/current', false)['title'] === $c['en/blog/current']['title'] && empty($GLOBALS['tag_reads']), 'Title and description need no tags.');
+check(luxureat_cms_seo_overrides('en/blog/current')['keywords'] === array('Native tag') && $GLOBALS['tag_reads'] === array(1), 'Read only the requested post tags.');
 check(count($c)===4&&!isset($c['en/duplicate'],$c['en/unsafe?preview=1']), 'Reject ambiguous and malformed routes.');
 check($c['en/blog/current']['title']==='Curated title'&&$c['en/blog/current']['description']==='', 'Explicit empty native SEO never revives source copy.');
 check($c['blog/current']['title']==='Current native title', 'Missing native field derives from the current native title.');
