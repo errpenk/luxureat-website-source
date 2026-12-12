@@ -33,6 +33,7 @@
     "verify_news_runtime",
     "verify_product_runtime",
     "verify_recipe_reader",
+    "verify_reader_navigation",
     "verify_event_utils",
     "verify_event_reader",
     "verify_story_reader",

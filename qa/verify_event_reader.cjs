@@ -3,10 +3,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
 const start = source.indexOf('  const renderEvent = async');
-const prefix = source.slice(start, source.indexOf('    if (push && currentId) stack.push(currentId);', start));
+const prefix = source.slice(start, source.indexOf('    archiveOrigin = false;', start));
 const record = {source: 'event-one', lang: 'en', kind: 'event', cmsHtml: '<section><h3>Current WP heading</h3><p>Current prose</p></section><blockquote>Current quote</blockquote>', event: {id: 'event-one', en: {articleTitle: 'Current WP title'}}};
 async function run({value = record, ok = true, cancel = false, missingIndex = false} = {}) {
-  const context = {showReaderLoading: () => {}, readerRequest: 0, events: missingIndex ? [] : [{id: 'event-one', en: {sections: [['Forbidden old heading', 'Old prose']], quote: 'Forbidden old quote'}}], window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'}, lang: 'en', body: {innerHTML: ''}, labels: () => ({}), escapeHtml: s => s, shown: 0, showReader: () => {context.failedShown = true;}, fetch: async (url, options) => {context.call = {url, options}; if (cancel) context.readerRequest++; return {ok, json: async () => value};}};
+  const context = {enterView() {}, showReaderLoading: () => {}, readerRequest: 0, events: missingIndex ? [] : [{id: 'event-one', en: {sections: [['Forbidden old heading', 'Old prose']], quote: 'Forbidden old quote'}}], window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'}, lang: 'en', body: {innerHTML: ''}, labels: () => ({}), escapeHtml: s => s, shown: 0, showReader: () => {context.failedShown = true;}, fetch: async (url, options) => {context.call = {url, options}; if (cancel) context.readerRequest++; return {ok, json: async () => value};}};
   vm.createContext(context);vm.runInContext(prefix + '\nshown++; globalThis.loaded = event; }; globalThis.render = renderEvent;', context); await context.render('event-one'); return context;
 }
 (async () => {
