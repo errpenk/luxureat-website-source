@@ -71,3 +71,30 @@ for (const seasonal of [false,true]) {
  assert.equal(attrs.srcset,undefined,'Replacing a cover must remove stale responsive candidates');
 }
 console.log('PASS seasonal cards use article identity and product focal position while independent feature cards retain their presentation.');
+
+// Related-card presentation follows the destination article, in both reader paths.
+{
+ const setStart=source.indexOf('  const caviarSpeciesSlugs =');
+ const speciesCode=source.slice(setStart,source.indexOf('\n',setStart));
+ const marker='article.related.map((relatedId) => {';
+ const ending='}).join("")';
+ const blocks=[];
+ for(let offset=source.indexOf(marker);offset!==-1;offset=source.indexOf(marker,offset+marker.length)) {
+  const end=source.indexOf(ending,offset);assert(end>offset);blocks.push(source.slice(offset,end+ending.length));
+ }
+ assert.equal(blocks.length,2,'Exercise both native CMS and structured article recommendations');
+ const species=['beluga-caviar','baerii-caviar','kaluga-amur-caviar','white-sturgeon-caviar','sevruga-caviar','oscetra-caviar'];
+ for(const block of blocks)for(const lang of ['zh','en'])for(const parent of ['sample-article',...species]) {
+  const entries=[...species,'sample-ordinary','sample-wide'].map((slug,index)=>[`${lang}-academy-${slug}`,{slug,title:`Sample ${index}`,imageHtml:'<img src="/sample.png" alt="Sample">',wideCover:slug==='sample-wide'}]);
+  const articles=Object.fromEntries(entries);
+  const context={Set,articles,article:{slug:parent,related:[...entries.map(([id])=>id),`${lang}-academy-missing`]},escapeHtml:s=>String(s),copy:{read:'Read'},topicArt:()=>''};
+  vm.runInNewContext(speciesCode+'\nhtml='+block+';',context);
+  const cards=[...context.html.matchAll(/<button\b([^>]*)>/g)];assert.equal(cards.length,entries.length,'Missing recommendations remain omitted');
+  for(const [,attributes]of cards) {
+   const id=attributes.match(/data-reader-related="([^"]+)"/)[1];
+   assert.equal(attributes.includes('is-caviar-species-related'),species.includes(articles[id].slug),'Only the six destination identities receive the contained-image treatment');
+   if(articles[id].wideCover)assert(attributes.includes('is-wide-cover'),'Unrelated authored wide-cover presentation is retained');
+  }
+ }
+ console.log('PASS six-species recommendation framing follows each destination across languages and both reader paths, without leaking the parent style.');
+}
