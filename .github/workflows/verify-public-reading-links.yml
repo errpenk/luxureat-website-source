@@ -1,0 +1,21 @@
+name: Verify public reading links
+on:
+  push:
+    branches: [codex/verify-public-reading-links]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests beautifulsoup4 playwright
+      - run: playwright install chromium --with-deps
+      - run: python -u qa/public_reading_check.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: front-end-checks
+          path: result*.json
+          retention-days: 1
