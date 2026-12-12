@@ -93,10 +93,16 @@ $index = luxureat_academy_data('en');
 check($index['order'] === array('test') && $index['articles']->{'en-academy-test'}['title'] === 'Edited & current');
 check(!isset($index['articles']->{'en-academy-test'}['cmsHtml']));
 check(luxureat_content_route_available('en/blog/test') === true);
+$old_guide = '/en/blog/#reader-en-academy-test';
+check(luxureat_product_guide_href($old_guide, 'en') === 'https://example.test/en/blog/test/');
+check(luxureat_product_guide_href($old_guide, 'zh') === $old_guide);
+foreach (array('/en/blog/test/', '/blog/#reader-en-academy-test', '/en/recipe/#reader-en-academy-test', '/en/blog/#reader-en-academy-missing', 'https://example.org/#reader-en-academy-test') as $other)
+    check(luxureat_product_guide_href($other, 'en') === $other);
 foreach (array('draft', 'private', 'trash', 'future') as $status) {
     $GLOBALS['post']->post_status = $status;
     check(count(luxureat_content_search(array('lang' => 'en'))->data) === 1);
     check(luxureat_content_route_available('en/blog/test') === false);
+    check(luxureat_product_guide_href($old_guide, 'en') === $old_guide);
 }
 $GLOBALS['post']->post_status = 'publish';
 $GLOBALS['post']->post_password = 'protected';
