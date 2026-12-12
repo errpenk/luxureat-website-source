@@ -883,7 +883,7 @@ function luxureat_static_assets() {
         'chat' => array('src' => 'assets/js/chat.js', 'dependencies' => array('core')),
         'home-interactions' => array('src' => 'assets/js/home-interactions.js', 'dependencies' => array()),
         'new-arrivals' => array('src' => 'assets/js/new-arrivals.js', 'dependencies' => array()),
-        'reader-share' => array('src' => 'assets/js/reader-share.js', 'dependencies' => array('core')),
+        'reader-share' => array('src' => 'assets/js/reader-share.js', 'dependencies' => array('core', 'content-links')),
         'products' => array('src' => 'assets/js/products.js', 'dependencies' => array('product-data', 'reader-share')),
         'product-compare' => array('src' => 'assets/js/product-compare.js', 'dependencies' => array('reader-share')),
         'buy-soon' => array('src' => 'assets/js/buy-soon.js', 'dependencies' => array()),
@@ -998,11 +998,17 @@ function luxureat_static_assets() {
         $dependencies = array_map(function ($dependency) {
             return 'luxureat-' . $dependency;
         }, $script['dependencies']);
+        $version = filemtime($source);
+        if ($handle === 'core') {
+            $version .= '.' . filemtime($theme_dir . '/assets/js/engagement.js');
+        } elseif ($handle === 'academy') {
+            $version .= '.' . filemtime($theme_dir . '/assets/js/journal.js');
+        }
         wp_enqueue_script(
             'luxureat-' . $handle,
             $theme_uri . '/' . $script['src'],
             $dependencies,
-            filemtime($source) . ($handle === 'core' ? '.' . filemtime($theme_dir . '/assets/js/engagement.js') : ''),
+            $version,
             true
         );
         $cms_kinds = array( 'academy-index' => 'blog', 'gallery-data' => 'gallery', 'brand-news-data' => 'news');

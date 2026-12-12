@@ -24,3 +24,26 @@ const fresh = reader(reloaded.history.state);
 fresh.enter('unrelated', false);
 assert.equal(fresh.stack.length, 0, 'Another text must not inherit stale Back steps');
 console.log('PASS nested reader position, reload, retry and fresh entry.');
+
+const links = fs.readFileSync('theme/assets/js/content-links.js', 'utf8');
+const controls = links.slice(links.indexOf('  window.luxUpdateReaderBack ='), links.indexOf('  let closing ='));
+function checkBack(arrival, kind, localSteps, depth, hidden) {
+  const panel = { dataset: {} };
+  const button = {};
+  const context = { window: {}, arrival };
+  vm.runInNewContext(controls, context);
+  context.window.luxUpdateReaderBack(panel, button, kind, localSteps);
+  assert.equal(panel.dataset.linkDepth, String(depth));
+  assert.equal(button.hidden, hidden);
+}
+for (const kind of ['reader', 'product']) {
+  checkBack(null, kind, 0, 0, true);
+  checkBack(null, kind, 1, 1, true);
+  checkBack(null, kind, 2, 2, false);
+  const firstLink = {panel: kind, depth: 1, fromReader: true};
+  checkBack(firstLink, kind, 0, 1, true);
+  checkBack(firstLink, kind, 1, 2, false);
+  checkBack({...firstLink, depth: 2}, kind, 0, 2, false);
+  checkBack({panel: kind, fromReader: true}, kind, 0, 1, true);
+}
+console.log('PASS Back appears from the second reading link across documents and within a reader.');

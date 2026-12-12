@@ -37,7 +37,7 @@ for (const lang of ['zh', 'en']) {
   assert.equal(scrolled, 'inquiry');
 }
 
-const loader = source.slice(source.indexOf('  let detailRequest ='), source.indexOf('    if (push && !detail.hidden'));
+const loader = source.slice(source.indexOf('  let detailRequest ='), source.indexOf('    const labels = copy();', source.indexOf('  let detailRequest =')));
 const close = source.slice(source.indexOf('  const close = () => {', source.indexOf('  let detailRequest =')), source.indexOf('\n  window.addEventListener("resize", syncRecentNav)'));
 const listeners = source.slice(source.indexOf('  window.addEventListener("popstate",'), source.indexOf('\n  const initialId ='));
 const product = {id: 'current', title: 'Index title', bodySlots: {proseHtml: 'Old cached body', facts: []}};
