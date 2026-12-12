@@ -4,6 +4,7 @@ from xml.etree import ElementTree as ET
 import json
 import re
 import threading
+import time
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
@@ -14,7 +15,17 @@ sessions = threading.local()
 def get(url):
     if not hasattr(sessions, 'client'):
         sessions.client = requests.Session()
-    response = sessions.client.get(url, timeout=(9, 20))
+        sessions.client.headers['User-Agent'] = 'LuxurEatSiteAudit/1.0 (+https://luxureat.cn/)'
+    for attempt in range(4):
+        response = sessions.client.get(url, timeout=(9, 20))
+        if response.status_code < 500:
+            break
+        title = BeautifulSoup(response.content[:10000], 'html.parser').title
+        if attempt == 0:
+            print('Transient response', response.status_code, urlsplit(url).path, str(title)[:150], response.headers.get('server'), flush=True)
+        sessions.client.close()
+        if attempt < 3:
+            time.sleep(2 ** attempt)
     response.raise_for_status()
     return response.content
 
@@ -38,7 +49,7 @@ def check(row):
     except Exception as error:
         return dict(url=url, error=str(error))
 
-with ThreadPoolExecutor(4) as pool:
+with ThreadPoolExecutor(3) as pool:
     result = list(pool.map(check, pages))
 with open('result-pages.json', 'w') as f:
     json.dump(result, f, ensure_ascii=False)
@@ -72,3 +83,6 @@ with sync_playwright() as pw:
     print(tests)
     with open('result-browser.json','w') as f:
         json.dump(tests,f)
+
+if any('error' in row for row in result + tests):
+    raise SystemExit(1)
