@@ -34,7 +34,9 @@ function get_the_post_thumbnail_url($id,$size) { return 'https://example.test/up
 function luxureat_static_url($route) { return 'https://example.test/'.$route.'/'; }
 function home_url() { return 'https://example.test'; }
 function wp_parse_url($url,$part) { return parse_url($url,$part); }
-function get_the_modified_date($format,$post) { return '2026-12-07T10:00:00+00:00'; }
+function get_the_modified_date($format,$post) { return $post->fixture_modified ?? '2026-12-07T10:00:00+00:00'; }
+function update_post_meta($id,$key,$value) { $GLOBALS['metadata'][$id][$key]=$value; }
+function add_post_meta($id,$key,$value,$unique=false) { if (!$unique || !metadata_exists('post',$id,$key)) update_post_meta($id,$key,$value); }
 function esc_xml($value) { return htmlspecialchars($value,ENT_QUOTES|ENT_XML1,'UTF-8'); }
 function current_user_can($cap) { return !in_array($cap, $GLOBALS['denied_caps'] ?? array(), true); }
 function wp_die($message,...$args) { throw new RuntimeException($message); }
@@ -85,6 +87,22 @@ check(luxureat_seo_geo_schema($posts[1], 'en/blog/current') === null, 'Protected
 echo "GEO homepage, page and post configuration, invalid input and switches passed.\n";
 
 $geo_options['baiduseo_geo_common']['switchState']['schema'] = 1;
+$posts[1]->post_password = '';
+$previous_geo = $metadata[1]['baiduseo_geo_post'];
+$before = clone $posts[1]; $before->post_content = 'Original text';
+$after = clone $before; $after->fixture_modified = '2026-12-09T12:15:00+00:00';
+$record_date = $actions['post_updated'][0];
+$record_date(1,$after,$before);
+check(luxureat_blog_modified_date($after) === get_the_modified_date('c',$before),'Metadata-only edits preserve the historical content date.');
+$after->post_content = 'Revised text'; $record_date(1,$after,$before);
+$article_node = array('@type'=>'Article','url'=>'https://example.test/en/blog/current/','datePublished'=>'original','dateModified'=>'stale');
+$other_node = array_merge($article_node,array('url'=>'https://example.test/other/'));
+$custom = array('@context'=>'https://schema.org','@graph'=>array($other_node,$article_node));
+$metadata[1]['baiduseo_geo_post']['form']['customSchemaJson'] = json_encode($custom);
+$fixed = luxureat_seo_geo_schema($posts[1]);
+check($fixed['@graph'][0] === $other_node && $fixed['@graph'][1]['datePublished']==='original' && $fixed['@graph'][1]['dateModified']===$after->fixture_modified,'Update only the current article and preserve its publication date.');
+$metadata[1]['baiduseo_geo_post'] = $previous_geo;
+
 $geo_options['baiduseo_geo_cate_9'] = array('enabled'=>true,'activeSchemaMode'=>'custom','form'=>array('customSchemaJson'=>json_encode($geo)));
 $geo_queried_object = (object) array('taxonomy'=>'category','term_id'=>9);
 check(luxureat_seo_geo_yoast_graph(array()) === $geo['@graph'], 'Category archives use their saved collection graph.');
