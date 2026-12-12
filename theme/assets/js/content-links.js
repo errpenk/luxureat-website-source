@@ -46,18 +46,6 @@ const luxArticleReaderHref = (href) => {
   if (kind === 'blog' && slug === 'tartare') return `${prefix}/blog/#tartare`;
   return kind === 'news' ? `${prefix}/brand/#news-${slug}` : `${prefix}/${kind}/#reader-${lang}-${kind === 'blog' ? 'academy' : 'recipe'}-${slug}`;
 };
-document.addEventListener('click', (event) => {
-  const link = event.target.closest('a[href]');
-  if (event.defaultPrevented || !link || event.button > 0) return;
-  if ((link.target && link.target !== '_self') || link.hasAttribute('download') || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const url = new URL(link.href);
-  if (url.pathname === location.pathname && url.search === location.search) return;
-  const href = luxArticleReaderHref(link.href);
-  if (!href) return;
-  event.preventDefault();
-  location.assign(href);
-});
-
 // Carry the source through a real document navigation. Once claimed, it belongs
 // to this history entry (including reload/Forward), not to a tab-wide URL stack.
 (() => {
@@ -89,17 +77,21 @@ document.addEventListener('click', (event) => {
         (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
     if (link.closest('#wpadminbar, [data-reader-open], [data-product-open], [data-event-open], [data-news-open]')) return;
     const url = new URL(link.href);
-    if (url.origin !== location.origin || documentUrl(url) === documentUrl(location) ||
+    if (url.origin !== location.origin ||
         /\/(?:wp-(?:admin|content|includes|json)|feed)(?:\/|$)|\/[^/]+\.[a-z0-9]+$/i.test(url.pathname)) return;
 
     const readerHref = luxArticleReaderHref(url.href);
-    let target = url;
-    if (readerHref && !url.search && !url.hash && !/\/blog\/tartare\/$/.test(url.pathname)) {
-      const reader = new URL(readerHref, location.href);
-      // A reader on the same host page would replace A's fragment in place.
-      if (documentUrl(reader) !== documentUrl(location)) target = reader;
-    }
+    const isArticle = readerHref && !readerHref.endsWith('#tartare');
+    let target = isArticle && !url.search && !url.hash ? new URL(readerHref, location.href) : url;
     const panel = link.closest('.lux-reader-body, .lux-product-body');
+    if (documentUrl(target) === documentUrl(location)) {
+      if (panelFor(target) === 'reader' && window.luxOpenTextFragment?.(target.hash, Boolean(panel?.classList.contains('lux-reader-body')))) {
+        event.preventDefault();
+        return;
+      }
+      if (!isArticle || documentUrl(url) === documentUrl(location)) return;
+      target = url;
+    }
     const scope = panel || document;
     const peers = [...scope.querySelectorAll('a[href]')].filter(a => a.href === link.href);
     const saved = {
@@ -107,7 +99,7 @@ document.addEventListener('click', (event) => {
       panel: panel?.classList.contains('lux-reader-body') ? 'reader' : panel ? 'product' : '',
       link: link.href, occurrence: peers.indexOf(link), offset: link.getBoundingClientRect().top,
     };
-    departing = { from: location.href, to: target.href, panel: panelFor(target), sourceKey: window.navigation?.currentEntry?.key };
+    departing = { from: location.href, to: target.href, panel: isArticle ? 'reader' : panelFor(target), fromReader: saved.panel === 'reader', sourceKey: window.navigation?.currentEntry?.key };
     history.replaceState({ ...history.state, luxLinkScroll: saved }, '');
     event.preventDefault();
     location.assign(target.href);
@@ -118,12 +110,13 @@ document.addEventListener('click', (event) => {
     departing = null;
   });
 
+  window.luxHasPreviousText = () => Boolean(arrival?.fromReader && arrival.panel === 'reader');
   let closing = false;
   window.luxCloseLinkedPage = (panel = '') => {
     if (!arrival || (panel && arrival.panel !== panel)) return false;
     const original = new URL(arrival.to);
     if (documentUrl(original) !== documentUrl(location) ||
-        (panel && original.hash && original.hash !== location.hash)) return false;
+        (panel && panel !== 'reader' && original.hash && original.hash !== location.hash)) return false;
     if (closing) return true;
     closing = true;
     const nav = window.navigation;

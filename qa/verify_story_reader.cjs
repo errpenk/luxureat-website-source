@@ -32,10 +32,10 @@ const encoded=anchorHarness({hash:'#current%2Dsection'});assert.equal(encoded.c.
 assert(source.includes('initLuxAboutAnchor(aboutMount);'),'About anchor retention starts before the asynchronous story read');
 console.log('PASS About fragments survive asynchronous layout changes and release on user input, hash changes or removed targets.');
 const loader=source.slice(source.indexOf('  const loadStoryArticle = async'),source.indexOf('  let aboutArticle ='));
-const start=source.indexOf('  const render = async (id, push)');const prefix=source.slice(start,source.indexOf('    if (push && currentId) stack.push(currentId);',start));
+const start=source.indexOf('  const render = async (id, push)');const prefix=source.slice(start,source.indexOf('    setReaderHash(',start));
 const article={source:'en-story-one',lang:'en',type:'story',title:'Current native title',opening:[],sections:[],sectionMedia:[],quoteHtml:''};
 async function run({record={source:article.source,lang:'en',kind:'story',storyArticle:article},ok=true,cancel=false}={}){
- const c={showReaderLoading: () => {}, readerRequest:0,lang:'en',articles:{'en-story-one':{type:'story',title:'Index title',sections:[['Forbidden old heading','Old prose']]}},window:{LUXUREAT_WP_CONTENT:'/wp-json/luxureat/v1/content/'},shown:0,body:{innerHTML:''},labels:()=>({}),escapeHtml:s=>s,showReader:()=>{c.failedShown=true;},fetch:async(url,options)=>{c.call={url,options};if(cancel)c.readerRequest++;return {ok,json:async()=>record};}};
+ const c={enterView() {}, showReaderLoading: () => {}, readerRequest:0,lang:'en',articles:{'en-story-one':{type:'story',title:'Index title',sections:[['Forbidden old heading','Old prose']]}},window:{LUXUREAT_WP_CONTENT:'/wp-json/luxureat/v1/content/'},shown:0,body:{innerHTML:''},labels:()=>({}),escapeHtml:s=>s,showReader:()=>{c.failedShown=true;},fetch:async(url,options)=>{c.call={url,options};if(cancel)c.readerRequest++;return {ok,json:async()=>record};}};
  vm.createContext(c);vm.runInContext(loader+prefix+'\nshown++; globalThis.loaded=article; };globalThis.render=render;',c);await c.render('en-story-one');return c;
 }
 (async()=>{

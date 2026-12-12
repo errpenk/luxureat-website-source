@@ -8,11 +8,11 @@ async function run(record, {ok = true, cancel = false} = {}) {
   const context = {
     window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'},
     brandNews: [{id: 'news-test', en: {title: 'Index title', opening: ['Forbidden theme body'], sections: []}}],
-    lang: 'en', events: [], showReaderLoading: () => {}, readerRequest: 0, currentId: '', stack: [], archiveOrigin: false,
+    lang: 'en', events: [], enterView() {}, showReaderLoading: () => {}, readerRequest: 0, currentId: '', stack: [], archiveOrigin: false,
     labels: () => ({}), newsHref: id => '/en/news/' + id + '/',
     escapeHtml: value => String(value ?? ''), formatTitle: value => value,
     body: {innerHTML: '', querySelectorAll: () => []},
-    history: {replaceState() {}}, location: {assign: url => navigations.push(url)},
+    setReaderHash() {}, history: {replaceState() {}}, location: {assign: url => navigations.push(url)},
     showReader: () => { context.shown = true; },
     showReaderError: (title,id,kind)=>{context.error={title,id,kind};},
     fetch: async (url, options) => {
@@ -22,7 +22,7 @@ async function run(record, {ok = true, cancel = false} = {}) {
     },
   };
   vm.createContext(context);
-  vm.runInContext(renderer + '\nglobalThis.render = renderBrandNews;', context);
+  vm.runInContext(source.slice(source.indexOf('  const textHero ='), source.indexOf('  const render = async (id, push)')) + renderer + '\nglobalThis.render = renderBrandNews;', context);
   await context.render('news-test');
   return {context, calls, navigations};
 }
