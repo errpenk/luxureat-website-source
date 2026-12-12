@@ -27,6 +27,11 @@ $GLOBALS['product']['videoPosters'] = array('https://example.test/uploads/own-fi
 foreach (array('zh', 'en') as $lang) {
     ob_start(); $ok = luxureat_render_product_detail($lang . '-current', $lang); $html = ob_get_clean();
     check(strpos($html, 'Current storage note') < strpos($html, 'Authored detail') && substr_count($html, 'Authored detail') === 1);
+    $dom = new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+    $dialog = new DOMXPath($dom);
+    check($dialog->query('//main[@data-product-page-reader]//section[@role="dialog"]//header//*[@data-product-page-back or @data-product-page-dismiss or @data-product-share]')->length === 3);
+    check($dialog->query('//div[@class="lux-reader-body"]//section[@class="lux-reader-hero"]//h1[@id="lux-reader-title"]')->length === 1);
+    check($dialog->query('//section[@class="lux-reader-hero"]/following-sibling::div[@class="lux-product-reader-actions"]//*[@data-buy-soon]')->length === 1);
     check(str_contains($html, 'href="#lux-product-information"') && substr_count($html, 'class="lux-product-summary-rule"') === 1);
     check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
     check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
