@@ -854,9 +854,7 @@ function luxureat_static_assets() {
     if (in_array($path, array('zh/our-vision', 'en/our-vision'), true)) {
         wp_enqueue_style('luxureat-our-vision', $theme_uri . '/assets/css/our-vision.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/our-vision.css'));
     }
-    if (preg_match('~^(?:blog|zh/blog|en/blog)/~', $path)) {
-        wp_enqueue_style('luxureat-reader-share', $theme_uri . '/assets/css/reader-share.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/reader-share.css'));
-    }
+
 
     wp_enqueue_style('luxureat-buttons', $theme_uri . '/assets/css/buttons.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/buttons.css'));
 
@@ -931,6 +929,9 @@ function luxureat_static_assets() {
         $assets_by_path[$path] = array_merge($assets_by_path[$path], $detail_assets[$native['cms_kind']]);
     }
     if (is_category()) $assets_by_path[$path] = array('image-variants', 'core', 'content-links', 'search', 'chat');
+    if (in_array('reader-share', $assets_by_path[$path] ?? array(), true)) {
+        wp_enqueue_style('luxureat-reader-share', $theme_uri . '/assets/css/reader-share.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/reader-share.css'));
+    }
     if (in_array($path, array('zh/product', 'en/product'), true) || ($native['cms_kind'] ?? '') === 'product') {
         $assets_by_path[$path][] = 'product-compare';
         wp_enqueue_style('luxureat-product-compare', $theme_uri . '/assets/css/product-compare.css', array('luxureat-integration'), filemtime($theme_dir . '/assets/css/product-compare.css'));
