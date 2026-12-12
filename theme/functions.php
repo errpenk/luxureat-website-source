@@ -719,7 +719,7 @@ function luxureat_static_seo_head() {
     if (($meta['cms_kind'] ?? '') !== 'page') {
         if ($post) {
             $meta['datePublished'] = get_the_date('c', $post);
-            $meta['dateModified'] = get_the_modified_date('c', $post);
+            $meta['dateModified'] = $meta['cms_kind'] === 'blog' ? luxureat_blog_modified_date($post) : get_the_modified_date('c', $post);
         }
     }
     if ($post && ($meta['cms_kind'] ?? '') === 'recipe') {
@@ -821,13 +821,19 @@ function luxureat_static_seo_head() {
             'Event' => $is_zh ? '品牌新闻' : 'Brand News',
             'Recipe' => $is_zh ? '食谱艺术' : 'Recipes',
         );
+        $label = $meta['title'];
+        if ($content_type === 'NewsArticle') {
+            $nodes = $schema['@graph'] ?? array($schema);
+            $key = is_array($nodes) ? luxureat_schema_page_node_key($nodes, 'NewsArticle', $canonical) : null;
+            if ($key !== null && is_string($nodes[$key]['name'] ?? null)) $label = $nodes[$key]['name'];
+        }
         $breadcrumb = array(
             '@context' => 'https://schema.org',
             '@type' => 'BreadcrumbList',
             'itemListElement' => array(
                 array('@type' => 'ListItem', 'position' => 1, 'name' => $is_zh ? '首页' : 'Home', 'item' => luxureat_static_url($is_zh ? 'zh' : 'en')),
                 array('@type' => 'ListItem', 'position' => 2, 'name' => $parent_names[$content_type], 'item' => luxureat_static_url($parent_route)),
-                array('@type' => 'ListItem', 'position' => 3, 'name' => preg_replace('/ \| LuxurEat$/', '', $meta['title']), 'item' => $canonical),
+                array('@type' => 'ListItem', 'position' => 3, 'name' => preg_replace('/ \| LuxurEat$/', '', $label), 'item' => $canonical),
             ),
         );
         echo '<script type="application/ld+json">' . wp_json_encode($breadcrumb, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . '</script>' . "
