@@ -47,7 +47,7 @@ function harness({response = record, ok = true, pending = false} = {}) {
   const context = {
     products: {'en-current': structuredClone(product)}, lang: 'en',
     body: {innerHTML:'',focus(){}}, backButton:{},closeButton:{},copy:()=>({close:'Close'}),localized:(zh,en)=>en,luxEscapeProductHtml:s=>String(s),
-    window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/', LuxureatCloseInternalLink: () => {context.trailClosed = true;}, addEventListener: (key, fn) => {events[key] = fn;}},
+    window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/', luxCloseLinkedPage: panel => { if (!context.linked) return false; context.closePanel = panel; return true; }, addEventListener: (key, fn) => {events[key] = fn;}},
     document: {body: {classList: {add() {}, remove() {}}}, addEventListener: (key, fn) => {events[key] = fn;}},
     location: {assign: url => navigations.push(url), hash: '', pathname: '/en/product/', search: ''}, history: {replaceState() {}},
     detail: {hidden: true, querySelector: () => ({hidden: true})}, imageLightbox: {open: false},
@@ -108,9 +108,19 @@ function harness({response = record, ok = true, pending = false} = {}) {
     test.context.resolve(); await run;
     assert.equal(test.context.shown, 0, 'Back/Escape during loading must cancel the hidden reader request');
     assert.deepEqual(test.navigations, []);
-    assert.equal(test.context.trailClosed, undefined, 'Cancelling an unopened product must leave other internal navigation alone');
+    assert.equal(test.context.closePanel, undefined, 'Cancelling an unopened product must leave other internal navigation alone');
     assert.equal(test.context.products['en-current'].title, 'Index title', 'Cancelled response must not mutate the index');
   }
+  const linked = harness();
+  linked.context.linked = true;
+  linked.context.detail.hidden = false;
+  linked.events.keydown({key: "Escape"});
+  assert.equal(linked.context.closePanel, "product");
+  assert.equal(linked.context.detail.hidden, false);
+  linked.context.closePanel = undefined;
+  linked.events.popstate({});
+  assert.equal(linked.context.closePanel, undefined);
+  assert.equal(linked.context.detail.hidden, true);
   const race = harness({pending: true});
   const first = race.context.render('en-current', true), resolveFirst = race.context.resolve;
   const second = race.context.render('en-current', true), resolveSecond = race.context.resolve;
