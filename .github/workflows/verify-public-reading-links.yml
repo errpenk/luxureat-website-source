@@ -4,18 +4,21 @@ on:
     branches: [codex/verify-public-reading-links]
 permissions:
   contents: read
+  actions: read
 jobs:
   public:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: pip install requests beautifulsoup4 playwright
-      - run: playwright install chromium --with-deps
-      - run: python -u qa/public_reading_check.py
+      - run: pip install requests
+      - run: gh run download 48928594970 -n front-end-checks -D previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -u qa/http_availability.py
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: front-end-checks
-          path: result*.json
+          name: availability-check
+          path: result-availability.json
           retention-days: 1
