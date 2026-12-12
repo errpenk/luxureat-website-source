@@ -26,7 +26,7 @@ def check(url):
         return row
     except requests.RequestException as e: return dict(path=urlsplit(url).path,status=0,error=type(e).__name__)
 out=[]
-for workers,urls in [(1,sample[:4]+[base+'/robots.txt']),(4,sample+[base+'/robots.txt']),(1,sample[-2:])]:
+for workers,urls in [(4,failed)]:
     local=threading.local()
     with ThreadPoolExecutor(workers) as pool: rows=list(pool.map(check,urls))
     out.append(dict(workers=workers,rows=rows));print(workers,Counter(r['status'] for r in rows),[r for r in rows if r['status']>=400][:2],flush=True)
