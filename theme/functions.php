@@ -1311,6 +1311,7 @@ function luxureat_static_contact_ajax() {
     $fields = compact('recipient', 'inquiry_type', 'name', 'company', 'product_industry', 'phone', 'email');
     $fields['message'] = $content;
     if ($is_b2b_quote) $fields += compact('estimated_quantity', 'delivery_market', 'target_date');
+    $fields += luxureat_inquiry_attribution($is_b2b_quote);
     $ref = luxureat_inquiry_save($is_b2b_quote, $is_zh, $fields);
     if ($ref) $subject = '[' . $ref . '] ' . $subject;
     try {

@@ -153,4 +153,24 @@ ensure(count($mail)===12,'review never sends');
 for($i=0;$i<18;$i++)luxureat_inquiry_save(false,false,array('name'=>'Fixture'));
 ensure(archive_count()===29 && strpos(view_log(),'下一页')!==false && strpos(view_log('',2),'上一页')!==false,'pagination');
 ensure(strpos(view_log($failed),'Sample SKU')!==false,'failed inquiry recoverable');
+$markers=array('inquiry_source'=>'wechat','inquiry_product'=>'test-item','cta_location'=>'product_dialog','product_sku'=>'EX-1','product_format'=>'30 g');
+$_POST=$markers;
+ensure(luxureat_inquiry_attribution(true)===array(),'no consent');
+foreach(array('necessary','analytics') as $choice){
+    $_COOKIE['luxureat_cookie_consent']=json_encode(array('value'=>$choice,'expires'=>(time()+($choice==='analytics'?-5:60))*1000));
+    ensure(luxureat_inquiry_attribution(true)===array(),'necessary or expired consent');
+}
+$_COOKIE['luxureat_cookie_consent']=json_encode(array('value'=>'analytics','expires'=>(time()+60)*1000));
+ensure(count(luxureat_inquiry_attribution(false))===3,'no quoted SKU on plain contact');
+$_POST['inquiry_product']='private@example.invalid';$_POST['product_format']='not a size';$_POST['product_sku']=array('bad');
+ensure(count(luxureat_inquiry_attribution(true))===2,'reject arbitrary strings and arrays');
+$_POST['inquiry_source']='https://example.test/private';
+ensure(luxureat_inquiry_attribution(true)===array(),'reject free text channels');
+ensure(form('zh',true,false,$markers)===200,'attributed lead');
+$attributed=latest_ref();
+$fields=luxureat_inquiry_fields(row($attributed),luxureat_inquiry_key());
+foreach($markers as $key=>$expected)ensure($fields[$key]===$expected,'recover '.$key);
+ensure(strpos(view_log($attributed),'微信链接')!==false && strpos(view_log($attributed),'test-item')!==false,'attribution visible to admin');
+ensure(strpos(end($mail)['body'],'test-item')===false && strpos(end($mail)['body'],'wechat')===false,'attribution not mailed');
+ensure(strpos(row($attributed)->payload,'test-item')===false,'attribution encrypted');
 echo "PASS inquiry archive, local SQLite and stub transport, both forms, authorization, privacy, failure recovery, manual receipt and bounce, no real mail.\n";

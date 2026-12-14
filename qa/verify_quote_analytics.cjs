@@ -3,12 +3,15 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const analytics = core.slice(core.indexOf('const luxDelayedAnalytics ='), core.indexOf('if (luxDelayedAnalytics) {'));
-function browser(consent = 'analytics', inline = '') {
+function browser(consent = 'analytics', inline = '', {store,path,search,referrer,agent}={}) {
   const listeners = {}, appended = [], queue = [];
   const loader = {src: 'https://www.googletagmanager.com/gtag/js?id=G-TEST123', attributes: [{name:'src', value:'https://www.googletagmanager.com/gtag/js?id=G-TEST123'}], textContent:''};
   const scripts = [loader, ...(inline ? [{attributes:[], textContent:inline}] : [])];
   const template = {content:{querySelectorAll:()=>scripts,querySelector:()=>loader}};
   const c = {URL, URLSearchParams, Date, Set, JSON, Number, encodeURIComponent, decodeURIComponent, location:{origin:'https://example.test',pathname:'/product/',protocol:'https:',hash:'#inquiry&sku=TEST-001&format=125%20g&product=Private%20customer%20notes'}, localStorage:{getItem:()=>consent,setItem(){}}, window:{}, document:{cookie:'',documentElement:{lang:'en',dataset:{}},querySelector:()=>template,addEventListener:(name, fn)=>(listeners[name] ||= []).push(fn),createElement:()=>({setAttribute(name,value){this[name]=value;}}),head:{appendChild(script){appended.push(script);if(!script.src && script.textContent)vm.runInContext(script.textContent,c);}}}};
+  c.sessionStorage=store;
+  if(path)c.location.pathname=path;
+  c.location.search=search||'';c.document.referrer=referrer||'';c.window.navigator={userAgent:agent||''};
   vm.createContext(c); vm.runInContext(analytics,c);
   return {c,appended,listeners,events:()=>Array.from(c.window.dataLayer||[]).filter(x=>x[0]==='event').map(x=>[x[1],JSON.parse(JSON.stringify(x[2]))])};
 }
@@ -28,12 +31,12 @@ assert.equal(b.c.window.luxQuoteContext('#sku=mail%40example.test').product_sku,
 for (const value of ['x'.repeat(200), 'Product catalogue', 'Private text', 'private@example.test']) {
   assert.equal(b.c.window.luxQuoteContext('#format='+encodeURIComponent(value)).product_format,'');
 }
-function click(browser, href, css='', quoteLocation='', isTrusted=true) {
-  const link = {href, dataset:{quoteLocation}, hasAttribute:()=>false, closest:()=>null, matches:s=>s===css};
+function click(browser, href, css='', quoteLocation='', isTrusted=true,product='') {
+  const link = {href, dataset:{quoteLocation}, hasAttribute:()=>false, closest:s=>product && s==='[data-inquiry-product]'?{dataset:{inquiryProduct:product}}:null, matches:s=>s===css};
   for (const listener of browser.listeners.click) listener({isTrusted, target:{closest:s=>s==='a[href]'?link:null}});
 }
 click(b,'https://example.test/cooperation/#inquiry&sku=TEST-001&format=50g&product=Private%20customer%20notes','','related_products');
-assert.deepEqual(b.events().at(-1),['quote_click',{product_sku:'TEST-001',product_format:'50g',inquiry_form:'b2b_quote',cta_location:'related_products',page_language:'en'}]);
+assert.deepEqual(b.events().at(-1),['quote_click',{inquiry_source:'direct_unknown',product_sku:'TEST-001',product_format:'50g',inquiry_form:'b2b_quote',cta_location:'related_products',page_language:'en'}]);
 assert(!JSON.stringify(b.events()).includes('Private customer'));
 for (const [url,css,label,kind] of [
   ['/en/cooperation/#inquiry','.lux-contact-b2b-cta','contact_page','quote'],
@@ -57,7 +60,7 @@ assert.equal(preserved.appended.length,2);assert.equal(preserved.c.window.dataLa
 preserved.c.window.gtag=()=>{throw Error('Blocked tag');};assert.doesNotThrow(()=>preserved.c.window.luxTrack('quote_click'));
 
 const brand = fs.readFileSync('theme/assets/js/brand.js','utf8');
-function formHarness({valid=true, kind='quote', mode='success', config=true, pending=false, lang='en', tracker}={}) {
+function formHarness({valid=true, kind='quote', mode='success', config=true, pending=false, lang='en', tracker, attribution}={}) {
   const events=[],requests=[],state={reset:0};let handler,resolveRequest;
   const fields={}, listeners={};
   for(const name of ['name','company','product_industry','phone','email','inquiry_type','message','estimated_quantity','delivery_market','target_date'])fields[name]={value:'Private '+name,validity:{valid:true},closest:()=>({classList:{remove(){},add(){}}}),focus(){}};
@@ -74,11 +77,68 @@ function formHarness({valid=true, kind='quote', mode='success', config=true, pen
     }};
   };
   const c={URLSearchParams,location:{hash:'#inquiry&sku=TEST-001&format=125g',search:''},window:{luxQuoteContext:()=>({product_sku:'TEST-001',product_format:'125g'}),luxTrack:tracker||((...args)=>events.push(args)),...(config?{LuxureatContact:{ajaxUrl:'https://example.test/ajax',nonce:'test'}}:{})},document:{documentElement:{lang},querySelector:selector=>selector==='[data-contact-form]'?form:{href:'mailto:team@example.test',closest:()=>({href:'mailto:team@example.test'})}},FormData:class{constructor(){this.values=new Map(Object.entries(fields).map(([k,v])=>[k,v.value]));}get(k){return this.values.get(k);}set(k,v){this.values.set(k,v);}},fetch:(...args)=>{requests.push(args);return pending?new Promise(resolve=>{resolveRequest=()=>result().then(resolve);}):result();}};
-  c.window.location=c.location;
+  c.window.location=c.location;c.window.luxInquiryContext=attribution;
   vm.runInNewContext(brand,c);
   return {events,requests,state,button,fields,input:(name,trusted=true)=>listeners.input({target:{name},isTrusted:trusted}),submit:()=>handler({preventDefault(){}}),resolve:()=>resolveRequest()};
 }
 (async()=>{
+  const context = page => JSON.parse(JSON.stringify(page.c.window.luxInquiryContext()));
+  for (const [referrer,search,agent,expected] of [
+    ['https://www.baidu.com/s?wd=secret','','','baidu'],
+    ['https://www.google.com.hk/search','','','google'],
+    ['https://www.google.it/','','','google'],
+    ['https://mp.weixin.qq.com/','','','wechat'],
+    ['https://www.google.com/','?utm_source=WeChat&foo=private','','wechat'],
+    ['','?utm_source=baidu','','baidu'],
+    ['','?utm_source=google','','google'],
+    ['','?utm_source=anonymous%40example.invalid','','other_campaign'],
+    ['https://notgoogle.com/','','','other_referral'],
+    ['https://google.com.other.invalid/','','','other_referral'],
+    ['','','MicroMessenger/fixture','wechat_browser'],
+    ['','','','direct_unknown']
+  ]) {
+    const page=browser('analytics','',{referrer,search,agent});
+    assert.deepEqual(context(page),{inquiry_source:expected});
+    assert.equal(page.events().length,0);
+  }
+  for(const kind of ['contact','quote'])for(const dialog of [true,false]){
+    let value;
+    const store={getItem:()=>value,setItem:(key,v)=>value=v,removeItem:()=>value=null};
+    browser('analytics','',{store,search:'?utm_source=wechat&email=private'});
+    const listing=browser('analytics','',{store,path:dialog?'/en/product/':'/product/test-item/',referrer:'https://example.test/'});
+    const route=kind==='quote'?'/en/cooperation/':'/contact/';
+    click(listing,route+(kind==='quote'?'#inquiry&sku=TEST-001&product=Private':'#brand-consultation'),'.lux-context-link','',true,dialog?'test-item':'');
+    assert.equal(listing.events().at(-1)[1].inquiry_product,'test-item');
+    assert(!/Private|example\.test|utm_source|email/i.test(value));
+    const page=browser('analytics','',{store,path:route,referrer:'https://example.test/product/'});
+    assert.deepEqual(context(page),{inquiry_source:'wechat',inquiry_product:'test-item',cta_location:'content'});
+    const f=formHarness({kind,attribution:page.c.window.luxInquiryContext,tracker:page.c.window.luxTrack});
+    f.input('name');await f.submit();
+    for(const [,params] of page.events()){
+      assert.equal(params.inquiry_product,'test-item');assert.equal(params.inquiry_source,'wechat');
+    }
+    const body=f.requests[0][1].body;
+    assert.equal(body.get('inquiry_source'),'wechat');assert.equal(body.get('inquiry_product'),'test-item');
+    assert.equal(body.get('product_sku'),kind==='quote'?'TEST-001':undefined);
+    assert.equal(body.get('cta_location'),'content');
+    const changed=formHarness({kind,attribution:page.c.window.luxInquiryContext});
+    changed.fields.product_industry.value='Private new product';
+    await changed.submit();
+    assert.equal(changed.events.at(-1)[1].inquiry_product,'test-item');
+    assert.equal(changed.requests[0][1].body.get('product_sku'),undefined);
+    assert.equal(context(browser('analytics','',{store,path:route})).inquiry_product,undefined);
+    const expired=JSON.parse(value);expired.time-=1900000;value=JSON.stringify(expired);
+    assert.equal(context(browser('analytics','',{store})).inquiry_source,'direct_unknown');
+    click(listing,route+'#inquiry');
+    const no=browser('necessary','',{store,path:route});
+    assert.equal(value,null);assert.deepEqual(context(no),{});
+    const refused=formHarness({kind,attribution:no.c.window.luxInquiryContext,tracker:no.c.window.luxTrack});
+    await refused.submit();
+    for(const key of ['inquiry_source','inquiry_product','product_sku','product_format','cta_location'])assert.equal(refused.requests[0][1].body.get(key),undefined);
+    assert.equal(no.events().length,0);
+  }
+  const fallback=browser('analytics','',{referrer:'https://example.test/en/product/test-item/',path:'/en/contact/'});
+  assert.equal(context(fallback).inquiry_product,'test-item');
   for (const kind of ['quote','contact']) for (const lang of ['en','zh-CN']) {
     const opts={kind,lang};
     const formId=kind==='quote'?'b2b_quote':'contact';
@@ -120,7 +180,7 @@ function formHarness({valid=true, kind='quote', mode='success', config=true, pen
       assert.deepEqual(analytics.events().map(x=>x[0]),consent==='analytics'?[kind+'_start',kind+'_submit','generate_lead']:[]);
       if(consent!=='analytics')assert.equal(analytics.appended.length,0);
     }
-    const blocked=formHarness({...opts,tracker(){throw Error('blocked');}});await blocked.submit();
+    const blocked=formHarness({...opts,tracker(){throw Error('blocked');},attribution(){throw Error('storage blocked');}});await blocked.submit();
     assert.equal(blocked.state.reset,1);
   }
   console.log('PASS inquiry analytics: contact and quote, zh/en, entry points, consent, classified failures, strict success, duplicate guard, no customer fields or live requests.');
