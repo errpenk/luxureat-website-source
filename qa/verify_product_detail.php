@@ -46,6 +46,7 @@ foreach (array('zh', 'en') as $lang) {
     check($dialog->query($summary . '/h1[@id="lux-product-title"]')->length === 1);
     check($dialog->query($summary . '/strong[contains(@class,"is-inquiry")]')->length === 1);
     check($dialog->query($summary . '//*[@data-buy-soon]')->length === 1);
+    check($dialog->query($summary . '/div[@class="lux-product-purchase"]/following-sibling::*[1][@class="lux-product-downloads"]/a')->length === 2);
     check(str_contains($html, 'href="#lux-product-information"') && substr_count($html, 'class="lux-product-summary-rule"') === 1);
     check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
     check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
@@ -90,6 +91,7 @@ foreach (array('zh', 'en') as $lang) {
     $doc = new DOMDocument(); @$doc->loadHTML('<?xml encoding="UTF-8">' . $quote_html);
     $xpath = new DOMXPath($doc); $links = $xpath->query('//a[@class="lux-product-quote-link"]');
     check($links->length === 1 && str_contains($quote_html, 'data-buy-soon'));
+    check($xpath->query('//*[@data-product-formats]/following-sibling::div[@class="lux-product-purchase"]/following-sibling::*[1][@class="lux-product-downloads"]/a[@download]')->length === 2);
     $link = $links->item(0);
     check($link->getAttribute('data-product-quote') === 'Current & "quoted" product · SKU: TEST<&001');
     $href = $link->getAttribute('href');

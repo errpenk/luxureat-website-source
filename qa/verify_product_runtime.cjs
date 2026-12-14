@@ -7,6 +7,8 @@ const hero = source.slice(source.indexOf('<section class="lux-product-hero">'), 
 assert.match(hero, /lux-product-gallery[\s\S]*lux-product-summary[\s\S]*id="lux-product-title"[\s\S]*lux-product-purchase/);
 assert.match(hero, /lux-product-price\$\{product.catalogOnly \? " is-inquiry" : ""\}/);
 assert.doesNotMatch(hero, /lux-reader-hero/);
+assert.match(hero, /data-product-formats[\s\S]*class="lux-product-purchase"[\s\S]*class="lux-product-downloads"/);
+assert(!hero.slice(0, hero.indexOf('class="lux-product-purchase"')).includes('lux-product-downloads'));
 // Exercise the real URL builder, format-change handler and receiving quote form together.
 const quoteCode = source.slice(source.indexOf('const luxQuoteProduct'), source.indexOf('function renderLuxProductCatalog'));
 const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
