@@ -100,6 +100,9 @@ foreach (array('zh', 'en') as $lang) {
     check($query['product'] === 'Current & "quoted" product · SKU: TEST<&001 · Large 125 g');
     check($query['sku'] === 'TEST<&001' && $query['format'] === 'Large 125 g');
 }
+unset($GLOBALS['product']['specificationPdf'], $GLOBALS['product']['cataloguePdf']);
+ob_start(); luxureat_render_product_detail('en-current', 'en'); $no_documents = ob_get_clean();
+check(str_contains($no_documents, 'data-product-format') && !str_contains($no_documents, ' download>'));
 $GLOBALS['product']['available'] = false;
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $unavailable = ob_get_clean();
 check(str_contains($unavailable, '<button type="button" disabled>Out of Stock</button>') && !str_contains($unavailable, 'class="lux-product-quote-link"'));
