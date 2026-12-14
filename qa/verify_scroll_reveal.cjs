@@ -11,7 +11,7 @@ function node({parent = null, reader = false, protectedUI = false, protectedChil
     querySelectorAll: () => [],
     querySelector: selector => protectedChild || (controlChild && selector.includes("button")) ? {} : null,
     closest(selector) {
-      if (selector === '.lux-reader-body') return reader ? this : null;
+      if (selector.startsWith('.lux-reader-body,')) return reader || null;
       if (selector.startsWith('main,')) return this;
       for (let p = this; p; p = p.parent) {
         if (selector === '.lux-section-motion' ? p.classes.has('lux-section-motion') : p.protectedUI || (p.protectedSelector && selector.includes(p.protectedSelector))) return p;
@@ -67,7 +67,9 @@ for (const height of [800, 900]) {
   assert(!r.sourcing.classes.has('lux-section-motion') && !r.market.classes.has('lux-section-motion'), 'The two specified China-service images stay unchanged');
   assert(!r.fixedBackground.classes.has('lux-section-motion'), 'Fixed parallax backgrounds never enter a transformed wrapper');
   assert(!r.sticky.classes.has('lux-section-motion'), 'Sticky positioning is preserved');
-  assert(r.card.classes.has('is-section-visible'), 'Ordinary CTA containers animate and initial content stays readable');
+  assert(!r.card.classes.has('is-section-visible'), 'The first visible text waits for its ordered entrance');
+  motion.callback([{target:r.card, isIntersecting:true, boundingClientRect:r.card.getBoundingClientRect()}]);
+  assert(r.card.classes.has('is-section-visible'), 'Initial text becomes readable on the first observation');
   assert(!r.offscreen.classes.has('is-section-visible'), 'Below-fold content prepares for entry');
   assert(!r.nested.classes.has('lux-section-motion'), 'No nested/doubled fades');
   assert(!r.large.classes.has('lux-section-motion'), 'Large containers stay still while their children animate');
@@ -78,7 +80,7 @@ for (const height of [800, 900]) {
     if (!visible) assert(motion.targets.every(target => target.style.values['--lux-reveal-delay'] === '0ms'), 'Exit never waits on the entry stagger');
     for (const target of motion.targets) assert.equal(target.classes.has('is-section-visible'), visible);
   }
-  assert.deepEqual(motion.targets.map(target => target.style.values['--lux-reveal-delay']), ['0ms','90ms','180ms','270ms','270ms','270ms','270ms','270ms'], 'All text and media share a bounded visual-order stagger');
+  assert.deepEqual(motion.targets.map(target => target.style.values['--lux-reveal-delay']), ['0ms','75ms','150ms','225ms','300ms','0ms','90ms','180ms'], 'Paragraphs start in order independently of media');
   const added=node({tag:'img'});added.nodeType=1;r.context.mutate([{addedNodes:[added]}]);
   assert(added.classes.has('is-section-media'), 'Media added by a popup reader gets the same stagger');
   const unhidden=node({tag:'video'});r.context.mutate([{type:'attributes',target:unhidden}]);
@@ -116,6 +118,36 @@ assert.equal(readerObserver.options.rootMargin, '0px', 'Reader content can revea
 assert.deepEqual(readerObserver.targets.slice(-2), [readerParagraph,readerImage], 'Reader text and media use the same full-viewport observer');
 readerObserver.callback(readerObserver.targets.map(target=>({target,isIntersecting:true,boundingClientRect:{bottom:780},rootBounds:{top:0}})));
 assert(readerParagraph.classes.has('is-section-visible') && readerImage.classes.has('is-section-visible'), 'Footer links and media reveal even below the ordinary page animation boundary');
+
+const panel = {scrollTop:0};
+const lines = Array.from({length:8}, (_,index)=>node({tag:index===0?'h5':'p',reader:panel,top:50+index*40}));
+const add = items => editorialResult.context.mutate([{addedNodes:items.map(item=>Object.assign(item,{nodeType:1}))}]);
+const entry = (target,height=100) => ({target,isIntersecting:height>0,intersectionRect:{height},boundingClientRect:target.getBoundingClientRect()});
+add(lines);
+readerObserver.callback([entry(addedParagraph),...lines.map(line=>entry(line)).reverse()]);
+const delays = lines.map(line=>parseInt(line.style.values['--lux-reveal-delay']));
+assert.equal(delays[0],0);
+assert(delays.every((v,i)=>v<=300 && (!i||v>delays[i-1])), 'Even long batches remain ordered, without accumulating a slow queue');
+readerObserver.callback([entry(lines[0],20)]);
+assert(lines[0].classes.has('is-section-leaving'), 'A departing line softens near the edge');
+readerObserver.callback([entry(lines[0],80)]);
+assert(!lines[0].classes.has('is-section-leaving'), 'Reversing scroll restores text');
+readerObserver.callback([entry(lines[0],0),entry(lines[1],0)]);
+readerObserver.callback([entry(lines[1],10),entry(lines[0],10)]);
+assert(!lines[0].classes.has('is-section-leaving') && lines[0].classes.has('is-section-visible'), 'Re-entry repeats the entrance');
+panel.scrollTop=420;
+const restored=node({tag:'blockquote',reader:panel});
+add([restored]);
+readerObserver.callback([entry(restored)]);
+assert(restored.classes.has('is-section-restored'), 'Returning to text skips a second entrance at the saved position');
+readerObserver.callback([entry(restored,0)]);
+assert(!restored.classes.has('is-section-restored'), 'Restored paragraphs rejoin the ordinary sequence when scrolled out');
+const grouped=node({tag:'dl > div'}), value=node({tag:'dd',parent:grouped});
+const caption=node({tag:'figcaption'}), loading=node({tag:'p',protectedSelector:'.lux-reader-loading'});
+add([grouped,value,caption,loading]);
+assert(grouped.classes.has('lux-section-motion') && !value.classes.has('lux-section-motion'), 'A fact and its value enter together');
+assert(caption.classes.has('lux-section-motion') && !loading.classes.has('lux-section-motion'), 'Captions participate while status messages stay immediate');
+console.log('PASS ordered text entry, reversing edges, restored positions, fact groups and dynamic captions.');
 
 const css = fs.readFileSync('theme/assets/css/market-services.css', 'utf8');
 assert(/\.lux-faq-rail\s*\{\s*display: contents/s.test(css), 'The FAQ heading spans both columns without copying WordPress content');
