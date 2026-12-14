@@ -25,6 +25,7 @@
     "verify_root_metadata_publish",
     "verify_search_submissions",
     "verify_newsletter_challenge",
+    "verify_inquiry_log",
     "verify_analytics_delay",
     "verify_media_review"
   ],

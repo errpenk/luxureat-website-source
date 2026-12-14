@@ -145,6 +145,7 @@ require_once __DIR__ . '/native-links.php';
 require_once __DIR__ . '/root-metadata.php';
 require_once __DIR__ . '/knowledge-feed.php';
 require_once __DIR__ . '/search-submissions.php';
+require_once __DIR__ . '/inquiry-log.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 
 function luxureat_static_routes() {
@@ -1306,7 +1307,20 @@ function luxureat_static_contact_ajax() {
         . "Messaggio:
 " . $content;
     $headers = $email !== '' ? array('Reply-To: ' . $name . ' <' . $email . '>') : array();
-    if (!wp_mail(get_option('admin_email'), $subject, $body, $headers)) {
+    $recipient = get_option('admin_email');
+    $fields = compact('recipient', 'inquiry_type', 'name', 'company', 'product_industry', 'phone', 'email');
+    $fields['message'] = $content;
+    if ($is_b2b_quote) $fields += compact('estimated_quantity', 'delivery_market', 'target_date');
+    $ref = luxureat_inquiry_save($is_b2b_quote, $is_zh, $fields);
+    if ($ref) $subject = '[' . $ref . '] ' . $subject;
+    try {
+        $accepted = wp_mail($recipient, $subject, $body, $headers);
+    } catch (Throwable $e) {
+        // A provider exception may occur after handoff. Do not retry or claim delivery.
+        $accepted = null;
+    }
+    if ($accepted !== null) luxureat_inquiry_transport($ref, $accepted);
+    if (!$accepted) {
         wp_send_json_error(array('message' => $message('暂时无法发送，请稍后再试。', 'Your message could not be sent. Please try again later.')), 500);
     }
     set_transient($rate_key, 1, 30);
