@@ -86,6 +86,22 @@ check(substr_count($initial,'class="lux-home-exhibition-card"')===4 && strpos($i
 check(substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
 check(str_contains($initial,'sizes="(max-width: 600px) 240px, 300px"') && str_contains($initial,'/en/brand/#event-sample-4'));
 check(luxureat_home_exhibition_strip($initial,'en')===$initial && luxureat_home_exhibition_strip('<p>Keep authored content</p>','en')==='<p>Keep authored content</p>');
+// Saving an unused card override can turn an absent key into an empty string.
+$original_meta = $GLOBALS['meta'][104]['_luxureat_event_data'];
+$event = json_decode($original_meta, true);
+$GLOBALS['posts'][3]->post_title = 'Current & <new>';
+$GLOBALS['missing_card_image'] = true;
+foreach (array('', '  ', null) as $blank) {
+    $event['en']['cardTitle'] = $blank;
+    $GLOBALS['meta'][104]['_luxureat_event_data'] = json_encode($event);
+    $strip = luxureat_home_exhibition_strip($placeholder, 'en');
+    check(str_contains($strip, '<strong>Current &amp; &lt;new&gt;</strong>'));
+    check(str_contains($strip, 'alt="Current &amp; &lt;new&gt;"'));
+}
+$GLOBALS['posts'][3]->post_title = '';
+check(str_contains(luxureat_home_exhibition_strip($placeholder, 'en'), '<strong>Separate short title</strong>'));
+$GLOBALS['missing_card_image'] = false;
+$GLOBALS['meta'][104]['_luxureat_event_data'] = $original_meta;
 $GLOBALS['posts'][3]->post_status='draft'; $GLOBALS['posts'][2]->post_password='protected';
 check(substr_count(luxureat_home_exhibition_strip($placeholder,'en'),'class="lux-home-exhibition-card"')===2);
 check(str_contains(luxureat_home_exhibition_strip($placeholder,'zh'),' hidden>'));
