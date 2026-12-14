@@ -69,6 +69,17 @@ check(luxureat_seo_image($posts[4])==='https://example.test/uploads/10.webp', 'N
 $metadata[4]['_yoast_wpseo_opengraph-image-id']=0;check(luxureat_seo_image($posts[4])==='', 'Cleared image ID stays empty.');
 $metadata[4]['_yoast_wpseo_opengraph-image']='';check(luxureat_seo_image($posts[4])==='', 'Explicit empty image URL stays empty.');
 function wp_sitemaps_get_max_urls($type) { return 2; }
+function get_term_link($id, $taxonomy) { return 'https://example.test/category/' . $id . '/'; }
+function wp_parse_id_list($ids) { return array_map('intval', (array) $ids); }
+$category_args = $filters['wp_sitemaps_taxonomies_query_args'][0][0];
+$geo_options['wpseo_taxonomy_meta']['category'] = [
+    1 => ['wpseo_canonical'=>'https://example.test/category/1/'],
+    2 => ['wpseo_canonical'=>'https://example.test/en/page/'],
+    3 => ['wpseo_canonical'=>''],
+];
+check($category_args(['exclude'=>[4]], 'category')['exclude']===[4,2], 'Omit aliases while preserving existing exclusions, self canonicals and ordinary categories.');
+check($category_args([], 'other')===[], 'Category canonicals do not change unrelated taxonomies.');
+unset($geo_options['wpseo_taxonomy_meta']);
 $core_urls = $filters['wp_sitemaps_posts_pre_url_list'][0][0];
 $core_pages = $filters['wp_sitemaps_posts_pre_max_num_pages'][0][0];
 $core_types = $filters['wp_sitemaps_post_types'][0][0];
