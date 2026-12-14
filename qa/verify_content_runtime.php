@@ -245,3 +245,18 @@ check(!str_contains($recap, 'Full original prose') && str_contains($recap, 'Curr
 $product->post_content = '<p>Edited body without recap</p>';
 $recap = array_values(array_filter(luxureat_content_search(array('lang'=>'en', 'knowledge'=>true))->data, fn($item)=>$item['type']==='product'))[0]['text'];
 check(str_contains($recap, 'Edited body without recap') && !str_contains($recap, 'Current identifier'));
+
+function wp_html_split($html) { return preg_split('~(<[^>]+>)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE); }
+function esc_url($url) { return htmlspecialchars($url); }
+function esc_html($text) { return htmlspecialchars($text); }
+$GLOBALS['meta'][30]['_luxureat_product_data'] = json_encode(array('id'=>'test','order'=>0,'brand'=>'OrchardCo','category'=>'fruit','eyebrow'=>'Fruit','catalogAutoLinks'=>true));
+$input = '<h2>Fruit</h2><p><a href="/manual/">Fruit</a> <code>OrchardCo</code> Fruitful ORCHARDCO fruit Fruit</p><table><tr><td><p>Fruit</p></td></tr></table>';
+unset($GLOBALS['luxureat_catalog_terms']);
+$auto = luxureat_catalog_links($input, 'en');
+check(substr_count($auto, '#product-catalogue') === 2 && str_contains($auto, 'category=fruit&amp;brand=OrchardCo#product-catalogue">ORCHARDCO</a>'));
+check(str_contains($auto, '<a href="/manual/">Fruit</a> <code>OrchardCo</code> Fruitful ') && str_contains($auto, '>fruit</a> Fruit'));
+check(luxureat_catalog_links($input, 'zh') === $input);
+$product->post_status = 'draft';
+unset($GLOBALS['luxureat_catalog_terms']);
+check(luxureat_catalog_links($input, 'en') === $input);
+echo "PASS localized catalogue links skip protected text, duplicate terms and unpublished destinations.\n";
