@@ -25,38 +25,103 @@ b.c.window.luxTrack('quote_submit');assert.equal(b.appended.length,1);
 const context=JSON.parse(JSON.stringify(b.c.window.luxQuoteContext()));
 assert.deepEqual(context,{product_sku:'TEST-001',product_format:'125 g'});
 assert.equal(b.c.window.luxQuoteContext('#sku=mail%40example.test').product_sku,'');
-assert.equal(b.c.window.luxQuoteContext('#format='+ 'x'.repeat(200)).product_format.length,80);
-const link={href:'https://example.test/cooperation/#inquiry&sku=TEST-001&format=50g&product=Private%20customer%20notes',dataset:{quoteLocation:'related_products'}};
-for(const listener of b.listeners.click)listener({target:{closest:(selector)=>selector==='[data-quote-location]'?link:null}});
-assert.deepEqual(b.events().at(-1),['quote_click',{product_sku:'TEST-001',product_format:'50g',cta_location:'related_products',page_language:'en'}]);
+for (const value of ['x'.repeat(200), 'Product catalogue', 'Private text', 'private@example.test']) {
+  assert.equal(b.c.window.luxQuoteContext('#format='+encodeURIComponent(value)).product_format,'');
+}
+function click(browser, href, css='', quoteLocation='', isTrusted=true) {
+  const link = {href, dataset:{quoteLocation}, hasAttribute:()=>false, closest:()=>null, matches:s=>s===css};
+  for (const listener of browser.listeners.click) listener({isTrusted, target:{closest:s=>s==='a[href]'?link:null}});
+}
+click(b,'https://example.test/cooperation/#inquiry&sku=TEST-001&format=50g&product=Private%20customer%20notes','','related_products');
+assert.deepEqual(b.events().at(-1),['quote_click',{product_sku:'TEST-001',product_format:'50g',inquiry_form:'b2b_quote',cta_location:'related_products',page_language:'en'}]);
 assert(!JSON.stringify(b.events()).includes('Private customer'));
+for (const [url,css,label,kind] of [
+  ['/en/cooperation/#inquiry','.lux-contact-b2b-cta','contact_page','quote'],
+  ['/cooperation/#inquiry&product=demo','.lux-context-link','content','quote'],
+  ['/contact/#brand-consultation','.lux-context-link','content','contact'],
+  ['/en/contact/','','page','contact']
+]) {
+  const test = browser(); click(test,url,css);
+  assert.equal(test.events().length,1);
+  assert.equal(test.events()[0][0],kind+'_click');
+  assert.equal(test.events()[0][1].cta_location,label);
+  assert.equal(test.events()[0][1].inquiry_form, kind==='quote'?'b2b_quote':'contact');
+}
+const skip=browser();
+for(const href of ['https://other.invalid/cooperation/#inquiry','/cooperation/','/product/','/contact/#other','mailto:fixture@example.test','tel:0']) click(skip,href);
+click(skip,'/contact/','','',false);
+assert.equal(skip.events().length,0);
 const preserved=browser('analytics','window.dataLayer = []; window.gtag = function(){ window.dataLayer.push(arguments); }; window.gtag("config", "G-NATIVE", {native_setting:true});');
 preserved.c.window.luxTrack('quote_click');
 assert.equal(preserved.appended.length,2);assert.equal(preserved.c.window.dataLayer[0][1],'G-NATIVE');assert.equal(preserved.c.window.dataLayer.length,2);
 preserved.c.window.gtag=()=>{throw Error('Blocked tag');};assert.doesNotThrow(()=>preserved.c.window.luxTrack('quote_click'));
 
 const brand = fs.readFileSync('theme/assets/js/brand.js','utf8');
-function formHarness({valid=true, kind='quote', mode='success', config=true, pending=false}={}) {
+function formHarness({valid=true, kind='quote', mode='success', config=true, pending=false, lang='en', tracker}={}) {
   const events=[],requests=[],state={reset:0};let handler,resolveRequest;
-  const fields={};
+  const fields={}, listeners={};
   for(const name of ['name','company','product_industry','phone','email','inquiry_type','message','estimated_quantity','delivery_market','target_date'])fields[name]={value:'Private '+name,validity:{valid:true},closest:()=>({classList:{remove(){},add(){}}}),focus(){}};
   fields.email.value='private@example.test';if(!valid)fields.name.value='';
   const button={disabled:false,textContent:'Send'};
   const feedback={textContent:'',classList:{toggle(){},remove(){},add(){}}};
-  const form={elements:{namedItem:name=>fields[name]},classList:{contains:()=>kind==='quote'},querySelector:selector=>selector==='[data-contact-feedback]'?feedback:selector==='[type="submit"]'?button:null,querySelectorAll:()=>[],addEventListener:(name,fn)=>{if(name==='submit')handler=fn;},reset(){state.reset++;fields.product_industry.value='';}};
-  const result=()=>mode==='network'?Promise.reject(Error('private server detail')):Promise.resolve({ok:mode!=='http',json:()=>mode==='json'?Promise.reject(Error('bad json')):Promise.resolve({success:mode!=='rejected',data:{message:'Result'}})});
-  const c={URLSearchParams,location:{hash:'#inquiry&sku=TEST-001&format=125g',search:''},window:{luxQuoteContext:()=>({product_sku:'TEST-001',product_format:'125g'}),luxTrack:(...args)=>events.push(args),...(config?{LuxureatContact:{ajaxUrl:'https://example.test/ajax',nonce:'test'}}:{})},document:{documentElement:{lang:'en'},querySelector:selector=>selector==='[data-contact-form]'?form:{href:'mailto:team@example.test',closest:()=>({href:'mailto:team@example.test'})}},FormData:class{constructor(){this.values=new Map(Object.entries(fields).map(([k,v])=>[k,v.value]));}get(k){return this.values.get(k);}set(k,v){this.values.set(k,v);}},fetch:(...args)=>{requests.push(args);return pending?new Promise(resolve=>{resolveRequest=()=>result().then(resolve);}):result();}};
+  const form={elements:{namedItem:name=>fields[name]},classList:{contains:()=>kind==='quote'},querySelector:selector=>selector==='[data-contact-feedback]'?feedback:selector==='[type="submit"]'?button:null,querySelectorAll:()=>[],addEventListener:(name,fn)=>{listeners[name]=fn;if(name==='submit')handler=fn;},reset(){state.reset++;fields.product_industry.value='';}};
+  const result=async()=>{
+    if(mode==='network') throw Error('private server detail');
+    const status=mode==='http'?500:mode==='rate'?429:200;
+    return {ok:status===200,status,json:async()=>{
+      if(mode==='json') throw Error('bad json');
+      return {success:mode==='malformed'?'false':mode!=='rejected',data:{message:'Result'}};
+    }};
+  };
+  const c={URLSearchParams,location:{hash:'#inquiry&sku=TEST-001&format=125g',search:''},window:{luxQuoteContext:()=>({product_sku:'TEST-001',product_format:'125g'}),luxTrack:tracker||((...args)=>events.push(args)),...(config?{LuxureatContact:{ajaxUrl:'https://example.test/ajax',nonce:'test'}}:{})},document:{documentElement:{lang},querySelector:selector=>selector==='[data-contact-form]'?form:{href:'mailto:team@example.test',closest:()=>({href:'mailto:team@example.test'})}},FormData:class{constructor(){this.values=new Map(Object.entries(fields).map(([k,v])=>[k,v.value]));}get(k){return this.values.get(k);}set(k,v){this.values.set(k,v);}},fetch:(...args)=>{requests.push(args);return pending?new Promise(resolve=>{resolveRequest=()=>result().then(resolve);}):result();}};
   c.window.location=c.location;
   vm.runInNewContext(brand,c);
-  return {events,requests,state,button,submit:()=>handler({preventDefault(){}}),resolve:()=>resolveRequest()};
+  return {events,requests,state,button,fields,input:(name,trusted=true)=>listeners.input({target:{name},isTrusted:trusted}),submit:()=>handler({preventDefault(){}}),resolve:()=>resolveRequest()};
 }
 (async()=>{
-  const ok=formHarness();await ok.submit();assert.deepEqual(ok.events.map(x=>x[0]),['quote_submit','generate_lead']);assert.equal(ok.state.reset,1);assert.equal(ok.button.disabled,false);
-  assert.equal(ok.events[1][1].product_sku,'TEST-001');assert(!JSON.stringify(ok.events).includes('Private'));assert(!JSON.stringify(ok.events).includes('private@example.test'));
-  for(const mode of ['http','rejected','network','json']){const f=formHarness({mode});await f.submit();assert.deepEqual(f.events.map(x=>x[0]),['quote_submit','quote_submit_failure']);assert.equal(f.state.reset,0);assert.equal(f.button.disabled,false);assert.equal(f.events[1][1].failure_reason,'request_failed');}
-  const invalid=formHarness({valid:false});await invalid.submit();assert.equal(invalid.requests.length,0);assert.deepEqual(invalid.events.map(x=>x[0]),['quote_submit_failure']);
-  const fallback=formHarness({config:false});await fallback.submit();assert.equal(fallback.requests.length,0);assert.equal(fallback.events[0][1].failure_reason,'email_fallback');
-  const contact=formHarness({kind:'contact'});await contact.submit();assert.equal(contact.events.length,0);
-  const double=formHarness({pending:true});const first=double.submit();await double.submit();assert.equal(double.requests.length,1);double.resolve();await first;assert.equal(double.events.filter(x=>x[0]==='generate_lead').length,1);
-  console.log('PASS quote analytics: consent, preserved native initialization, queue fallback, each CTA source, SKU/format, no customer fields, success-only leads, validation/network/server/JSON failures, mail fallback and duplicate-submit guard.');
+  for (const kind of ['quote','contact']) for (const lang of ['en','zh-CN']) {
+    const opts={kind,lang};
+    const formId=kind==='quote'?'b2b_quote':'contact';
+    const ok=formHarness(opts);
+    ok.input('website');ok.input('name',false);assert.equal(ok.events.length,0);
+    ok.input('name');ok.input('email');await ok.submit();
+    assert.deepEqual(ok.events.map(x=>x[0]),[kind+'_start',kind+'_submit','generate_lead']);
+    assert.equal(ok.state.reset,1);assert.equal(ok.button.disabled,false);
+    for(const [,params] of ok.events){
+      assert.equal(params.inquiry_form,formId);assert.equal(params.form_id,formId);
+      assert.equal(params.page_language,lang.slice(0,2));
+    }
+    assert.equal(ok.events[2][1].product_sku,kind==='quote'?'TEST-001':undefined);
+    assert(!/Private|example\.test|nonce|message|email|phone|LX-/i.test(JSON.stringify(ok.events)));
+    ok.input('name');assert.equal(ok.events.at(-1)[0],kind+'_start');
+    const edited=formHarness(opts);edited.fields.product_industry.value='Other';await edited.submit();
+    assert.equal(edited.events[1][1].product_sku,undefined);
+    const reasons={http:'http_error',rate:'rate_limited',rejected:'rejected',network:'network',json:'invalid_response',malformed:'invalid_response'};
+    for(const [mode,reason] of Object.entries(reasons)){
+      const f=formHarness({...opts,mode});await f.submit();
+      assert.deepEqual(f.events.map(x=>x[0]),[kind+'_submit',kind+'_submit_failure']);
+      assert.equal(f.state.reset,0);assert.equal(f.button.disabled,false);
+      assert.equal(f.events[1][1].failure_reason,reason);
+      assert(!JSON.stringify(f.events).includes('private server detail'));
+    }
+    for(const [extra,reason] of [[{valid:false},'validation'],[{config:false},'email_fallback']]){
+      const f=formHarness({...opts,...extra});await f.submit();
+      assert.equal(f.requests.length,0);assert.deepEqual(f.events.map(x=>x[0]),[kind+'_submit_failure']);
+      assert.equal(f.events[0][1].failure_reason,reason);
+    }
+    const double=formHarness({...opts,pending:true});const first=double.submit();await double.submit();
+    assert.equal(double.requests.length,1);double.resolve();await first;
+    assert.equal(double.events.filter(x=>x[0]==='generate_lead').length,1);
+    for(const consent of [null,'necessary','analytics']){
+      const analytics=browser(consent);
+      const f=formHarness({...opts,tracker:analytics.c.window.luxTrack});
+      f.input('name');await f.submit();
+      assert.equal(f.state.reset,1);
+      assert.deepEqual(analytics.events().map(x=>x[0]),consent==='analytics'?[kind+'_start',kind+'_submit','generate_lead']:[]);
+      if(consent!=='analytics')assert.equal(analytics.appended.length,0);
+    }
+    const blocked=formHarness({...opts,tracker(){throw Error('blocked');}});await blocked.submit();
+    assert.equal(blocked.state.reset,1);
+  }
+  console.log('PASS inquiry analytics: contact and quote, zh/en, entry points, consent, classified failures, strict success, duplicate guard, no customer fields or live requests.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
