@@ -22,7 +22,7 @@ async function run(record, {ok = true, cancel = false} = {}) {
     },
   };
   vm.createContext(context);
-  vm.runInContext(source.slice(source.indexOf('  const textHero ='), source.indexOf('  const render = async (id, push)')) + renderer + '\nglobalThis.render = renderBrandNews;', context);
+  vm.runInContext(renderer + '\nglobalThis.render = renderBrandNews;', context);
   await context.render('news-test');
   return {context, calls, navigations};
 }
@@ -31,6 +31,10 @@ async function run(record, {ok = true, cancel = false} = {}) {
   const result = await run(record);
   assert.equal(result.calls[0].url, '/wp-json/luxureat/v1/content/news/en/news-test');
   assert.equal(result.context.shown, true);
+  assert.match(result.context.body.innerHTML, /<figure class="lux-brand-news-hero">.*cover\.webp.*<\/figure>\s*<div class="lux-brand-news-sheet">\s*<header>/);
+  assert.match(result.context.body.innerHTML, /lux-brand-news-meta[\s\S]*Current WP title[\s\S]*lux-brand-news-intro">Edited summary/);
+  const noCover = await run({...record, cardImage: ''});
+  assert.doesNotMatch(noCover.context.body.innerHTML, /lux-brand-news-hero|src=""/);
   assert(result.context.body.innerHTML.includes(record.cmsHtml));
   assert(result.context.body.innerHTML.includes('Publisher'));
   assert(!result.context.body.innerHTML.includes('Forbidden theme body'));
