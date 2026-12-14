@@ -226,6 +226,15 @@ $product->post_password = '';
 $GLOBALS['meta'][30]['_luxureat_route'] = 'en/product/test';
 $product_search = array_values(array_filter(luxureat_content_search(array('lang' => 'en'))->data, function ($item) { return $item['type'] === 'product'; }));
 check(count($product_search) === 1 && $product_search[0]['date'] === '' && $product_search[0]['sortDate'] === '');
+check($product_search[0]['readerHref'] === 'https://example.test/en/product/#product-en-test');
+check($product_search[0]['href'] === 'https://example.test/en/product/test/');
+check($product_search[0]['summary'] === 'Edited excerpt');
+$sample = clone $product;
+$sample->post_excerpt = '';
+$sample->post_content = '<nav><p>Skip the navigation text.</p></nav><h2>Section title</h2><p>这是一段<strong>完整</strong>的内容摘要。</p><p>Other details.</p>';
+check(luxureat_search_summary($sample) === '这是一段完整的内容摘要。');
+$sample->post_content = '<p>Further reading: Sample guide.</p><table><tr><td>12 g</td></tr></table>';
+check(luxureat_search_summary($sample) === '');
 echo "PASS products retain the original date-free search presentation.\n";
 
 $product->post_content = '<p>Full original prose</p><section class="lux-product-summary-table"><h2>Authored recap</h2><table><tr><th>SKU</th><td>Current identifier</td></tr></table></section>';
