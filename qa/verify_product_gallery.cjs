@@ -23,3 +23,39 @@ assert.equal(layout({viewport: 734, offset: 66})['--lux-gallery-top'], (734 - 32
 assert.equal(layout({viewport: 400, galleryHeight: 450, imageHeight: 450})['--lux-gallery-top'], 78, 'An oversized group remains reachable below the fixed controls');
 for (const options of [{desktop: false}, {viewport: 0}, {missing: true}]) assert.deepEqual(layout(options), {}, 'Mobile, hidden and empty readers do not receive desktop positioning');
 console.log('PASS product gallery viewport centering, initial position, portrait/landscape sizes, resizing and mobile/hidden states.');
+
+// Permalinks must bind to the rendered page with no catalogue data or extra API read.
+for (const lang of ['en', 'zh']) {
+  let click, initialized, zoomed;
+  const observed = [];
+  const main = {removeAttribute() {}, closest: () => null};
+  const enlarged = {};
+  const secondary = {src: '/second.webp', srcset: '/second.webp 640w', alt: 'Second', hasAttribute: () => false};
+  const thumb = {dataset: {productGallery: '1'}, querySelector: () => secondary, classList: {add() {}, remove() {}}};
+  const body = {clientHeight: 0, querySelector: () => ({querySelector: () => main})};
+  const page = {
+    querySelector: key => key === '.lux-product-body' ? body : main,
+    querySelectorAll: () => [thumb],
+    addEventListener(name, callback) { if (name === 'click') click = callback; }
+  };
+  const dialog = {
+    setAttribute() {}, addEventListener() {}, showModal() { zoomed = true; },
+    querySelector: key => key === 'img' ? enlarged : {addEventListener() {}}
+  };
+  const document = {
+    documentElement: {lang}, body: {appendChild() {}}, createElement: () => dialog,
+    querySelector: key => key === '[data-product-page-reader]' ? page : null,
+    addEventListener(name, callback) { if (name === 'DOMContentLoaded') initialized = callback; }
+  };
+  vm.runInNewContext(source.slice(source.indexOf('function luxBindProductGallery')), {
+    document, ResizeObserver: class { disconnect() {} observe(node) { observed.push(node); } }
+  });
+  initialized();
+  assert.equal(observed[0], body);
+  click({target: {closest: key => key === '[data-product-gallery]' ? thumb : null}});
+  assert.equal(main.src, secondary.src);
+  assert.equal(main.srcset, secondary.srcset);
+  click({target: {closest: key => key === '[data-product-image-zoom]' ? {querySelector: () => main} : null}});
+  assert(zoomed && enlarged.src === secondary.src && enlarged.alt === secondary.alt);
+}
+console.log('PASS permalink gallery binds without catalogue data, switches images and opens the selected image.');

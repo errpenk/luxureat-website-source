@@ -3,7 +3,7 @@ define('ABSPATH', __DIR__);
 class WP_Error {}
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function luxureat_content_body($request) { return $GLOBALS['missing'] ?? false ? new WP_Error() : (object) array('data' => array('product' => $GLOBALS['product'])); }
-function luxureat_cms_post(...$args) { return (object) array('ID' => 1); }
+function luxureat_shared_html($role, $lang) { return $role === 'product-wechat' ? '<div>Contact ' . $lang . '</div>' : ''; }
 function luxureat_static_url($path) { return 'https://example.test/' . $path . '/'; }
 function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function esc_attr($value) { return esc_html((string) $value); }
@@ -31,7 +31,17 @@ foreach (array('zh', 'en') as $lang) {
     $dom = new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
     $dialog = new DOMXPath($dom);
     check($dialog->query('//main[@data-product-page-reader]//section[@role="dialog"]//header//*[@data-product-page-back or @data-product-page-dismiss or @data-product-share]')->length === 3);
-    $summary = '//div[@class="lux-reader-body"]//section[@class="lux-product-hero"]/figure[@class="lux-product-cover"]/following-sibling::div[@class="lux-product-summary"]';
+    $hero = '//main[contains(@class,"lux-product-detail")]//section[contains(@class,"lux-product-panel")]/div[contains(@class,"lux-product-body")]/article/section[@class="lux-product-hero"]';
+    $gallery = $hero . '/div[contains(@class,"lux-product-gallery")]';
+    $summary = $gallery . '/following-sibling::div[@class="lux-product-summary"]';
+    check($dialog->query($gallery . '//*[@data-product-gallery]')->length === 2);
+    check($dialog->query($gallery . '//*[@data-product-image-zoom]/img[@data-product-main-image]')->length === 1);
+    check($dialog->query($summary . '/following-sibling::div[contains(@class,"lux-product-after-purchase")]//*[@data-product-compare]')->length === 1);
+    check(str_contains($html, 'Contact ' . $lang));
+    check($dialog->query($hero . '/following-sibling::section[contains(@class,"lux-product-specs")]')->length === 1);
+    check(!str_contains($html, 'lux-reader-aside') && !str_contains($html, 'lux-reader-content'));
+    check(substr_count($html, 'current-label.webp') === 1);
+    check($dialog->query('//h1')->length === 1);
     check($dialog->query($summary . '/h1[@id="lux-product-title"]')->length === 1);
     check($dialog->query($summary . '/strong[contains(@class,"is-inquiry")]')->length === 1);
     check($dialog->query($summary . '//*[@data-buy-soon]')->length === 1);
