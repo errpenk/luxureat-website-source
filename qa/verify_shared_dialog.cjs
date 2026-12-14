@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/engagement.js', 'utf8');
 const code = source.slice(source.indexOf('  let controller;'), source.indexOf('\n\n  document.addEventListener("click",'));
 async function run({html = '<h2>Current native heading</h2><p>Current copy</p>', ok = true, cancel = false} = {}) {
-  const c = {AbortController, endpoint:'/wp-json/luxureat/v1/shared/en/', copy:{loading:'Loading',unavailable:'Unavailable',close:'Close'}, luxEscapeCoreHtml:s=>s, body:{innerHTML:'',classList:{toggle(){}},setAttribute(){},removeAttribute(){},focus(){}}, panel:{classList:{toggle(){}}}, closeButton:{}, modal:{hidden:true}, document:{body:{classList:{add(){},remove(){}}}}, requestAnimationFrame:fn=>fn(), fetch:async(url, options)=>{ c.call={url,options}; if(cancel)c.close(); return {ok,json:async()=>({html})}; }};
+  const c = {AbortController, endpoint:'/wp-json/luxureat/v1/shared/en/', copy:{loading:'Loading',unavailable:'Unavailable',close:'Close'}, luxEscapeCoreHtml:s=>s, body:{innerHTML:'',classList:{toggle(){}},setAttribute(){},removeAttribute(){},focus(){}}, panel:{classList:{toggle(){}},setAttribute(){},removeAttribute(){}}, closeButton:{}, modal:{hidden:true,classList:{toggle(){}}}, document:{body:{classList:{add(){},remove(){}}}}, requestAnimationFrame:fn=>fn(), fetch:async(url, options)=>{ c.call={url,options}; if(cancel)c.close(); return {ok,json:async()=>({html})}; }};
   vm.createContext(c); vm.runInContext(code + '\nglobalThis.open = open; globalThis.close = close;', c);
   await c.open('privacy'); return c;
 }

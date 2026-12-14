@@ -185,3 +185,35 @@ function formHarness({valid=true, kind='quote', mode='success', config=true, pen
   }
   console.log('PASS inquiry analytics: contact and quote, zh/en, entry points, consent, classified failures, strict success, duplicate guard, no customer fields or live requests.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Simulate the published contact controls with an in-memory clipboard and GA queue.
+async function checkWechat(consent, deny = false) {
+  const page = browser(consent, '', {path:'/en/product/example/',search:'?utm_source=wechat&email=private'});
+  const c = page.c;
+  const actions = [];
+  const id = {textContent:'  FixtureAccount  ', parentElement:{append:(...items)=>actions.push(...items)}};
+  const block = {querySelector:s=>s.includes('.lux-wechat-copy b')?id:null, closest:()=>null};
+  c.document.querySelector=()=>null;
+  c.document.querySelectorAll=s=>s==='.lux-product-wechat'?[block]:[];
+  c.document.createElement=()=>({setAttribute(){},addEventListener(key,fn){this[key]=fn;}});
+  c.window.addEventListener=()=>{};
+  let copied;
+  c.navigator={clipboard:{writeText:async text=>{if(deny)throw Error('disabled');copied=text;}}};
+  vm.runInContext(core.slice(core.indexOf('const luxWeChat ='),core.indexOf('const luxEngagementUrl =')),c);
+  const [copy,status]=actions;
+  assert.equal(copy.type,'button');
+  assert.equal(copied,undefined);
+  await copy.click();
+  assert.equal(copy.disabled,false);
+  if(deny){
+    assert.match(status.textContent,/press and hold/);
+    assert.equal(copied,undefined);
+  } else {
+    assert.equal(copied,'FixtureAccount');
+    assert.match(status.textContent,/Copied/);
+  }
+  assert.deepEqual(page.events(),!deny && consent==='analytics'
+    ? [['wechat_id_copy',{inquiry_source:'wechat',cta_location:'product_page',page_language:'en',inquiry_product:'example'}]] : []);
+}
+Promise.all([checkWechat(null),checkWechat('necessary'),checkWechat('analytics'),checkWechat('analytics',true)])
+  .catch(error=>{console.error(error);process.exitCode=1;});
