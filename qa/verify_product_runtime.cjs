@@ -2,6 +2,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/products.js', 'utf8');
+// The product gallery and actions share one grid under the common reader header.
+const hero = source.slice(source.indexOf('<section class="lux-product-hero">'), source.indexOf('\n        ${mediaRow}'));
+assert.match(hero, /lux-product-gallery[\s\S]*lux-product-summary[\s\S]*id="lux-product-title"[\s\S]*lux-product-purchase/);
+assert.match(hero, /lux-product-price\$\{product.catalogOnly \? " is-inquiry" : ""\}/);
+assert.doesNotMatch(hero, /lux-reader-hero/);
 // Exercise the real URL builder, format-change handler and receiving quote form together.
 const quoteCode = source.slice(source.indexOf('const luxQuoteProduct'), source.indexOf('function renderLuxProductCatalog'));
 const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
@@ -45,7 +50,7 @@ const record = {source: 'en-current', lang: 'en', kind: 'product', product: {id:
 function harness({response = record, ok = true, pending = false} = {}) {
   const navigations = [], calls = [], events = {};
   const context = {
-    products: {'en-current': structuredClone(product)}, lang: 'en',
+    AbortController, products: {'en-current': structuredClone(product)}, lang: 'en',
     body: {innerHTML:'',focus(){}}, backButton:{},closeButton:{},copy:()=>({close:'Close'}),localized:(zh,en)=>en,luxEscapeProductHtml:s=>String(s),
     window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/', luxCloseLinkedPage: panel => { if (!context.linked) return false; context.closePanel = panel; return true; }, addEventListener: (key, fn) => {events[key] = fn;}},
     document: {body: {classList: {add() {}, remove() {}}}, addEventListener: (key, fn) => {events[key] = fn;}},
@@ -105,6 +110,7 @@ function harness({response = record, ok = true, pending = false} = {}) {
     const test = harness({pending: true});
     const run = test.context.render('en-current', true);
     test.events[event]({key: 'Escape'});
+    assert.equal(test.calls[0].options.signal.aborted, true, 'Closing a product stops automatic retries');
     test.context.resolve(); await run;
     assert.equal(test.context.shown, 0, 'Back/Escape during loading must cancel the hidden reader request');
     assert.deepEqual(test.navigations, []);
@@ -124,6 +130,8 @@ function harness({response = record, ok = true, pending = false} = {}) {
   const race = harness({pending: true});
   const first = race.context.render('en-current', true), resolveFirst = race.context.resolve;
   const second = race.context.render('en-current', true), resolveSecond = race.context.resolve;
+  assert.equal(race.calls[0].options.signal.aborted, true);
+  assert.equal(race.calls[1].options.signal.aborted, false);
   resolveSecond(); await second; resolveFirst(); await first;
   assert.equal(race.context.shown, 1, 'Only the latest request may open the reader');
   console.log('PASS product own-key lookup and safe JSON merge, lazy WP reads, current status on reopening, intentional empty body, strict identity, failure/retry, Back/Escape cancellation and late-response ordering.');
