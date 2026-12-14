@@ -7,6 +7,26 @@ let now = 0, requests = 0, fail = false, response = {ok:true};
 const c = {window:{}, Map, luxSaveData:false, luxIsMobile:false, Date:{now:()=>now}, setTimeout(){}, fetch:async(url,options)=>{requests++;c.options=options;if(fail)throw Error('offline');return response;}};
 vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;',c);
 (async()=>{
+ const productUrl = '/product/zh/zh-sample';
+ const readProduct = async (statuses, controller) => {
+   const calls = [];
+   const product = {window:{},setTimeout:resolve=>resolve(),fetch:async(url, options)=>{
+     assert.equal(url,productUrl);assert.equal(options.cache,'no-store');
+     calls.push(statuses.shift());return {status:calls.at(-1)};
+   }};
+   vm.runInNewContext(code,product);
+   const read = product.window.luxFetchProduct(productUrl,{cache:'no-store',signal:controller?.signal});
+   if(controller) {
+     controller.abort();await assert.rejects(read,{name:'AbortError'});
+   } else await read;
+   return calls;
+ };
+ assert.deepEqual(await readProduct([500,500,200]),[500,500,200]);
+ assert.deepEqual(await readProduct([500,500,500,200]),[500,500,500]);
+ assert.deepEqual(await readProduct([500,404,200]),[500,404]);
+ assert.deepEqual(await readProduct([403,200]),[403]);
+ assert.deepEqual(await readProduct([500,200],new AbortController()),[500]);
+ assert.doesNotMatch(source.match(/const luxContentTriggerSelector = .*;/)[0],/data-product-open/);
  c.warm('/public');assert.equal(requests,1);assert.equal(c.options.cache,'no-store');
  assert.equal(await c.window.luxFetchContent('/public',{cache:'no-store'}),response);assert.equal(requests,1,'Click consumes the in-flight prefetch');
  await c.window.luxFetchContent('/public',{cache:'no-store'});assert.equal(requests,2,'Reopening performs a fresh public read');
