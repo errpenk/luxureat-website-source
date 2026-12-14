@@ -68,11 +68,25 @@ $posts[1]->post_password='protected';check(luxureat_cms_seo_overrides('en/blog/c
 check(luxureat_seo_image($posts[4])==='https://example.test/uploads/10.webp', 'Native page share image reads its selected attachment.');
 $metadata[4]['_yoast_wpseo_opengraph-image-id']=0;check(luxureat_seo_image($posts[4])==='', 'Cleared image ID stays empty.');
 $metadata[4]['_yoast_wpseo_opengraph-image']='';check(luxureat_seo_image($posts[4])==='', 'Explicit empty image URL stays empty.');
+function wp_sitemaps_get_max_urls($type) { return 2; }
+$core_urls = $filters['wp_sitemaps_posts_pre_url_list'][0][0];
+$core_pages = $filters['wp_sitemaps_posts_pre_max_num_pages'][0][0];
+$core_types = $filters['wp_sitemaps_post_types'][0][0];
+$core_tax = $filters['wp_sitemaps_taxonomies'][0][0];
+check($core_types(['page'=>1,'mailpoet_page'=>2,'post'=>3])===['page'=>1,'post'=>3], 'Exclude subscriber utilities without deleting any content.');
+check($core_tax(['category'=>1,'post_tag'=>2,'post_format'=>3,'other'=>4])===['category'=>1,'other'=>4], 'Keep category archives and unrelated providers.');
+check($core_pages(null,'post')===2 && $core_pages(null,'page')===1 && $core_pages(5,'post')===5, 'Pagination uses actual canonical counts and respects earlier filters.');
+check(count($core_urls(null,'post',1))===2 && count($core_urls(null,'post',2))===1 && $core_urls(null,'post',3)===[], 'Paginate posts without leaking pages.');
+check(array_column($core_urls(null,'page',1),'loc')===['https://example.test/en/page/'], 'Page sitemap includes only managed pages.');
+check($core_urls(null,'other',1)===null && $core_urls([], 'page', 1)===[], 'Custom providers and earlier filters are preserved.');
+$metadata[1]['_yoast_wpseo_canonical']='https://example.test/en/page/#dialog';
+check($core_pages(null,'post')===1 && !str_contains(luxureat_seo_sitemap(),'#dialog'), 'Do not promote fragment links as documents or alternates.');
 $metadata[1]['_yoast_wpseo_canonical']='javascript:alert(1)';check(luxureat_seo_canonical($posts[1],'en/blog/current')==='https://example.test/en/blog/current/', 'Reject invalid canonical protocol.');
 $metadata[1]['_yoast_wpseo_canonical']='https://example.test/custom/';check(luxureat_seo_canonical($posts[1],'en/blog/current')==='https://example.test/custom/', 'Honor current canonical.');
 $posts[2]->post_status='draft';$sitemap=luxureat_seo_sitemap();check(strpos($sitemap,'https://example.test/blog/current/')===false&&strpos($sitemap,'https://example.test/custom/')!==false,'Sitemap excludes protected peers and uses current canonical.');
 $metadata[1]['_yoast_wpseo_canonical']='https://outside.test/current/';check(strpos(luxureat_seo_sitemap(),'<loc>https://outside.test/')===false,'Do not list an external canonical as an owned URL.');
 $metadata[3]['_yoast_wpseo_meta-robots-noindex']='1';$luxureat_seo_catalog=null;check(strpos(luxureat_seo_sitemap(),'<loc>https://example.test/en/product/current/')===false,'Noindex records leave the sitemap.');
+check($core_pages(null,'post')===0 && $core_urls(null,'post',1)===[], 'No draft, offsite canonical or noindex record leaks into the core sitemap.');
 $metadata[1]['_luxureat_translation_id']=3;$luxureat_seo_catalog=null;check(luxureat_static_seo_catalog()['en/blog/current']['alternate']==='','Do not link a same-language or different-kind translation.');
 echo "Native SEO fields, empty values, product schema, translations, canonical and public sitemap passed.\n";
 
