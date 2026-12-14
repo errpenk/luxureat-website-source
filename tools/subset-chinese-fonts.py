@@ -38,6 +38,17 @@ for page in sorted(args.pages.glob('*.html')):
     cookie_actions = ''.join(re.findall(r'<button\b[^>]*>(.*?)</button>', cookie, re.S))
     text = {'heading': (heading[1] if heading else '') + (header[0] if header else '') + ''.join(actions) + cookie_actions, 'body': first_view}
     page_text[page.stem] = {role: {ord(c) for c in html.unescape(re.sub('<[^>]+>', '', value)) if ord(c) > 255} for role, value in text.items()}
+    # Keep only glyph coverage from public product cards, never catalogue data.
+    if page.stem == 'product':
+        catalogue = re.search(r'window\.LUXUREAT_PRODUCT_DATA\s*=\s*', source)
+        if catalogue:
+            products = json.JSONDecoder().raw_decode(source[catalogue.end():])[0]['products']
+            for product in products.values():
+                if product.get('category') == 'caviar':
+                    page_text['product']['heading'].update(ord(c) for c in product['title'] if ord(c) > 255)
+if 'product' in page_text and 'index' in page_text:
+    # Preserve coverage of the former index fallback on caviar detail pages.
+    page_text['product']['heading'].update(page_text['index']['heading'])
 common = [code for code, count in frequency.most_common(2048)]
 
 def unicode_ranges(codes):
@@ -83,7 +94,8 @@ def build(job):
             if record.nameID in (1, 4, 6):
                 record.string = 'LuxurEatZhiSongWeb'.encode(record.getEncoding())
     options = subset.Options()
-    options.layout_features = ['*']
+    # Retain site typography, including kerning, ligatures and tabular digits.
+    options.layout_features = ['liga', 'locl', 'kern', 'tnum', 'lnum', 'pnum', 'case', 'cpsp'] if role == 'latin' else ['*']
     sub = subset.Subsetter(options)
     sub.populate(unicodes=codes)
     sub.subset(font)
@@ -109,6 +121,8 @@ if args.critical_only:
 else:
     (output / 'fonts.css').write_text('\n'.join(css) + '\n')
     existing = {'critical': critical, 'sizes': sizes, 'coverage': coverage}
+if 'product' in existing['critical'] and 'index' in existing['critical']:
+    existing['critical']['product-caviar'] = {'heading': existing['critical']['product']['heading'], 'body': existing['critical']['index']['body']}
 (output / 'manifest.json').write_text(json.dumps(existing, indent=2) + '\n')
 for role, available in expected.items():
     if args.critical_only:

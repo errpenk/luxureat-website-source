@@ -77,7 +77,7 @@ if (isset($deferred[3]['poster']) || $deferred[3]['data-lux-poster'] !== $videos
 if (luxureat_cms_responsive_images(json_encode($deferred)) !== json_encode($deferred)) throw new RuntimeException('Repeated filters cannot change deferred poster selections.');
 echo "PASS own-video posters deferred responsively, hero/manual player preserved and idempotent output.\n";
 
-preg_match('/function luxureat_first_view_image_preload\(\$content\) \{.*?\n\}/s', $php, $preload);
+preg_match('/function luxureat_first_view_image_preload\(\$content, \$product = false\) \{.*?\n\}/s', $php, $preload);
 eval($preload[0]);
 function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES); }
 function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES); }
@@ -88,3 +88,11 @@ $video = array('_tag'=>'VIDEO', 'class'=>'lux-hero-video', 'poster'=>'https://ex
 if (!str_contains(luxureat_first_view_image_preload(json_encode(array($video, $hero))), $video['poster'])) throw new RuntimeException('Preload a hero video own frame, not a product image.');
 foreach (array(array(), array(array_merge($hero, array('loading'=>'lazy'))), array(array('_tag'=>'PICTURE'), $hero)) as $input) if (luxureat_first_view_image_preload(json_encode($input)) !== '') throw new RuntimeException('Empty, offscreen and art-directed pictures must not preload a wrong source.');
 echo "PASS first-view responsive media hint, own hero poster, empty and art-directed isolation.\n";
+
+$thumb = array('loading'=>'lazy', 'src'=>'https://example.test/thumb.webp');
+$main = $hero + array('data-product-main-image'=>'');
+if (luxureat_first_view_image_preload(json_encode(array($thumb, $main)), true) !== $hint) throw new RuntimeException('Product cover hint must skip thumbnails and retain responsive candidates.');
+foreach (array(array(), array($thumb, $hero), array(array('_tag'=>'PICTURE'), $main)) as $input) {
+    if (luxureat_first_view_image_preload(json_encode($input), true) !== '') throw new RuntimeException('Do not guess a product image for missing or art-directed media.');
+}
+echo "PASS main product image selection and thumbnail exclusion.\n";

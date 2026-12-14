@@ -109,3 +109,23 @@ check(luxureat_product_document_suffix(array('documentLanguages' => array('catal
 check(luxureat_product_document_suffix(array('documentLanguages' => array('cataloguePdf' => 'en')), 'cataloguePdf', 'zh') === '（英文）');
 check(luxureat_product_document_suffix(array('documentLanguages' => array('cataloguePdf' => 'zh')), 'cataloguePdf', 'zh') === '');
 check(luxureat_product_document_suffix(array(), 'cataloguePdf', 'en') === '');
+
+function luxureat_current_route() { return 'zh/product/fixture'; }
+function luxureat_static_seo_catalog() {
+    return array(luxureat_current_route() => array('cms_kind'=>'product','cms_source'=>'zh-current','lang'=>'zh'));
+}
+function luxureat_content_route_available($route) { return $GLOBALS['public_detail']; }
+$GLOBALS['missing'] = false;
+$GLOBALS['public_detail'] = true;
+$GLOBALS['responsive_calls'] = 0;
+$view = luxureat_product_view('zh');
+check(str_contains($view, 'data-product-main-image') && $GLOBALS['responsive_calls'] === 1);
+$GLOBALS['public_detail'] = false;
+check(!str_contains(luxureat_product_view('zh'), 'data-product-main-image') && $GLOBALS['responsive_calls'] === 1);
+foreach (glob(__DIR__ . '/../theme/layouts/*/product*.php') as $layout) {
+    $shell = file_get_contents($layout);
+    check(substr_count($shell, 'luxureat_product_view(') === 1 && substr_count($shell, 'echo $lux_product_view;') === 1);
+    $hint = strpos($shell, 'luxureat_first_view_image_preload($lux_product_view, true)');
+    check($hint !== false && $hint < strpos($shell, '<!-- lux:fonts:start -->'));
+}
+echo "PASS fresh product media rendered once, unavailable detail has no cover, hints precede fonts.\n";

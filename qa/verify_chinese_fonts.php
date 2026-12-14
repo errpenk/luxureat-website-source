@@ -1,5 +1,10 @@
 <?php
 define('ABSPATH', __DIR__);
+function get_template_directory() { return __DIR__ . '/../theme'; }
+function luxureat_page_image_hint() {}
+$functions = file_get_contents(__DIR__ . '/../theme/functions.php');
+preg_match('/function luxureat_early_page_assets.*?\n\}/s', $functions, $early_assets);
+eval($early_assets[0]);
 function esc_url($v) { return htmlspecialchars($v, ENT_QUOTES); }
 function get_template_directory_uri() { return 'https://example.test/theme'; }
 function wp_strip_all_tags($v) { return strip_tags($v); }
@@ -14,6 +19,9 @@ $manifest = json_decode(file_get_contents(__DIR__ . '/../theme/assets/fonts/chin
 foreach ($manifest['critical'] as $route=>$files) {
     ob_start(); luxureat_chinese_font_head($route); $html = ob_get_clean();
     if (substr_count($html, 'data:font/woff2;base64,') !== 3 || !str_contains($html, 'font-display:swap') || !str_contains($html, '/chinese/fonts.css?v=') || str_contains($html, 'font-display:block') || !str_contains($html, 'media="print"')) throw new RuntimeException('First viewport must not wait for a separate CJK font request.');
+    $before = explode('data-lux-critical-fonts', $html, 2)[0];
+    $sheet = $route === 'index' ? 'home' : 'site';
+    if (!str_contains($before, 'integration.css?ver=' . filemtime(get_template_directory() . '/integration.css')) || !str_contains($before, "tailwind-$sheet.css?v=")) throw new RuntimeException('Main CSS must be discoverable before the inline font payload.');
     foreach ($files as $file) if (empty($manifest['coverage'][$file])) throw new RuntimeException('Each critical font needs its actual glyph coverage.');
     if (array_sum(array_map(fn($name)=>$manifest['sizes'][$name], $files)) + $manifest['sizes']['latin.woff2'] > 105000) throw new RuntimeException('First-view inline fonts exceed 105 KB.');
 }
@@ -25,13 +33,13 @@ function font_head_fixture($html) {
     ob_start(); luxureat_chinese_font_head('our-vision'); return ob_get_clean();
 }
 $first = font_head_fixture('<h1>龘</h1><p>霁</p>');
-if (!str_contains($first, 'heading-118.woff2?v=') || !str_contains($first, 'body-096.woff2?v=') || substr_count($first, 'rel="preload"') !== 1 || str_contains($first, 'heading-110.woff2?v=')) throw new RuntimeException('Load only missing ranges from the current first-view WordPress text.');
+if (!str_contains($first, 'heading-118.woff2?v=') || !str_contains($first, 'body-096.woff2?v=') || substr_count($first, 'rel="preload" as="font"') !== 1 || str_contains($first, 'heading-110.woff2?v=')) throw new RuntimeException('Load only missing ranges from the current first-view WordPress text.');
 $edited = font_head_fixture('<h1>靐</h1><p></p>');
 if (!str_contains($edited, 'heading-110.woff2?v=') || str_contains($edited, 'heading-118.woff2?v=') || str_contains($edited, 'body-096.woff2?v=')) throw new RuntimeException('A WordPress edit must update early font requests without rebuilding fonts.');
 $covered = font_head_fixture('<h1>我们的愿景</h1><p></p>');
-if (str_contains($covered, 'rel="preload"') || !str_contains($covered, 'lux-font-pending h1{visibility:hidden}') || str_contains($covered, 'font-display:block')) throw new RuntimeException('Covered first headings need no external font request or long text block.');
+if (str_contains($covered, 'rel="preload" as="font"') || !str_contains($covered, 'lux-font-pending h1{visibility:hidden}') || str_contains($covered, 'font-display:block')) throw new RuntimeException('Covered first headings need no external font request or long text block.');
 $empty = font_head_fixture('');
-if (str_contains($empty, 'rel="preload"') || str_contains($empty, 'heading-118.woff2?v=')) throw new RuntimeException('Cleared or unavailable page content must not fall back to the old post title.');
+if (str_contains($empty, 'rel="preload" as="font"') || str_contains($empty, 'heading-118.woff2?v=')) throw new RuntimeException('Cleared or unavailable page content must not fall back to the old post title.');
 $escaped = font_head_fixture('<h1>&lt;/script&gt;&lt;script&gt;bad&lt;/script&gt;</h1>');
 if (substr_count($escaped, '</script>') !== 1 || str_contains($escaped, '<script>bad')) throw new RuntimeException('Current text must be safely serialized into the font request script.');
 unset($GLOBALS['luxureat_font_view']);
@@ -55,3 +63,10 @@ if (str_contains(file_get_contents(__DIR__ . '/../theme/integration.css'), 'cont
 if (preg_match('/KingHwa Search|ZhiSong Search/', file_get_contents(__DIR__ . '/../theme/integration.css'))) throw new RuntimeException('Search must inherit the existing Chinese font families, not undefined aliases.');
 
 if (str_contains(file_get_contents(__DIR__ . '/../theme/assets/css/home-critical.css'), 'content-visibility:')) throw new RuntimeException('Critical CSS must not restore placeholder heights removed from the homepage.');
+
+if ($manifest['sizes']['latin.woff2'] > 22000) throw new RuntimeException('Unexpected growth of the embedded Latin subset.');
+if (!isset($manifest['critical']['product-caviar'])) throw new RuntimeException('Caviar detail must not fall through to the homepage.');
+$GLOBALS['luxureat_font_view'] = '<h1>鲟</h1>';
+ob_start(); luxureat_chinese_font_head('product-caviar'); $covered = ob_get_clean();
+if (str_contains($covered, 'as="font"')) throw new RuntimeException('The detail heading subset should cover the sample glyph without additional files.');
+echo "PASS compact Latin and product heading coverage.\n";
