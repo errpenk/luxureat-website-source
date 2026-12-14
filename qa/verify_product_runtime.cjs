@@ -137,7 +137,7 @@ function harness({response = record, ok = true, pending = false} = {}) {
   console.log('PASS product own-key lookup and safe JSON merge, lazy WP reads, current status on reopening, intentional empty body, strict identity, failure/retry, Back/Escape cancellation and late-response ordering.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
 
-const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {');
+const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {', source.indexOf('function initLuxProductDetails()'));
 const jumpEnd = source.indexOf('    const productBack =', jumpStart);
 for (const reduced of [false, true]) for (const target of ["#lux-product-information", "#lux-product-label"]) {
   let click, prevented=false, scroll, focused;

@@ -933,7 +933,14 @@ function luxureat_static_assets() {
         'en/blog/tartare' => array('image-variants', 'core', 'content-links', 'search', 'chat', 'academy-index', 'reader-share', 'academy'),
     );
     $native = luxureat_static_seo_catalog()[$path] ?? null;
-    if ($native && $native['cms_kind'] !== 'page') $assets_by_path[$path] = array_merge(array('image-variants','core','content-links','search'), $native['cms_kind'] === 'product' ? array('buy-soon', 'reader-share') : array());
+    if ($native && $native['cms_kind'] !== 'page') {
+        $assets_by_path[$path] = array('image-variants', 'core', 'content-links', 'search');
+        if ($native['cms_kind'] === 'product') {
+            // Permalinks render their own product. The full index belongs to the catalogue.
+            $catalog['products']['dependencies'] = array('reader-share');
+            array_push($assets_by_path[$path], 'buy-soon', 'reader-share', 'products');
+        }
+    }
     $detail_assets = array(
         'recipe' => array('journal-data', 'reader-share', 'journal'),
         'news' => array('event-data', 'gallery-data', 'brand-news-data', 'journal-data', 'reader-share', 'journal'),
