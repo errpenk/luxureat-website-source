@@ -31,6 +31,7 @@ foreach (array('zh', 'en') as $lang) {
     $dom = new DOMDocument(); @$dom->loadHTML('<?xml encoding="UTF-8">' . $html);
     $dialog = new DOMXPath($dom);
     check($dialog->query('//main[@data-product-page-reader]//section[@role="dialog"]//header//*[@data-product-page-back or @data-product-page-dismiss or @data-product-share]')->length === 3);
+    check($dialog->query('//main[@data-product-page-reader and @data-product-source="' . $lang . '-current"]')->length === 1);
     $hero = '//main[contains(@class,"lux-product-detail")]//section[contains(@class,"lux-product-panel")]/div[contains(@class,"lux-product-body")]/article/section[@class="lux-product-hero"]';
     $gallery = $hero . '/div[contains(@class,"lux-product-gallery")]';
     $summary = $gallery . '/following-sibling::div[@class="lux-product-summary"]';

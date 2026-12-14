@@ -154,3 +154,41 @@ for (const summaryHtml of ['', '<section id="lux-product-information">Authored t
  assert.equal(Boolean(c.block),Boolean(summaryHtml));
  if(summaryHtml)assert(c.block.startsWith('<hr class="lux-product-summary-rule"><section class="lux-product-summary-block">') && c.block.includes(summaryHtml));
 }
+
+// Permalinks and catalogue readers must rank the same public products.
+(async () => {
+  for (const lang of ['zh', 'en']) {
+    const current = lang + '-current';
+    const items = Object.fromEntries(['current', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'same-series'].map(id =>
+      [lang + '-' + id, {id, title: 'Sample <' + id + '>', catalogOnly: true, thumbnail:'/sample.webp',
+        series: ['current', 'same-series'].includes(id) ? 'matching' : ''}]));
+    items[(lang === 'zh' ? 'en' : 'zh') + '-other'] = {id:'other',title:'Wrong language'};
+    items[lang + '-invalid'] = {id:'different',title:'Invalid product'};
+    let calls = 0;
+    const context = {window:{LUXUREAT_SHARED:{catalogEndpoint:'/catalog/' + lang + '/'}},
+      fetch:async (url, options) => {
+        assert.equal(url, '/catalog/' + lang + '/products');
+        assert.equal(options.cache, 'no-store');
+        return {ok:++calls > 1, json:async()=>({products:items})};
+      }};
+    vm.runInNewContext(source.slice(0,source.indexOf('const luxQuoteProduct')) +
+      source.slice(source.indexOf('let luxProductIndexRequest'), source.indexOf('function luxBindRecentNav')), context);
+    await assert.rejects(context.luxLoadProductIndex(lang));
+    const [products, again] = await Promise.all([context.luxLoadProductIndex(lang), context.luxLoadProductIndex(lang)]);
+    assert.equal(products, again);
+    assert.equal(calls, 2, 'Retry succeeds and concurrent readers share the same request');
+    assert.equal(Object.keys(products).length, 9);
+    const render = standalone => context.luxProductRecommendations(products, current, products[current], lang,
+      {recent:'More',detail:'Details',add:'Buy'}, standalone);
+    const page = render(true), modal = render(false);
+    assert.equal(modal.replace(/ data-product-open="[^"]+"/g,''), page);
+    assert(modal.includes('data-product-open="' + lang + '-same-series"'));
+    assert.equal((page.match(/class="lux-product-recent-card"/g)||[]).length, 6);
+    assert.equal((page.match(/class="lux-product-price is-inquiry"/g)||[]).length, 6);
+    assert(page.includes('href="' + (lang === 'zh' ? '' : '/en') + '/product/same-series/"'));
+    assert(page.indexOf('/same-series/') < page.indexOf('/one/'));
+    assert(!page.includes('/current/') && !page.includes('<same-series>'));
+    assert.equal(context.luxProductRecommendations({[current]:products[current]},current,products[current],lang,{},true),'');
+  }
+  console.log('PASS product recommendations, permalink links, language, identity, ranking, inquiry styling and retry.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

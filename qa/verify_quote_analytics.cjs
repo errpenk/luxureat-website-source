@@ -191,16 +191,22 @@ async function checkWechat(consent, deny = false) {
   const page = browser(consent, '', {path:'/en/product/example/',search:'?utm_source=wechat&email=private'});
   const c = page.c;
   const actions = [];
-  const id = {textContent:'  FixtureAccount  ', parentElement:{append:(...items)=>actions.push(...items)}};
+  const id = {textContent:'  FixtureAccount  ', before:row=>actions.push(row)};
   const block = {querySelector:s=>s.includes('.lux-wechat-copy b')?id:null, closest:()=>null};
   c.document.querySelector=()=>null;
   c.document.querySelectorAll=s=>s==='.lux-product-wechat'?[block]:[];
-  c.document.createElement=()=>({setAttribute(){},addEventListener(key,fn){this[key]=fn;}});
+  c.document.createElement=()=>({setAttribute(key,value){this[key]=value;},append(...nodes){this.nodes=nodes;},addEventListener(key,fn){this[key]=fn;}});
+  c.clearTimeout=()=>{};
+  c.setTimeout=(fn,ms)=>{assert.equal(ms,2000);c.clearStatus=fn;};
   c.window.addEventListener=()=>{};
   let copied;
   c.navigator={clipboard:{writeText:async text=>{if(deny)throw Error('disabled');copied=text;}}};
-  vm.runInContext(core.slice(core.indexOf('const luxWeChat ='),core.indexOf('const luxEngagementUrl =')),c);
-  const [copy,status]=actions;
+  vm.runInContext(core.slice(core.indexOf('const luxCopyIcon ='),core.indexOf('const luxEngagementUrl =')),c);
+  const [account,copy,status]=actions[0].nodes;
+  assert.equal(account,id);
+  assert.equal(copy['aria-label'],'Copy WeChat ID');
+  assert.match(copy.innerHTML,/<svg .*<rect /);
+  assert.equal(copy.textContent,'');
   assert.equal(copy.type,'button');
   assert.equal(copied,undefined);
   await copy.click();
@@ -210,7 +216,9 @@ async function checkWechat(consent, deny = false) {
     assert.equal(copied,undefined);
   } else {
     assert.equal(copied,'FixtureAccount');
-    assert.match(status.textContent,/Copied/);
+    assert.equal(status.textContent,'Copied');
+    c.clearStatus();
+    assert.equal(status.textContent,'');
   }
   assert.deepEqual(page.events(),!deny && consent==='analytics'
     ? [['wechat_id_copy',{inquiry_source:'wechat',cta_location:'product_page',page_language:'en',inquiry_product:'example'}]] : []);

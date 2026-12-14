@@ -34,6 +34,7 @@ for (const lang of ['en', 'zh']) {
   const thumb = {dataset: {productGallery: '1'}, querySelector: () => secondary, classList: {add() {}, remove() {}}};
   const body = {clientHeight: 0, querySelector: () => ({querySelector: () => main})};
   const page = {
+    dataset: {},
     querySelector: key => key === '.lux-product-body' ? body : main,
     querySelectorAll: () => [thumb],
     addEventListener(name, callback) { if (name === 'click') click = callback; }
