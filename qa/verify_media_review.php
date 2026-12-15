@@ -36,3 +36,30 @@ $bad=$input;$bad['products'][0]['alts']=['showcaseMedia'=>['<b>中文</b>']];rej
 $meta[1]['_wp_attachment_image_alt']='产品包装正面';$posts[2]->post_content='<p>New</p>';$meta[2]['_luxureat_product_data']=$plan['products'][0]['raw'];
 check(array_map('count',luxureat_media_review_plan($input))===['media'=>0,'posts'=>0,'products'=>0],'Interrupted batches can be retried idempotently');
 echo "PASS authorized media review: validation, conflicts, publication, exact ALT-only metadata and idempotent retry.\n";
+
+function add_filter(...$args){}
+function is_wp_error($v){return $v instanceof WP_Error;}
+function sanitize_textarea_field($v){return trim(strip_tags($v));}
+function luxureat_product_attachment_url($id,$type){
+    if (($id === 3 && $type === 'video') || ($id === 1 && $type === 'image')) return 'https://example.test/media/' . $id;
+    return new WP_Error('invalid_media');
+}
+require __DIR__.'/../theme/product-editor.php';
+$posts[2]->ID=2;
+$before=$meta[2]['_luxureat_product_data'];
+$fill=['version'=>1,'products'=>[['id'=>2,'expectedHash'=>hash('sha256',$before),'fillMedia'=>[
+    'storyMedia'=>[['type'=>'video','src'=>'3','poster'=>'1','ratio'=>'0.5625','alt'=>'Example clip']],
+    'storageImages'=>[['type'=>'image','src'=>'1','mobileSrc'=>'1','thumbSrc'=>'1','poster'=>'','alt'=>'图片']],
+]]]];
+$planned=luxureat_media_review_plan($fill);
+$after=$planned['products'][0]['raw'];
+$filled=json_decode($after,true);
+check($before===$meta[2]['_luxureat_product_data'] && $filled['gallery']===$data['gallery'] && $filled['custom']===$data['custom'],'Preview preserves existing content');
+check($filled['mediaAttachmentIds']['storyMedia/0/src']===3 && $filled['mediaAttachmentIds']['storageImages/0/mobileSrc']===1,'Attachment references saved');
+$bad=$fill;$bad['products'][0]['expectedHash']='old';rejected($bad,'Version required for media groups');
+$bad=$fill;$bad['products'][0]['fillMedia']['gallery']=[];rejected($bad,'Other groups excluded');
+$bad=$fill;$bad['products'][0]['fillMedia']['storyMedia'][0]['src']='1';rejected($bad,'Video role requires a video');
+$meta[2]['_luxureat_product_data']=$after;
+check(luxureat_media_review_plan($fill)['products']===[],'Retry skips saved media');
+$bad=$fill;$bad['products'][0]['expectedHash']=hash('sha256',$after);$bad['products'][0]['fillMedia']['storyMedia'][0]['alt']='Different';rejected($bad,'No overwriting existing groups');
+echo "PASS empty product media groups, attachment roles and retry.\n";
