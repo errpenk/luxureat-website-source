@@ -35,3 +35,10 @@ check(str_contains($slotted['summaryHtml'], 'Current formulation') && !str_conta
 check(!isset(luxureat_product_body_slots('', array())['summaryHtml']));
 
 check(str_contains($slotted['summaryHtml'], 'id="lux-product-information"') && str_contains($slotted['summaryHtml'], 'tabindex="-1"'));
+
+$faq = '<section class="lux-product-faq"><h2>Questions</h2><details><summary>Test?</summary><p>Answer</p></details></section>';
+$with_faq = luxureat_product_body_slots($body . $summary . $faq, array('Original summary'));
+check($with_faq['summaryHtml'] === $slotted['summaryHtml'] && $with_faq['proseHtml'] === $slotted['proseHtml']);
+check(str_contains($with_faq['faqHtml'], 'id="lux-product-faq"') && str_contains($with_faq['faqHtml'], 'tabindex="-1"'));
+check(str_contains($with_faq['faqHtml'], '<summary>Test?</summary><p>Answer</p>'));
+check(!isset(luxureat_product_body_slots('<section class="lux-product-faq"><h2>Questions</h2></section>', array())['faqHtml']));

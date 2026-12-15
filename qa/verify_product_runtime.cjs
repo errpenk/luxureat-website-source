@@ -141,7 +141,7 @@ function harness({response = record, ok = true, pending = false} = {}) {
 
 const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {', source.indexOf('function initLuxProductDetails()'));
 const jumpEnd = source.indexOf('    const productBack =', jumpStart);
-for (const reduced of [false, true]) for (const target of ["#lux-product-information", "#lux-product-label"]) {
+for (const reduced of [false, true]) for (const target of ["#lux-product-information", "#lux-product-faq", "#lux-product-label"]) {
   let click, prevented=false, scroll, focused;
   const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,target);return {scrollIntoView:options=>{scroll=options;},focus:options=>{focused=options;}};}},matchMedia:()=>({matches:reduced})};
   vm.runInNewContext(source.slice(jumpStart,jumpEnd)+'  });',context);
@@ -155,6 +155,21 @@ for (const summaryHtml of ['', '<section id="lux-product-information">Authored t
  const c={product:{bodySlots:{summaryHtml}}};vm.runInNewContext(source.slice(blockStart,blockEnd)+'\nglobalThis.block=summaryBlock;',c);
  assert.equal(Boolean(c.block),Boolean(summaryHtml));
  if(summaryHtml)assert(c.block.startsWith('<hr class="lux-product-summary-rule"><section class="lux-product-summary-block">') && c.block.includes(summaryHtml));
+}
+
+const linkStart = source.indexOf('    const summaryLink = [');
+const linkEnd = source.indexOf('    const documentSuffix', linkStart);
+for (const faqHtml of ['', '<section id="lux-product-faq">Current questions</section>']) {
+  const summaryHtml = '<section id="lux-product-information"><figure id="lux-product-label"></figure></section>';
+  const context = {product:{bodySlots:{summaryHtml, faqHtml}}, localized:zh=>zh};
+  vm.runInNewContext(source.slice(linkStart,linkEnd)+source.slice(blockStart,blockEnd)+'\nglobalThis.result=[summaryLink,summaryBlock];',context);
+  const [links,block] = context.result;
+  assert.equal(links.includes('#lux-product-faq'), !!faqHtml);
+  assert.equal((block.match(/lux-product-summary-rule/g)||[]).length, faqHtml ? 2 : 1);
+  if (faqHtml) {
+    assert.match(links, /#lux-product-information.*#lux-product-faq.*#lux-product-label/);
+    assert(block.endsWith(faqHtml + '</section>'));
+  }
 }
 
 // Both readers share selection rules. Fix the random draws for deterministic comparisons.

@@ -95,6 +95,15 @@ foreach (array('zh', 'en') as $lang) {
     ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $with_label = ob_get_clean();
     check(str_contains($with_label, 'href="#lux-product-label"') && str_contains($with_label, $lang === 'zh' ? '查看产品标签' : 'View Product Label'));
     check(strpos($with_label, 'href="#lux-product-information"') < strpos($with_label, 'href="#lux-product-label"'));
+    check(!str_contains($with_label, '#lux-product-faq'));
+    $GLOBALS['product']['bodySlots']['faqHtml'] = '<section id="lux-product-faq"><details><summary>Test?</summary></details></section>';
+    ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $with_faq = ob_get_clean();
+    check(str_contains($with_faq, $lang === 'zh' ? '产品常见问题' : 'Product FAQs'));
+    check(str_contains($with_faq, 'href="#lux-product-faq"') && substr_count($with_faq, 'class="lux-product-summary-rule"') === 2);
+    check(strpos($with_faq, 'href="#lux-product-information"') < strpos($with_faq, 'href="#lux-product-faq"'));
+    check(strpos($with_faq, 'href="#lux-product-faq"') < strpos($with_faq, 'href="#lux-product-label"'));
+    check(strpos($with_faq, 'Authored detail') < strpos($with_faq, 'id="lux-product-faq"'));
+    unset($GLOBALS['product']['bodySlots']['faqHtml']);
 }
 $GLOBALS['product']['bodySlots']['summaryHtml'] = $saved_summary;
 $GLOBALS['product']['bodySlots']['summaryHtml'] = '';
