@@ -36,12 +36,26 @@ for (const lang of ['en', 'zh']) {
     play() { playing = true; return Promise.resolve(); }, pause() { playing = false; }, load() {}
   };
   const secondary = {src: '/second.webp', srcset: '/second.webp 640w', alt: 'Second', hasAttribute: () => false};
-  const thumb = {dataset: {productGallery: '1'}, querySelector: () => secondary, classList: {add() {}, remove() {}}};
-  const body = {clientHeight: 0, querySelector: () => ({querySelector: () => main})};
+  const button = () => ({
+    classList: {toggle() {}}, setAttribute() {},
+    addEventListener(name, fn) { this[name] = fn; },
+    getBoundingClientRect: () => ({top: 0, bottom: 60})
+  });
+  const primary = {...secondary, src: '/first.webp', alt: 'First'};
+  const thumbs = [primary, secondary].map(photo => ({...button(), querySelector: () => photo}));
+  const imageButton = {...button(), before() {}, querySelector: () => main};
+  const rail = {...button(), scrollTop: 0};
+  const gallery = {
+    ...button(), querySelectorAll: () => thumbs,
+    querySelector: key => ({'.lux-product-image': imageButton, '.lux-product-thumbs': rail})[key]
+  };
+  const controls = {span: {}, '.lux-product-expand': button(), '.lux-product-next': button(), '.lux-product-prev': button()};
+  const container = () => ({...button(), append() {}, insertAdjacentHTML() {}, querySelector: key => controls[key]});
+  const body = {clientHeight: 0, querySelector: () => gallery};
   const page = {
     dataset: {},
     querySelector: key => key === '.lux-product-body' ? body : main,
-    querySelectorAll: () => [thumb],
+    querySelectorAll: () => thumbs,
     addEventListener(name, callback) { if (name === 'click') click = callback; }
   };
   const dialog = {
@@ -49,7 +63,7 @@ for (const lang of ['en', 'zh']) {
     querySelector: key => key === 'img' ? enlarged : key === 'video' ? player : {addEventListener() {}}
   };
   const document = {
-    documentElement: {lang}, body: {appendChild() {}}, createElement: () => dialog,
+    documentElement: {lang}, body: {appendChild() {}}, createElement: tag => tag === "dialog" ? dialog : container(),
     querySelector: key => key === '[data-product-page-reader]' ? page : null,
     addEventListener(name, callback) { if (name === 'DOMContentLoaded') initialized = callback; }
   };
@@ -60,7 +74,13 @@ for (const lang of ['en', 'zh']) {
   });
   initialized();
   assert.equal(observed[0], body);
-  click({target: {closest: key => key === '[data-product-gallery]' ? thumb : null}});
+  assert.equal(controls.span.textContent, '1/2');
+  controls['.lux-product-prev'].click();
+  assert.equal(controls.span.textContent, '2/2');
+  assert.equal(main.src, secondary.src);
+  controls['.lux-product-next'].click();
+  assert.equal(main.src, primary.src);
+  thumbs[1].click();
   assert.equal(main.src, secondary.src);
   assert.equal(main.srcset, secondary.srcset);
   click({target: {closest: key => key === '[data-product-image-zoom]' ? {querySelector: () => main} : null}});
@@ -76,4 +96,7 @@ for (const lang of ['en', 'zh']) {
   assert.equal(hidden.loading, 'eager');
   assert.equal(hidden.fetchPriority, 'low');
 }
+const single = {querySelectorAll: () => [{}], querySelector: () => ({})};
+vm.runInNewContext(source.slice(source.indexOf('function luxProductGalleryControls'), source.indexOf('function luxCenterProductGallery')) +
+  '\nluxProductGalleryControls(single, {}, "en");', {single}); // Single images require no DOM creation.
 console.log('PASS permalink gallery binds without catalogue data, switches images and opens the selected image.');
