@@ -157,17 +157,18 @@ for (const summaryHtml of ['', '<section id="lux-product-information">Authored t
  if(summaryHtml)assert(c.block.startsWith('<hr class="lux-product-summary-rule"><section class="lux-product-summary-block">') && c.block.includes(summaryHtml));
 }
 
-// Permalinks and catalogue readers must rank the same public products.
+// Both readers share selection rules. Fix the random draws for deterministic comparisons.
 (async () => {
   for (const lang of ['zh', 'en']) {
     const current = lang + '-current';
-    const items = Object.fromEntries(['current', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'same-series'].map(id =>
+    const items = Object.fromEntries(['current', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'same-series', 'another-match'].map(id =>
       [lang + '-' + id, {id, title: 'Sample <' + id + '>', catalogOnly: true, thumbnail:'/sample.webp',
-        series: ['current', 'same-series'].includes(id) ? 'matching' : ''}]));
+        series: ['current', 'same-series', 'another-match'].includes(id) ? 'matching' : ''}]));
     items[(lang === 'zh' ? 'en' : 'zh') + '-other'] = {id:'other',title:'Wrong language'};
     items[lang + '-invalid'] = {id:'different',title:'Invalid product'};
     let calls = 0;
-    const context = {window:{LUXUREAT_SHARED:{catalogEndpoint:'/catalog/' + lang + '/'}},
+    let draw = 0;
+    const context = {Math: Object.assign(Object.create(Math), {random: () => draw}), window:{LUXUREAT_SHARED:{catalogEndpoint:'/catalog/' + lang + '/'}},
       fetch:async (url, options) => {
         assert.equal(url, '/catalog/' + lang + '/products');
         assert.equal(options.cache, 'no-store');
@@ -179,18 +180,41 @@ for (const summaryHtml of ['', '<section id="lux-product-information">Authored t
     const [products, again] = await Promise.all([context.luxLoadProductIndex(lang), context.luxLoadProductIndex(lang)]);
     assert.equal(products, again);
     assert.equal(calls, 2, 'Retry succeeds and concurrent readers share the same request');
-    assert.equal(Object.keys(products).length, 9);
+    assert.equal(Object.keys(products).length, 14);
     const render = standalone => context.luxProductRecommendations(products, current, products[current], lang,
       {recent:'More',detail:'Details',add:'Buy'}, standalone);
     const page = render(true), modal = render(false);
     assert.equal(modal.replace(/ data-product-open="[^"]+"/g,''), page);
     assert(modal.includes('data-product-open="' + lang + '-same-series"'));
-    assert.equal((page.match(/class="lux-product-recent-card"/g)||[]).length, 6);
-    assert.equal((page.match(/class="lux-product-price is-inquiry"/g)||[]).length, 6);
+    assert.equal((page.match(/class="lux-product-recent-card"/g)||[]).length, 10);
+    assert.equal((page.match(/class="lux-product-price is-inquiry"/g)||[]).length, 10);
     assert(page.includes('href="' + (lang === 'zh' ? '' : '/en') + '/product/same-series/"'));
-    assert(page.indexOf('/same-series/') < page.indexOf('/one/'));
+    const ids = html => Array.from(html.matchAll(/class="lux-product-recent-media" href="(?:\/en)?\/product\/([^/]+)\/"/g), m => m[1]);
+    const first = ids(page);
+    assert.equal(new Set(first).size, 10);
+    assert.deepEqual(first.slice(0, 2), ['another-match', 'same-series']);
+    draw = 0.999;
+    const next = ids(render(true));
+    assert.deepEqual(next.slice(0, 2), ['same-series', 'another-match']);
+    assert.notDeepEqual(first.slice(2).sort(), next.slice(2).sort());
+    assert(!next.includes('current') && !next.includes('other') && !next.includes('different'));
+    const target = products[current];
+    const match = products[lang + '-same-series'];
+    Object.assign(target, {series:'', category:'sample', brand:'group', typeKey:'sample-type'});
+    Object.assign(match, {series:'', category:'sample', brand:'group', typeKey:'sample-type'});
+    Object.assign(products[lang + '-one'], {category:'sample',brand:'other',typeKey:'other'});
+    assert.equal(ids(render(false))[0], 'same-series');
+    target.brand = match.brand = '';
+    assert.equal(ids(render(true))[0], 'same-series');
+    for (const item of Object.values(products)) Object.assign(item, {series:'large'});
+    match.series = 'other';
+    draw = 0;
+    const full = ids(render(true));
+    assert.equal(new Set(full).size, 10);
+    assert(!full.includes('same-series') && !full.includes('current'));
+    assert.deepEqual(ids(context.luxProductRecommendations({[current]:target,[lang + '-same-series']:match}, current,target,lang,{recent:'More',detail:'Details',add:'Buy'},true)), ['same-series']);
     assert(!page.includes('/current/') && !page.includes('<same-series>'));
     assert.equal(context.luxProductRecommendations({[current]:products[current]},current,products[current],lang,{},true),'');
   }
-  console.log('PASS product recommendations, permalink links, language, identity, ranking, inquiry styling and retry.');
+  console.log('PASS product recommendations, permalink links, language, identity, randomized series priority, inquiry styling and retry.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
