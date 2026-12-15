@@ -25,6 +25,20 @@ async function load({response=record,ok=true,error}={}) {
   vm.runInNewContext(extract('  const renderTable =','  const refresh =')+'\nglobalThis.render=renderTable;',c);
   c.render([{id:'en-a',title:'A <script>',image:'',rows:new Map([['ingredients',{label:'Ingredients',value:'Sugar & water',notes:['Pending <confirmation>']}],['storage',{label:'Storage',value:'Cool',notes:[]}]])},{id:'en-b',title:'B',image:'',rows:new Map([['ingredients',{label:'Ingredients',value:'Cocoa',notes:[]}]])}]);
   assert(results.innerHTML.includes('Not Provided'));assert(results.innerHTML.includes('<small>Pending &lt;confirmation&gt;</small>'));assert(results.innerHTML.includes('A &lt;script&gt;'));assert(!results.innerHTML.includes('<script>'));assert.equal((results.innerHTML.match(/scope="col"/g)||[]).length,3);assert.equal((results.innerHTML.match(/scope="row"/g)||[]).length,2);
+  const field = label => [label, {label, value: 'Example', notes: []}];
+  c.render([{id:'en-a', title:'A', rows:new Map([field('Only A'), field('Common')])},
+    {id:'en-b', title:'B', rows:new Map([field('Common'), field('Only B')])}]);
+  assert(results.innerHTML.indexOf('Common') < results.innerHTML.indexOf('Only A'));
+  assert(results.innerHTML.includes('Only B'));
+  const mockRow = (label, textContent) => ({querySelectorAll: () => [
+    {textContent:label}, {cloneNode: () => ({textContent, querySelectorAll: () => []})}
+  ]});
+  const template = {content: {querySelectorAll: () => [mockRow('Size / Unit', 'First'), mockRow('size／unit', 'Second')]}};
+  const parser = {document: {createElement: () => template}};
+  vm.runInNewContext(extract('  const normalize =','  const safeImage =')+'\nglobalThis.parse=overviewRows;', parser);
+  const fields = parser.parse('<table></table>');
+  assert.equal(fields.size, 1);
+  assert.equal(fields.get('size/unit').value, 'First · Second');
   c.render([{id:'en-a',title:'Unavailable',image:'',rows:null}]);assert(results.innerHTML.includes('data-compare-retry'));assert(!results.innerHTML.includes('Current Native Flavour'));
   const selection={selected:['en-a','en-b','en-c'],products:{'en-a':{},'en-b':{},'en-c':{},'en-d':{}},status:{},text:(zh,en)=>en,sync(){},dialog:{open:false}};
   vm.createContext(selection);vm.runInContext(extract('  const change =','  document.addEventListener(\'click\'')+'\nglobalThis.change=change;',selection);

@@ -51,7 +51,7 @@ for (const lang of ['en', 'zh']) {
   };
   const controls = {span: {}, '.lux-product-expand': button(), '.lux-product-next': button(), '.lux-product-prev': button()};
   const container = () => ({...button(), append() {}, insertAdjacentHTML() {}, querySelector: key => controls[key]});
-  const body = {clientHeight: 0, querySelector: () => gallery};
+  const body = {clientHeight: 0, querySelector: key => key === ".lux-product-storage-gallery" ? null : gallery};
   const page = {
     dataset: {},
     querySelector: key => key === '.lux-product-body' ? body : main,
@@ -100,3 +100,46 @@ const single = {querySelectorAll: () => [{}], querySelector: () => ({})};
 vm.runInNewContext(source.slice(source.indexOf('function luxProductGalleryControls'), source.indexOf('function luxCenterProductGallery')) +
   '\nluxProductGalleryControls(single, {}, "en");', {single}); // Single images require no DOM creation.
 console.log('PASS permalink gallery binds without catalogue data, switches images and opens the selected image.');
+
+// Detail galleries share arrow, swipe and keyboard state with their thumbnail rail.
+(async () => {
+  const element = () => ({
+    classList: {add() {}, contains() { return this.active; }, toggle(name, active) { this.active = active; }},
+    addEventListener(name, fn) { this[name] = fn; },
+    setAttribute(name, value) { this[name] = value; }, focus() { this.focused = true; }
+  });
+  const thumbs = Array.from({length: 4}, element);
+  let resolve;
+  const slow = {complete: false, decode: () => new Promise(done => { resolve = done; })};
+  const slides = thumbs.map((_, i) => ({...element(), querySelector: () => i === 1 ? slow : {complete: true}}));
+  slides[0].classList.active = true;
+  const next = element(), prev = element(), count = {};
+  const nav = {querySelector: key => ({span: count, '.lux-product-prev': prev, '.lux-product-next': next})[key]};
+  const gallery = {
+    ...element(), isConnected: true,
+    querySelectorAll: key => key === '[data-storage-index]' ? thumbs : slides,
+    querySelector: key => key === '.lux-product-storage-thumbs' ? {before(node) { assert.equal(node, nav); }} : null
+  };
+  vm.runInNewContext(source.slice(source.indexOf('function luxImageButton'), source.indexOf('function luxProductGalleryControls')) +
+    '\nluxProductStorageControls(gallery, "zh");', {gallery, document: {createElement: () => nav}});
+  assert.equal(count.textContent, '1/4');
+  assert.match(nav.innerHTML, /上一张/);
+  prev.click();
+  assert.equal(count.textContent, '4/4');
+  next.click();
+  const pending = next.click();
+  assert.equal(count.textContent, '1/4');
+  next.click();
+  resolve();
+  await pending;
+  assert.equal(count.textContent, '3/4', 'A delayed image must not supersede a later click');
+  assert.equal(thumbs[2]['aria-pressed'], 'true');
+  gallery.keydown({key: 'ArrowRight', preventDefault() {}, target: thumbs[2]});
+  assert(thumbs[3].focused && slides[3].classList.active);
+  gallery.touchstart({touches: [{clientX: 120, clientY: 0}]});
+  gallery.touchend({touches: [], changedTouches: [{clientX: 24, clientY: 5}]});
+  assert.equal(count.textContent, '1/4');
+  thumbs[3].click();
+  assert.equal(count.textContent, '4/4');
+  assert.equal(slides.filter(s => s.classList.active).length, 1);
+})().catch(error => { console.error(error); process.exitCode = 1; });
