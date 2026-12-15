@@ -2,7 +2,7 @@
 define('ABSPATH', __DIR__);
 $hooks = array(); $mapping = array();
 function add_action($name, $callback) { $GLOBALS['hooks'][] = $name; }
-function luxureat_migration_pages() { return array('en/china-market-insights'=>(object) array('ID'=>1)); }
+function luxureat_migration_pages() { return array('en/china-market-insights'=>(object) array('ID'=>1), 'zh/cooperation'=>(object) array('ID'=>2), 'en/cooperation'=>(object) array('ID'=>3)); }
 function get_post_meta($id, $key, $single = false) { return $key === '_luxureat_migration_route' ? 'en/china-market-insights' : $GLOBALS['mapping']; }
 class WP_Error {}
 function is_wp_error($value) { return $value instanceof WP_Error; }
@@ -24,6 +24,15 @@ check(!str_contains(luxureat_page_background_css($post, 'en/china-market-insight
 check(is_wp_error(luxureat_page_background_editor_data($post, array('unknown'=>array(array('src'=>'42'))))), 'Unknown role rejected');
 check(is_wp_error(luxureat_page_background_editor_data($post, array('china-market-hero'=>array(array('src'=>'999'))))), 'Invalid media rejected');
 check(is_wp_error(luxureat_page_background_editor_data($post, array('china-market-hero'=>array(array('src'=>array()))))), 'Malformed media rejected');
+$mapping = '';
+foreach (array('zh/cooperation', 'en/cooperation') as $route) {
+    check(luxureat_page_background_roles($route) === array('quote-desktop', 'quote-mobile'), 'Quote pickers available before assignment');
+    check(luxureat_page_background_css($post, $route) === '', 'No quote background before assignment');
+}
+$mapping = array('quote-desktop'=>42, 'quote-mobile'=>0);
+$css = luxureat_page_background_css($post, 'zh/cooperation');
+check(str_contains($css, '--lux-bg-quote-desktop:') && !str_contains($css, '--lux-bg-quote-mobile:'), 'Respect cleared mobile quote selection');
+check(luxureat_page_background_css($post, 'en/china-market-insights') === '', 'Quote roles stay on cooperation pages');
 $sourceCss = file_get_contents(dirname(__DIR__) . '/theme/assets/css/market-services.css');
 $builtCss = file_get_contents(dirname(__DIR__) . '/.deploy/luxureat-static/assets/css/market-services.css');
 check($sourceCss === $builtCss, 'The builder preserves all native visual CSS bytes');
