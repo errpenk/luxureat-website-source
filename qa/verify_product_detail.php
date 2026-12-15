@@ -69,6 +69,23 @@ foreach (array('zh', 'en') as $lang) {
     foreach (array('desktop.webp', 'phone.webp', 'thumb.webp', 'current-video.mp4', 'current-poster.webp', 'current.pdf') as $file) check(str_contains($html, '/uploads/' . $file));
     check(str_contains($html, '--lux-media-ratio: 0.5625; flex-grow: 0.5625; aspect-ratio: 0.5625'));
 }
+// Image pairs belong to the gap between sections. The one-section case above stays at the end.
+$saved_prose = $GLOBALS['product']['bodySlots']['proseHtml'];
+foreach (array(2, 3, 5, 8) as $count) {
+    $prose = '<p>Intro</p>';
+    for ($i = 1; $i <= $count; $i++) $prose .= "<h2>Section $i</h2><p>Text $i</p>";
+    $GLOBALS['product']['bodySlots']['proseHtml'] = $prose;
+    ob_start(); luxureat_render_product_detail('en-current', 'en'); $page = ob_get_clean();
+    $doc = new DOMDocument(); @$doc->loadHTML('<?xml encoding="UTF-8">' . $page);
+    $xpath = new DOMXPath($doc);
+    $row = '//div[@class="lux-caviar-description"]/div[contains(@class,"lux-elixir-story-videos")]';
+    $split = (int) ceil($count / 2);
+    check(substr_count($page, 'story.webp') === 2);
+    check($xpath->query($row . '/button[@data-product-image-zoom]/img')->length === 2);
+    check($xpath->evaluate('string(' . $row . '/preceding-sibling::*[1]/p)') === "Text $split");
+    check($xpath->evaluate('string(' . $row . '/following-sibling::*[1]/h3)') === 'Section ' . ($split + 1));
+}
+$GLOBALS['product']['bodySlots']['proseHtml'] = $saved_prose;
 unset($GLOBALS['product']['cataloguePdf']);
 ob_start(); luxureat_render_product_detail('en-current', 'en'); $no_pdf = ob_get_clean();
 check(str_contains($no_pdf, '#lux-product-information'));
