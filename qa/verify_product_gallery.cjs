@@ -29,7 +29,12 @@ for (const lang of ['en', 'zh']) {
   let click, initialized, zoomed;
   const observed = [];
   const main = {removeAttribute() {}, closest: () => null};
-  const enlarged = {};
+  const enlarged = {removeAttribute() {}};
+  let onClose, playing = false, observeStorage;
+  const player = {
+    setAttribute() {}, hasAttribute: () => true, removeAttribute(key) { delete this[key]; },
+    play() { playing = true; return Promise.resolve(); }, pause() { playing = false; }, load() {}
+  };
   const secondary = {src: '/second.webp', srcset: '/second.webp 640w', alt: 'Second', hasAttribute: () => false};
   const thumb = {dataset: {productGallery: '1'}, querySelector: () => secondary, classList: {add() {}, remove() {}}};
   const body = {clientHeight: 0, querySelector: () => ({querySelector: () => main})};
@@ -40,8 +45,8 @@ for (const lang of ['en', 'zh']) {
     addEventListener(name, callback) { if (name === 'click') click = callback; }
   };
   const dialog = {
-    setAttribute() {}, addEventListener() {}, showModal() { zoomed = true; },
-    querySelector: key => key === 'img' ? enlarged : {addEventListener() {}}
+    setAttribute() {}, addEventListener(name, fn) { if (name === 'close') onClose = fn; }, showModal() { zoomed = true; },
+    querySelector: key => key === 'img' ? enlarged : key === 'video' ? player : {addEventListener() {}}
   };
   const document = {
     documentElement: {lang}, body: {appendChild() {}}, createElement: () => dialog,
@@ -49,7 +54,9 @@ for (const lang of ['en', 'zh']) {
     addEventListener(name, callback) { if (name === 'DOMContentLoaded') initialized = callback; }
   };
   vm.runInNewContext(source.slice(source.indexOf('function luxBindProductGallery')), {
-    document, ResizeObserver: class { disconnect() {} observe(node) { observed.push(node); } }
+    document, navigator: {}, matchMedia: () => ({matches: true}),
+    IntersectionObserver: class { constructor(cb) { observeStorage = cb; } disconnect() {} observe() {} },
+    ResizeObserver: class { disconnect() {} observe(node) { observed.push(node); } }
   });
   initialized();
   assert.equal(observed[0], body);
@@ -58,5 +65,15 @@ for (const lang of ['en', 'zh']) {
   assert.equal(main.srcset, secondary.srcset);
   click({target: {closest: key => key === '[data-product-image-zoom]' ? {querySelector: () => main} : null}});
   assert(zoomed && enlarged.src === secondary.src && enlarged.alt === secondary.alt);
+  const clip = {dataset: {luxPoster: '/poster.webp'}, querySelector: () => ({dataset: {src: '/clip.mp4'}}), getAttribute: () => 'Clip'};
+  click({target: {closest: key => key === '[data-product-image-zoom]' ? {querySelector: el => el === 'video' ? clip : null} : null}});
+  assert(enlarged.hidden && !player.hidden && playing && player.src === '/clip.mp4' && player.poster === '/poster.webp');
+  onClose();
+  assert(!playing && !player.src);
+  const hidden = {closest: () => ({classList: {contains: () => false}}), loading: 'lazy'};
+  const storage = {isConnected: true, querySelector: () => main, querySelectorAll: () => [hidden]};
+  observeStorage([{target: storage, isIntersecting: true}], {unobserve() {}});
+  assert.equal(hidden.loading, 'eager');
+  assert.equal(hidden.fetchPriority, 'low');
 }
 console.log('PASS permalink gallery binds without catalogue data, switches images and opens the selected image.');
