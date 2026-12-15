@@ -28,7 +28,11 @@ console.log('PASS product gallery viewport centering, initial position, portrait
 for (const lang of ['en', 'zh']) {
   let click, initialized, zoomed;
   const observed = [];
-  const main = {removeAttribute() {}, closest: () => null};
+  const dimensions = lang === 'zh' ? {width: '400', height: '600'} : {};
+  const main = {
+    getAttribute: name => dimensions[name], removeAttribute(name) { delete dimensions[name]; },
+    closest: () => null
+  };
   const enlarged = {removeAttribute() {}};
   let onClose, playing = false, observeStorage;
   const player = {
@@ -43,14 +47,15 @@ for (const lang of ['en', 'zh']) {
   });
   const primary = {...secondary, src: '/first.webp', alt: 'First'};
   const thumbs = [primary, secondary].map(photo => ({...button(), querySelector: () => photo}));
-  const imageButton = {...button(), before() {}, querySelector: () => main};
+  let stage;
+  const imageButton = {...button(), before(node) { stage = node; }, querySelector: () => main};
   const rail = {...button(), scrollTop: 0};
   const gallery = {
     ...button(), querySelectorAll: () => thumbs,
     querySelector: key => ({'.lux-product-image': imageButton, '.lux-product-thumbs': rail})[key]
   };
   const controls = {span: {}, '.lux-product-expand': button(), '.lux-product-next': button(), '.lux-product-prev': button()};
-  const container = () => ({...button(), append() {}, insertAdjacentHTML() {}, querySelector: key => controls[key]});
+  const container = () => ({...button(), style: {}, append() {}, insertAdjacentHTML() {}, querySelector: key => controls[key]});
   const body = {clientHeight: 0, querySelector: key => key === ".lux-product-storage-gallery" ? null : gallery};
   const page = {
     dataset: {},
@@ -75,6 +80,8 @@ for (const lang of ['en', 'zh']) {
   initialized();
   assert.equal(observed[0], body);
   assert.equal(controls.span.textContent, '1/2');
+  const coverRatio = lang === 'zh' ? '400 / 600' : undefined;
+  assert.equal(stage.style.aspectRatio, coverRatio);
   controls['.lux-product-prev'].click();
   assert.equal(controls.span.textContent, '2/2');
   assert.equal(main.src, secondary.src);
@@ -83,6 +90,7 @@ for (const lang of ['en', 'zh']) {
   thumbs[1].click();
   assert.equal(main.src, secondary.src);
   assert.equal(main.srcset, secondary.srcset);
+  assert.equal(stage.style.aspectRatio, coverRatio, 'Changing photos must preserve the initial frame ratio');
   click({target: {closest: key => key === '[data-product-image-zoom]' ? {querySelector: () => main} : null}});
   assert(zoomed && enlarged.src === secondary.src && enlarged.alt === secondary.alt);
   const clip = {dataset: {luxPoster: '/poster.webp'}, querySelector: () => ({dataset: {src: '/clip.mp4'}}), getAttribute: () => 'Clip'};
