@@ -63,3 +63,16 @@ $meta[2]['_luxureat_product_data']=$after;
 check(luxureat_media_review_plan($fill)['products']===[],'Retry skips saved media');
 $bad=$fill;$bad['products'][0]['expectedHash']=hash('sha256',$after);$bad['products'][0]['fillMedia']['storyMedia'][0]['alt']='Different';rejected($bad,'No overwriting existing groups');
 echo "PASS empty product media groups, attachment roles and retry.\n";
+
+$move=['version'=>1,'products'=>[['id'=>2,'expectedHash'=>hash('sha256',$after),'moveStoryToShowcase'=>true]]];
+rejected($move,'Never overwrite an existing showcase');
+$filled['showcaseMedia']=[];
+$meta[2]['_luxureat_product_data']=json_encode($filled);
+rejected($move,'Movement requires the current product version');
+$move['products'][0]['expectedHash']=hash('sha256',$meta[2]['_luxureat_product_data']);
+$moved=luxureat_media_review_plan($move)['products'][0]['raw'];
+$result=json_decode($moved,true);
+check($result['showcaseMedia']===$filled['storyMedia'] && $result['storyMedia']===[] && $result['storageImages']===$filled['storageImages'],'Move one group without changing the gallery');
+check($result['mediaAttachmentIds']['showcaseMedia/0/src']===3 && $result['mediaAttachmentIds']['showcaseMedia/0/poster']===1 && !isset($result['mediaAttachmentIds']['storyMedia/0/src']),'Move attachment roles and poster together');
+$meta[2]['_luxureat_product_data']=$moved;
+check(luxureat_media_review_plan($move)['products']===[],'Repeating a move creates no duplicate');
