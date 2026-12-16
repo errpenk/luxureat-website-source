@@ -155,3 +155,7 @@ assert(/#faq \.lux-ms-heading\s*\{[^}]*grid-column: 1 \/ -1;[^}]*text-align: cen
 assert(/\.lux-faq-scroll-visual\s*\{[^}]*grid-row: 2/s.test(css));
 assert(/\.lux-faq-content\s*\{[^}]*grid-row: 2/s.test(css), 'Image and search start on the same row');
 console.log('PASS paragraph/media staggering, viewport-edge readability, dynamic content, and centered FAQ grid.');
+const faqRow = node({tag:'.lux-vision-page .tc-faq > details'});
+const answer = node({tag:'p',parent:faqRow});
+add([faqRow,answer]);
+assert(faqRow.classes.has('lux-section-motion') && !answer.classes.has('lux-section-motion'), 'Each FAQ row reveals once as a unit');
