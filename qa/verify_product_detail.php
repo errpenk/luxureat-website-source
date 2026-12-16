@@ -52,7 +52,7 @@ foreach (array('zh', 'en') as $lang) {
     check($dialog->query($summary . '/h1[@id="lux-product-title"]')->length === 1);
     check($dialog->query($summary . '/strong[contains(@class,"is-inquiry")]')->length === 1);
     check($dialog->query($summary . '//*[@data-buy-soon]')->length === 1);
-    check($dialog->query($summary . '/div[@class="lux-product-purchase"]/following-sibling::*[1][@class="lux-product-downloads"]/a')->length === 2);
+    check($dialog->query($summary . '/div[@class="lux-product-purchase"]/following-sibling::*[1][@class="lux-product-downloads"]//a')->length === 2);
     check(str_contains($html, 'href="#lux-product-information"') && substr_count($html, 'class="lux-product-summary-rule"') === 1);
     check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
     check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
@@ -100,8 +100,8 @@ foreach (array('zh', 'en') as $lang) {
     ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $with_faq = ob_get_clean();
     check(str_contains($with_faq, $lang === 'zh' ? '产品常见问题' : 'Product FAQs'));
     check(str_contains($with_faq, 'href="#lux-product-faq"') && substr_count($with_faq, 'class="lux-product-summary-rule"') === 2);
-    check(strpos($with_faq, 'href="#lux-product-information"') < strpos($with_faq, 'href="#lux-product-faq"'));
-    check(strpos($with_faq, 'href="#lux-product-faq"') < strpos($with_faq, 'href="#lux-product-label"'));
+    check(strpos($with_faq, 'href="#lux-product-information"') < strpos($with_faq, 'href="#lux-product-label"'));
+    check(strpos($with_faq, 'href="#lux-product-label"') < strpos($with_faq, 'href="#lux-product-faq"'));
     check(strpos($with_faq, 'Authored detail') < strpos($with_faq, 'id="lux-product-faq"'));
     unset($GLOBALS['product']['bodySlots']['faqHtml']);
 }

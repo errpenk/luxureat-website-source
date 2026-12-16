@@ -157,7 +157,7 @@ for (const summaryHtml of ['', '<section id="lux-product-information">Authored t
  if(summaryHtml)assert(c.block.startsWith('<hr class="lux-product-summary-rule"><section class="lux-product-summary-block">') && c.block.includes(summaryHtml));
 }
 
-const linkStart = source.indexOf('    const summaryLink = [');
+const linkStart = source.indexOf('    const jump = (target, full, short)');
 const linkEnd = source.indexOf('    const documentSuffix', linkStart);
 for (const faqHtml of ['', '<section id="lux-product-faq">Current questions</section>']) {
   const summaryHtml = '<section id="lux-product-information"><figure id="lux-product-label"></figure></section>';
@@ -167,7 +167,7 @@ for (const faqHtml of ['', '<section id="lux-product-faq">Current questions</sec
   assert.equal(links.includes('#lux-product-faq'), !!faqHtml);
   assert.equal((block.match(/lux-product-summary-rule/g)||[]).length, faqHtml ? 2 : 1);
   if (faqHtml) {
-    assert.match(links, /#lux-product-information.*#lux-product-faq.*#lux-product-label/);
+    assert.match(links, /#lux-product-information.*#lux-product-label.*#lux-product-faq/);
     assert(block.endsWith(faqHtml + '</section>'));
   }
 }
