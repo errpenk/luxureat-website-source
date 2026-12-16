@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
-const code = source.slice(source.indexOf('function initLuxVisionCards()'), source.indexOf('function initLuxHomeServiceCards()'));
+const code = source.slice(source.indexOf('function initLuxVisionCards('), source.indexOf('function initLuxHomeServiceCards()'));
 let mobile = true, frames = [];
 const listeners = {}, viewportListeners = {};
 const cards = Array.from({length: 3}, (_, index) => {
@@ -58,3 +58,26 @@ assert.equal(click(cards[0]),false,'Desktop retains hover, focus and normal link
 mobile=true;delete context.window.visualViewport;listeners.resize();frames.shift()();
 assert.deepEqual(active(),[false,true,false],'The window height works without VisualViewport or IntersectionObserver');
 console.log('PASS central card only, gaps, re-entry, edge taps, native links, viewport resize, frame batching and desktop/keyboard navigation.');
+
+const tiles = Array.from({length:3}, (_,i)=>({top:80+i*230, getBoundingClientRect(){return {top:this.top,bottom:this.top+210};}}));
+const display = [false,false,false];
+const principles = new Map(tiles.map((tile,i)=>[tile, on=>{display[i]=on;}]));
+const phone = {...context, principles, matchMedia:()=>({matches:mobile}), document:{querySelectorAll:()=>[]}};
+vm.runInNewContext(code + '\ninitLuxVisionCards(principles);',phone);
+assert.deepEqual(display,[false,true,false]);
+function moveTiles(dy) {
+  tiles.forEach(tile=>{tile.top-=dy;});
+  listeners.scroll();frames.shift()();
+}
+moveTiles(-230);
+assert.deepEqual(display,[true,false,false]);
+moveTiles(125);
+assert.deepEqual(display,[false,false,false], 'In a gutter all cards show their titles');
+moveTiles(335);
+assert.deepEqual(display,[false,false,true]);
+moveTiles(-230);
+assert.deepEqual(display,[false,true,false], 'Scrolling back selects the middle card again');
+mobile=false; listeners.resize();frames.shift()();
+assert.deepEqual(display,[false,false,false]);
+display[0]=true; moveTiles(30);
+assert.equal(display[0], true, 'Desktop scrolling does not cancel hover');
