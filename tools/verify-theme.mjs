@@ -15,7 +15,7 @@ for(const file of files.filter(file=>/\/pages\/.*\.php$/.test(file))){
 assert.equal(files.filter(file=>/\/pages\/.*\.php$/.test(file)).length,30);
 assert.equal(files.filter(file=>/\/layouts\/.*\.php$/.test(file)).length,10);
 const functions=read('functions.php');
-assert(functions.includes('luxureat_static_seo_catalog()')&&functions.includes("'layouts/'"),'Article routes derive from current native identities.');
+assert(functions.includes('luxureat_static_seo_catalog(false)')&&functions.includes("'layouts/'"),'Article routes derive from current native identities.');
 assert(functions.includes('JSON_HEX_TAG'),'Native JSON-LD remains safe inside script tags.');
 assert(!functions.includes('assets/data/'),'There is no source content-data URL fallback.');
 for(const file of files.filter(file=>file.endsWith('.php')))assert(!/assets\/media\/[^'"\s<>]+\.(?:webp|png|jpe?g|avif|mp4|m4v)/i.test(fs.readFileSync(file,'utf8')),`No PHP business-media source fallback: ${file}`);

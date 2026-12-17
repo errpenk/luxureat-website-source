@@ -70,3 +70,27 @@ $GLOBALS['luxureat_font_view'] = '<h1>鲟</h1>';
 ob_start(); luxureat_chinese_font_head('product-caviar'); $covered = ob_get_clean();
 if (str_contains($covered, 'as="font"')) throw new RuntimeException('The detail heading subset should cover the sample glyph without additional files.');
 echo "PASS compact Latin and product heading coverage.\n";
+
+if (function_exists('mb_ord')) {
+    $fixture = sys_get_temp_dir() . '/lux-font-' . bin2hex(random_bytes(6)) . '/';
+    mkdir($fixture . 'headings', 0700, true);
+    $name = 'headings/' . hash('sha256', '乙甲') . '.woff2';
+    touch($fixture . $name);
+    try {
+        $match = luxureat_heading_subset('A甲甲乙', $fixture);
+        if ($match !== array($name, 'U+4E59,U+7532')) throw new RuntimeException('Match only the sorted, distinct missing glyphs.');
+        if (luxureat_heading_subset('甲乙丙', $fixture) !== '') throw new RuntimeException('An edited heading needs the original ranges.');
+    } finally {
+        unlink($fixture . $name);
+        rmdir($fixture . 'headings');
+        rmdir($fixture);
+    }
+}
+foreach (array('heading','body') as $role) {
+    foreach (array(900,901,902) as $block) {
+        $file = "$role-$block.woff2";
+        $path = get_template_directory() . '/assets/fonts/chinese/' . $file;
+        if (!is_file($path) || !str_contains($css, $file . '?v=' . substr(hash_file('sha256', $path), 0, 10))) throw new RuntimeException('Missing versioned punctuation subset.');
+    }
+}
+echo "PASS exact heading selection and versioned punctuation subsets.\n";
