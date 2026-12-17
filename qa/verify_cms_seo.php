@@ -15,7 +15,10 @@ $metadata[2]['_luxureat_translation_id'] = 1;
 $metadata[3]['_luxureat_product_data'] = json_encode(array('sku'=>'CURRENT-123', 'brand'=>'Current brand', 'eyebrow'=>'Current category'));
 $metadata[4]['_yoast_wpseo_opengraph-image-id'] = 10;
 $metadata[5]['_luxureat_route'] = 'en/unsafe?preview=1';
-function get_posts($args) { return array_values($GLOBALS['posts']); }
+function get_posts($args) {
+    check(($args['update_post_term_cache'] ?? true) === false, 'Route queries skip bulk taxonomy loading.');
+    return array_values($GLOBALS['posts']);
+}
 function get_post($id) { return $GLOBALS['posts'][$id] ?? null; }
 function get_post_stati() { return array('publish'=>'publish','draft'=>'draft','private'=>'private'); }
 function get_post_meta($id,$key,$single) { return $GLOBALS['metadata'][$id][$key] ?? ''; }

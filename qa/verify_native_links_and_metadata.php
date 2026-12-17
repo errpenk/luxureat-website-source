@@ -17,7 +17,14 @@ function get_bloginfo($key){return'Native site name';}
 function home_url($path=''){return'https://example.test'.$path;}
 function luxureat_static_current_path(){return$GLOBALS['path'];}
 function luxureat_static_aliases(){return['legacy'=>'en/blog/current'];}
-function luxureat_static_seo_catalog(){return$GLOBALS['catalog'];}
+function luxureat_static_seo_catalog($with_text=true){
+    if ($with_text) return $GLOBALS['catalog'];
+    return array_map(function ($meta) { unset($meta['title'], $meta['description']); return $meta; }, $GLOBALS['catalog']);
+}
+function luxureat_route_seo_text($route){
+    $GLOBALS['text_reads'][]=$route;
+    return $GLOBALS['catalog'][$route];
+}
 function luxureat_content_route_available($route){return$GLOBALS['availability'][$route]??false;}
 function luxureat_static_url($route,$suffix=''){return home_url($route==='zh'?'/':'/'.$route.'/').$suffix;}
 function get_post($id){return(object)['ID'=>$id,'post_content'=>$GLOBALS['bodies'][$id]??''];}
@@ -45,7 +52,10 @@ check(luxureat_native_post_url($post)===home_url('/en/blog/current/'),'Native ar
 $post->post_status='draft';check(luxureat_native_post_url($post)==='','Never redirect original drafts into a public reader.');$post->post_status='publish';$post->post_password='protected';check(luxureat_native_post_url($post)==='','Password records remain protected.');$post->post_password='';$post->ID=12;check(str_ends_with(luxureat_native_post_url($post),'#event-current'),'Preserve event hash identity.');$meta[12]['_luxureat_route']='../private';check(luxureat_native_post_url($post)==='','Reject malformed native routes.');
 $robots=luxureat_root_metadata('/robots.txt');check(str_contains($robots,home_url('/sitemap.xml')),'Robots advertises the native site sitemap.');
 $llms=luxureat_root_metadata('/llms.txt');check(str_contains($llms,'Current English description')&&!str_contains($llms,'PRIVATE'),'Crawler text uses current public native page fields only.');
+check($text_reads===['zh','en'],'Resolve only public page text, never articles or private pages');
+$text_reads=[];
 $availability['zh']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='Current English description','Never expose a protected home description in metadata.');
+check($text_reads===['en'],'Read just the available home description');
 $availability['en']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='','No protected metadata fallback.');
 $public=false;check(str_contains(luxureat_root_metadata('robots.txt'),'Disallow: /')&&!str_contains(luxureat_root_metadata('llms.txt'),'Current'),'Respect native site search privacy.');
 check(luxureat_root_metadata('unrecognized.txt')===null,'Unknown metadata paths have no source fallback.');

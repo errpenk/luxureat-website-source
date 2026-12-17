@@ -13,7 +13,7 @@ function luxureat_cms_post(...$args) { return $GLOBALS['post']; }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_post_thumbnail_id($id) { return 99; }
-function get_the_post_thumbnail_url($id, $size) { return 'https://example.test/uploads/current-cover.webp'; }
+function get_the_post_thumbnail_url($id, $size) { $GLOBALS['cover_reads']++; return 'https://example.test/uploads/current-cover.webp'; }
 function wp_strip_all_tags($v) { return strip_tags($v); }
 function apply_filters($name, $value) { $GLOBALS['detail_filter_calls'] = ($GLOBALS['detail_filter_calls'] ?? 0) + 1; return $value; }
 function do_blocks($value) { return str_replace('<!-- wp:html -->', '', str_replace('<!-- /wp:html -->', '', $value)); }
@@ -41,7 +41,13 @@ $GLOBALS['posts'] = array($GLOBALS['post']);
 $GLOBALS['meta'][1] = array('_luxureat_source_id' => 'en-recipe-current', '_luxureat_lang' => 'en', '_luxureat_recipe_data' => json_encode(array('order' => 0, 'recipe' => array('region' => 'Italy', 'nutritionNote' => 'Separate WP nutrition note'), 'video' => array('attachmentId' => 7, 'src' => 'https://stale.test/old.mp4', 'description' => 'Current WP caption'), 'extraVideoIds' => array(8), 'extraVideoRatios' => array(0.5625))));
 foreach (array(7, 8) as $id) $GLOBALS['attachments'][$id] = (object) array('ID' => $id, 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_password' => '', 'post_mime_type' => 'video/mp4');
 $GLOBALS['meta'][99]['_wp_attachment_image_alt'] = '测试料理与蔬菜摆盘';
+$cover_reads = 0;
+function luxureat_static_seo_catalog($with_text) {
+    return array('en/recipe/current'=>array('cms_kind'=>'recipe', 'lang'=>'en', 'cms_source'=>'en-recipe-current'));
+}
+check(luxureat_content_route_available('en/recipe/current') && $cover_reads === 0);
 $article = luxureat_recipe_article($GLOBALS['post']);
+check($cover_reads === 1);
 check($article['title'] === 'Current WP title' && $article['video']['src'] === wp_get_attachment_url(7) && $article['extraVideos'] === array(wp_get_attachment_url(8)));
 check($article['imageAlt'] === '测试料理与蔬菜摆盘');
 $index = (array) luxureat_recipe_data('en')['articles'];
@@ -56,6 +62,7 @@ check(str_contains($html, $note) && !str_contains($html, 'Separate WP nutrition 
 foreach (array('draft', 'private', 'trash') as $status) { $GLOBALS['post']->post_status = $status; check(is_wp_error(luxureat_recipe_article($GLOBALS['post'])) && (array) luxureat_recipe_data('en')['articles'] === array()); }
 $GLOBALS['post']->post_status = 'publish'; $GLOBALS['post']->post_password = 'protected'; check(is_wp_error(luxureat_recipe_record($GLOBALS['post'])));
 $GLOBALS['post']->post_password = ''; $GLOBALS['attachments'][7]->post_status = 'trash'; check(is_wp_error(luxureat_recipe_record($GLOBALS['post'])));
+check(!luxureat_content_route_available('en/recipe/current'));
 echo "PASS recipe native prose slots, Unicode/inline formatting, empty body, preserved authored tails/notes, exact current WP videos, body-free language index and public-only isolation.\n";
 
 function sanitize_text_field($v) { return trim(strip_tags($v)); }
