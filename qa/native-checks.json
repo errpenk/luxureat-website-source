@@ -17,6 +17,7 @@
     "verify_collection_pages",
     "verify_legacy_media",
     "verify_shared_content",
+    "verify_request_reads",
     "verify_page_backgrounds",
     "verify_native_links_and_metadata",
     "verify_chinese_fonts",
