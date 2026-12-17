@@ -15,6 +15,8 @@ function luxureat_static_seo_catalog(){
     if(!empty($GLOBALS['edit_during_publish'])){$GLOBALS['edit_during_publish']=false;$GLOBALS['options']['luxureat_root_metadata_dirty']='newest-edit';}
     return$GLOBALS['fixture'];
 }
+function luxureat_route_seo_text($route){return $GLOBALS['fixture'][$route];}
+function luxureat_reset_render_indexes(){unset($GLOBALS['luxureat_migration_page_index']);}
 function luxureat_content_route_available($route){return$GLOBALS['availability'][$route]??false;}
 function luxureat_seo_canonical($post,$route){return home_url('/'.$route.'/');}
 function get_post($id){return(object)['ID'=>$id];}
@@ -35,10 +37,10 @@ foreach($hooks['updated_option']as$callback)$callback('blog_public');
 check(get_option('luxureat_root_metadata_dirty')!=='pending-edit','An actual edit after an init retry still marks new work');
 foreach($hooks['deleted_post_meta']as$callback)$callback(1,1,'_luxureat_migration_route');
 check(count($hooks['shutdown'])===1,'Content and settings changes in the same request are batched');
-$availability['zh']=false;$GLOBALS['luxureat_seo_catalog']=['stale'];$GLOBALS['luxureat_cms_posts']=['stale'];
+$luxureat_migration_page_index=['stale'];$availability['zh']=false;$GLOBALS['luxureat_seo_catalog']=['stale'];$GLOBALS['luxureat_cms_posts']=['stale'];
 ($hooks['shutdown'][0])();
 check(!str_contains(file_get_contents(ABSPATH.'llms.txt'),'Chinese fixture')&&!str_contains(file_get_contents(ABSPATH.'sitemap.xml'),'Chinese fixture'),'Withdrawn content is absent from repaired files');
-check($GLOBALS['luxureat_seo_catalog']===null&&$GLOBALS['luxureat_cms_posts']===[],'Publish resets stale in-request catalogs after deletions');
+check(!isset($luxureat_migration_page_index)&&$GLOBALS['luxureat_seo_catalog']===null&&$GLOBALS['luxureat_cms_posts']===[],'Publish resets stale in-request catalogs after deletions');
 $reads=0;$init();check($reads===0,'Successful publication returns to a cheap unchanged request');
 $options['luxureat_root_metadata_dirty']='editing';$lock=fopen(ABSPATH.'.well-known/.luxureat-metadata.lock','c');flock($lock,LOCK_EX);
 $built=get_option('luxureat_root_metadata_built');luxureat_static_publish_root_metadata();
