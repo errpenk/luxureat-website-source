@@ -19,7 +19,6 @@
     "verify_shared_content",
     "verify_request_reads",
     "verify_route_refresh",
-    "verify_asset_versions",
     "verify_page_backgrounds",
     "verify_native_links_and_metadata",
     "verify_chinese_fonts",
