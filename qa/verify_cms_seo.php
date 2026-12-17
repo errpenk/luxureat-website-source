@@ -21,7 +21,7 @@ function get_post_stati() { return array('publish'=>'publish','draft'=>'draft','
 function get_post_meta($id,$key,$single) { return $GLOBALS['metadata'][$id][$key] ?? ''; }
 function metadata_exists($type,$id,$key) { return array_key_exists($key,$GLOBALS['metadata'][$id] ?? array()); }
 function wp_strip_all_tags($text) { return strip_tags($text); }
-function wpseo_replace_vars($text,$post) { return str_replace(array('%%title%%','%%term_title%%'),array($post->post_title ?? '',$post->name ?? ''),$text); }
+function wpseo_replace_vars($text,$post) { $GLOBALS['resolved_ids'][] = $post->ID ?? 0; return str_replace(array('%%title%%','%%term_title%%'),array($post->post_title ?? '',$post->name ?? ''),$text); }
 function wp_get_post_terms($id, ...$args) { $GLOBALS['tag_reads'][] = $id; return array('Native tag'); }
 function is_wp_error($value) { return false; }
 function luxureat_content_route_available($route) { foreach ($GLOBALS['posts'] as $p) if (($GLOBALS['metadata'][$p->ID]['_luxureat_route']??$GLOBALS['metadata'][$p->ID]['_luxureat_migration_route']??'')===$route) return $p->post_status==='publish'&&$p->post_password===''; return false; }
@@ -48,6 +48,11 @@ class WPSEO_Taxonomy_Meta {
 function get_option($key, $default=false) { return $GLOBALS['geo_options'][$key] ?? $default; }
 function get_queried_object() { return $GLOBALS['geo_queried_object'] ?? null; }
 require __DIR__.'/../theme/native-seo.php';
+$index = luxureat_static_seo_catalog(false);
+check(!isset($index['en/blog/current']['title']) && empty($GLOBALS['resolved_ids']), 'Route indexing must not expand Yoast text.');
+luxureat_cms_seo_overrides('en/blog/current', false);
+luxureat_cms_seo_overrides('en/blog/current', false);
+check($GLOBALS['resolved_ids'] === array(1,1), 'Only resolve the selected SEO pair once per request.');
 $c = luxureat_static_seo_catalog();
 check($c['en/product/current']['product_layout'] === 'product', 'Standard products use the product layout.');
 $metadata[3]['_luxureat_product_data'] = json_encode(array_merge(json_decode($metadata[3]['_luxureat_product_data'], true), array('category'=>'caviar')));
