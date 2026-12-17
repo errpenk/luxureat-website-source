@@ -1,5 +1,6 @@
 <?php
 define('ABSPATH', __DIR__);
+require __DIR__ . '/../theme/asset-versions.php';
 function get_template_directory() { return __DIR__ . '/../theme'; }
 function luxureat_page_image_hint() {}
 $functions = file_get_contents(__DIR__ . '/../theme/functions.php');
@@ -21,7 +22,7 @@ foreach ($manifest['critical'] as $route=>$files) {
     if (substr_count($html, 'data:font/woff2;base64,') !== 3 || !str_contains($html, 'font-display:swap') || !str_contains($html, '/chinese/fonts.css?v=') || str_contains($html, 'font-display:block') || !str_contains($html, 'media="print"')) throw new RuntimeException('First viewport must not wait for a separate CJK font request.');
     $before = explode('data-lux-critical-fonts', $html, 2)[0];
     $sheet = $route === 'index' ? 'home' : 'site';
-    if (!str_contains($before, 'integration.css?ver=' . filemtime(get_template_directory() . '/integration.css')) || !str_contains($before, "tailwind-$sheet.css?v=")) throw new RuntimeException('Main CSS must be discoverable before the inline font payload.');
+    if (!str_contains($before, 'integration.css?ver=' . substr(hash_file('sha256', get_template_directory() . '/integration.css'), 0, 16)) || !str_contains($before, "tailwind-$sheet.css?v=")) throw new RuntimeException('Main CSS must be discoverable before the inline font payload.');
     foreach ($files as $file) if (empty($manifest['coverage'][$file])) throw new RuntimeException('Each critical font needs its actual glyph coverage.');
     if (array_sum(array_map(fn($name)=>$manifest['sizes'][$name], $files)) + $manifest['sizes']['latin.woff2'] > 105000) throw new RuntimeException('First-view inline fonts exceed 105 KB.');
 }
@@ -54,7 +55,7 @@ echo "PASS bounded first-view fonts, actual coverage, edited/cleared/public/priv
 foreach (array('zh', 'en') as $lang) {
     $template = file_get_contents(__DIR__ . '/../theme/pages/' . $lang . '/index.php');
     if (str_contains($template, 'content-visibility:')) throw new RuntimeException('Homepage content must paint without waiting for viewport containment.');
-    if (!str_contains($template, "'/assets/css/home-editorial.css?v=' . filemtime(")) throw new RuntimeException('Homepage editorial CSS must change its cache key when the file changes.');
+    if (!str_contains($template, "'/assets/css/home-editorial.css?v=' . luxureat_asset_version('assets/css/home-editorial.css')")) throw new RuntimeException('Homepage editorial CSS must change its cache key when the file changes.');
 }
 echo "PASS bilingual homepage CSS cache invalidation.\n";
 
