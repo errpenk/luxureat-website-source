@@ -161,6 +161,10 @@ $custom = array('@context'=>'https://schema.org','@graph'=>array($other_node,$ar
 $metadata[1]['baiduseo_geo_post']['form']['customSchemaJson'] = json_encode($custom);
 $fixed = luxureat_seo_geo_schema($posts[1]);
 check($fixed['@graph'][0] === $other_node && $fixed['@graph'][1]['datePublished']==='original' && $fixed['@graph'][1]['dateModified']===$after->fixture_modified,'Update only the current article and preserve its publication date.');
+$active = $fixed['@graph'][1];
+check($active['headline'] === luxureat_seo_text($posts[1], '_yoast_wpseo_title', $posts[1]->post_title)
+    && $active['name'] === $active['headline'] && $active['image'] === luxureat_seo_image($posts[1])
+    && $active['description'] === luxureat_seo_text($posts[1], '_yoast_wpseo_metadesc', $posts[1]->post_excerpt), 'Article graph follows the published SEO fields and image.');
 $metadata[1]['baiduseo_geo_post'] = $previous_geo;
 
 $geo_options['baiduseo_geo_cate_9'] = array('enabled'=>true,'activeSchemaMode'=>'custom','form'=>array('customSchemaJson'=>json_encode($geo)));
