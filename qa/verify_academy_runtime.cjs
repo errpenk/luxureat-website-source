@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/academy.js', 'utf8');
-const loader = source.slice(source.indexOf('const loadAcademyArticle ='), source.indexOf('window.luxLoadAcademyArticle ='));
+const loader = source.slice(source.indexOf('let academyIndexRequest;'), source.indexOf('window.luxLoadAcademyArticle ='));
 const id = 'en-academy-test';
 async function run(record, ok = true) {
   const calls = [];

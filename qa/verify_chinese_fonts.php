@@ -94,3 +94,6 @@ foreach (array('heading','body') as $role) {
     }
 }
 echo "PASS exact heading selection and versioned punctuation subsets.\n";
+ob_start(); luxureat_chinese_font_head('blog', true); $article = ob_get_clean();
+if (substr_count($article, 'data:font/woff2;base64,') !== 2 ||
+    !str_contains($article, $manifest['critical']['blog']['body'].'?v=')) throw new RuntimeException('Cache the body subset across detail pages and retain the critical heading.');
