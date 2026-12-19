@@ -48,3 +48,25 @@ for (const kind of ['reader', 'product']) {
   checkBack({panel: kind, depth: 1, fromReader: false}, kind, 0, 1, true);
 }
 console.log('PASS Back appears on the second text view, including the first link followed within a reader.');
+
+const alignCode = links.slice(links.indexOf('  let stopAligning;'), links.indexOf('  window.luxRestoreReaderPosition'));
+const scheduled = new Map();
+const handlers = {};
+let y = 100;
+const anchor = { href: 'https://example.test/next/', isConnected: true, getClientRects: () => [1], getBoundingClientRect: () => ({ top: y }) };
+const page = { body: {}, contains: () => true, querySelectorAll: () => [anchor], addEventListener() {} };
+const sandbox = {
+  document: page, location: {href: 'https://example.test/first/'}, AbortController,
+  window: { addEventListener(type, cb) { handlers[type] = cb; }, scrollBy({top}) { y -= top; } },
+  ResizeObserver: class { observe() {} disconnect() {} },
+  setTimeout(fn, delay) { scheduled.set(delay, fn); return delay; },
+  clearTimeout(id) { scheduled.delete(id); }, requestAnimationFrame(fn) { fn(); },
+};
+vm.runInNewContext(alignCode + '\nthis.alignAnchor = alignAnchor;', sandbox);
+sandbox.alignAnchor(page, { link: anchor.href, occurrence: 0, offset: 100 });
+y += 29;
+scheduled.get(150)();
+assert.equal(y, 100, 'Restore a link shifted by a late line wrap even if page height stays constant');
+handlers.wheel();
+assert.equal(scheduled.size, 0, 'Manual scrolling cancels any remaining corrections');
+console.log('PASS late linked-page offset correction and cancellation on user input.');
