@@ -76,3 +76,20 @@ check($result['showcaseMedia']===$filled['storyMedia'] && $result['storyMedia']=
 check($result['mediaAttachmentIds']['showcaseMedia/0/src']===3 && $result['mediaAttachmentIds']['showcaseMedia/0/poster']===1 && !isset($result['mediaAttachmentIds']['storyMedia/0/src']),'Move attachment roles and poster together');
 $meta[2]['_luxureat_product_data']=$moved;
 check(luxureat_media_review_plan($move)['products']===[],'Repeating a move creates no duplicate');
+
+function get_attached_file($id) {return __FILE__;}
+function wp_attachment_is_image($id) {return true;}
+function wp_get_attachment_metadata($id) {return $GLOBALS['image_meta'];}
+function wp_update_attachment_metadata($id, $meta) {$GLOBALS['image_meta']=$meta;return true;}
+function wp_get_image_editor($path) {
+    return new class {
+        function multi_resize($sizes) {
+            $GLOBALS['resize_count']++;
+            foreach ($sizes as $spec) check(!$spec['crop'], 'Do not crop portraits');
+            return $sizes;
+        }
+    };
+}
+$image_meta=['width'=>800,'sizes'=>['old'=>['width'=>220]]]; $resize_count=0;
+check(luxureat_portrait_sizes(1) && count($image_meta['sizes'])===3 && $image_meta['sizes']['old']['width']===220, 'Keep all existing image sizes');
+check(luxureat_portrait_sizes(1) && $resize_count===1, 'Revisiting does not recreate sizes');

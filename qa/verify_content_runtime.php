@@ -5,6 +5,9 @@ class WP_Error {
 }
 class WP_REST_Response {
     public $headers = array();
+    public $status = 200;
+    public function set_status($value) { $this->status = $value; }
+    public function set_data($value) { $this->data = $value; }
     public function __construct(public $data) {}
     public function header($name, $value) { $this->headers[$name] = $value; }
 }
@@ -247,6 +250,21 @@ check(count($product_search) === 1 && $product_search[0]['date'] === '' && $prod
 check($product_search[0]['readerHref'] === 'https://example.test/en/product/#product-en-test');
 check($product_search[0]['href'] === 'https://example.test/en/product/test/');
 check($product_search[0]['summary'] === 'Edited excerpt');
+$quick = array_values(array_filter(luxureat_content_search(array('lang'=>'en','view'=>'quick'))->data, fn($item)=>$item['type']==='product'))[0];
+check($quick['text'] === '' && $quick['summary'] === 'Edited excerpt' && $quick['href'] === $product_search[0]['href']);
+function wp_json_encode($v, $flags = 0) { return json_encode($v, $flags); }
+function is_user_logged_in() { return false; }
+$request = new class extends ArrayObject {
+    public $etag = '';
+    function get_header($key) {return $this->etag;}
+    function get_route() {return '/luxureat/v1/search/en';}
+};
+check(luxureat_index_encoding(0,$request) === JSON_UNESCAPED_UNICODE);
+$version = luxureat_index_response($quick, $request);
+$request->etag = $version->headers['ETag'];
+check(luxureat_index_response($quick, $request)->status === 304);
+$quick['title'] = 'New';
+check(luxureat_index_response($quick, $request)->status === 200);
 $sample = clone $product;
 $sample->post_excerpt = '';
 $sample->post_content = '<nav><p>Skip the navigation text.</p></nav><h2>Section title</h2><p>这是一段<strong>完整</strong>的内容摘要。</p><p>Other details.</p>';
