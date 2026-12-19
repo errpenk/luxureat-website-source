@@ -324,8 +324,15 @@ add_action('admin_menu',function(){
               let count=0;
               for(let i=0;i<rows.length;i+=4){
                 const body=new URLSearchParams({action:'lux_copy_edit',token:<?php echo wp_json_encode(wp_create_nonce('lux-copy')); ?>,items:JSON.stringify(rows.slice(i,i+4)),op,final_batch:i+4>=rows.length?'1':''});
-                const res=await fetch(ajaxurl,{method:'POST',body});
-                if(!res.ok) throw Error(res.status);
+                // Requests are version-checked on each attempt and unchanged rows are skipped.
+                let res;
+                for(let retry=0;retry<=4;retry++){
+                  res=await fetch(ajaxurl,{method:'POST',body});
+                  if(res.ok) break;
+                  if(![500,502,503,504].includes(res.status)||retry===4) throw Error(res.status);
+                  log.textContent=op+' '+i+' / '+rows.length+' · '+count+' · 重试 '+(retry+1);
+                  await new Promise(resolve=>setTimeout(resolve,3000*(2**retry)));
+                }
                 const result=await res.json();
                 if(!result.success) throw Error(result.data);
                 count+=result.data.length;
