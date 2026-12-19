@@ -145,6 +145,7 @@ function luxureat_early_page_assets($route) {
 require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/chinese-fonts.php';
 require_once __DIR__ . '/content-runtime.php';
+if (is_admin()) require_once __DIR__ . '/blog-review.php';
 require_once __DIR__ . '/blog-intros.php';
 require_once __DIR__ . '/product-detail.php';
 require_once __DIR__ . '/product-editor.php';
