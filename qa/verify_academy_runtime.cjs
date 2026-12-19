@@ -51,5 +51,11 @@ async function run(record, ok = true) {
  vm.runInNewContext(source.slice(source.indexOf('const academyTriggerSelector ='),source.indexOf('function initCaviarAcademy()')),c);
  handler({target:{closest:()=>trigger},preventDefault(){},stopImmediatePropagation(){}});await new Promise(setImmediate);
  assert.equal(opened,id);
+ let mounted=true;
+ trigger.closest=()=>mounted;
+ c.window.luxReaderLoading=(_,child)=>{assert.equal(child,id);mounted=false;return ()=>true;};
+ c.window.luxOpenReader=(_,nested)=>{opened=nested;};
+ handler({target:{closest:()=>trigger},preventDefault(){},stopImmediatePropagation(){}});await new Promise(setImmediate);
+ assert.equal(opened,true,'Uncached related articles retain the parent after the trigger is removed');
  console.log('PASS academy retry opens the reader directly after the original button is replaced.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
