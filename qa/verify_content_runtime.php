@@ -61,6 +61,13 @@ check($response->data['cmsHtml'] === '<h2>Current body</h2>' && $response->heade
 $GLOBALS['covers'][1] = 'https://example.test/current-cover.webp';
 $cover_response = luxureat_content_body($request);
 check(str_contains($cover_response->data['imageHtml'], 'phone.webp 300w') && str_contains($cover_response->data['imageHtml'], 'auto, '));
+// Different blog translations may share a thumbnail but describe it independently.
+foreach (['山间的溪流', 'Stream in the hills', ''] as $localized) {
+    $GLOBALS['meta'][1]['_luxureat_blog_data'] = json_encode(['coverAlt'=>$localized,'coverCaption'=>'Caption']);
+    $localized_cover = luxureat_content_body($request)->data;
+    check($localized_cover['imageAlt'] === $localized && $localized_cover['coverCaption'] === 'Caption');
+}
+unset($GLOBALS['meta'][1]['_luxureat_blog_data']);
 unset($GLOBALS['covers'][1]);
 check(luxureat_content_body($request)->data['imageHtml'] === '');
 foreach (array('draft', 'private', 'trash', 'future') as $status) {
