@@ -173,4 +173,16 @@ foreach($markers as $key=>$expected)ensure($fields[$key]===$expected,'recover '.
 ensure(strpos(view_log($attributed),'微信链接')!==false && strpos(view_log($attributed),'test-item')!==false,'attribution visible to admin');
 ensure(strpos(end($mail)['body'],'test-item')===false && strpos(end($mail)['body'],'wechat')===false,'attribution not mailed');
 ensure(strpos(row($attributed)->payload,'test-item')===false,'attribution encrypted');
+foreach (array(
+    array('zh','海外品牌进入中国','Ingresso di un marchio nel mercato cinese'),
+    array('zh','从中国采购与出口','Approvvigionamento in Cina per esportazione'),
+    array('en','Bringing a brand to China','Ingresso di un marchio nel mercato cinese'),
+    array('en','Sourcing from China for export','Approvvigionamento in Cina per esportazione'),
+) as [$lang,$choice,$label]) {
+    ensure(form($lang,false,false,array('inquiry_type'=>$choice))===400,'quote category not on contact form');
+    ensure(form($lang,true,false,array('inquiry_type'=>$choice))===200,'quote category accepted');
+    $entry=luxureat_inquiry_fields(row(latest_ref()),luxureat_inquiry_key());
+    ensure($entry['inquiry_type']===$choice && $entry['recipient']===$options['admin_email'],'store category and preserve original destination');
+    ensure(strpos(end($mail)['subject'],$label)!==false,'translated subject for quote');
+}
 echo "PASS inquiry archive, local SQLite and stub transport, both forms, authorization, privacy, failure recovery, manual receipt and bounce, no real mail.\n";
