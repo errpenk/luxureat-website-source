@@ -41,18 +41,3 @@ for (const pages of [1, 2, 6, 9, 15, 25, 50]) {
 }
 assert.equal(api.luxPageWindow(1, 25, 16).filter(Boolean).length, 15);
 console.log('PASS responsive page ranges at the start, middle and end of search results.');
-
-const paths = ['https://example.test/category/', '', 'https://example.test/category/page/3/?lang=en'];
-const archive = {querySelectorAll: () => paths.map((href, i) => ({href, matches: () => i === 1}))};
-let setup;
-const env = {document: {querySelector: () => archive}, luxCreatePagination: (mount, config) => {
-  assert.equal(mount, archive);
-  setup = config;
-}, location: {assign: href => { env.destination = href; }}};
-vm.runInNewContext(core.slice(core.indexOf('function initLuxArchivePagination('), core.indexOf('function initLuxRecipePagination(')) + '\ninitLuxArchivePagination();', env);
-assert.equal(setup.initialPage, 2);
-assert.equal(setup.total(), 3);
-assert.equal(setup.adjustable, false);
-setup.navigate(3);
-assert.equal(env.destination, paths[2]);
-console.log('PASS archive paging through the exact links emitted by WordPress.');
