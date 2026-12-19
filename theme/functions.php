@@ -177,6 +177,8 @@ require_once __DIR__ . '/knowledge-feed.php';
 require_once __DIR__ . '/search-submissions.php';
 require_once __DIR__ . '/inquiry-log.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
+// Site search uses the native page excerpt. Let editors maintain it alongside the page.
+add_action('init', function () { add_post_type_support('page', 'excerpt'); });
 
 function luxureat_static_routes() {
     // Rebuilding the native catalog invalidates this request's derived layout map.
