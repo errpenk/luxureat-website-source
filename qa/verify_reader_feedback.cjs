@@ -26,3 +26,10 @@ fallback.window.luxReaderLoadError(trigger); fallback.window.luxReaderLoadError(
 assert.equal(inserted,1,'Script failure feedback must not duplicate itself on repeated clicks');
 assert(trigger.nextElementSibling.textContent.includes('重试'));
 console.log('PASS dialog retry actions, safe titles, and script failure feedback without navigation.');
+
+c.currentId='zh-academy-parent';
+c.body.innerHTML='parent';
+let saved;
+c.enterView=(id,push)=>{saved=[id,push,c.body.innerHTML];};
+c.window.luxReaderLoading('Child','zh-academy-child');
+assert.deepEqual(saved,['zh-academy-child',true,'parent']);
