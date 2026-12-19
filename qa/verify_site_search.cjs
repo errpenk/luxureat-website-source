@@ -21,3 +21,23 @@ assert.equal(api.preview('An introduction. ' + 'An extended description '.repeat
 assert.equal(api.preview('  One  short summary.  ', false), 'One short summary.');
 assert.equal(api.preview('', true), '');
 console.log('PASS matching products first, full-text matches, title priority, date ties and sentence previews.');
+
+const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
+vm.runInNewContext(core.slice(core.indexOf('function luxPageWindow('), core.indexOf('function luxCreatePagination(')), api);
+for (const pages of [1, 2, 6, 9, 15, 25, 50]) {
+  for (let slots = 5; slots <= 20; slots++) {
+    for (let page = 1; page <= pages; page++) {
+      const shown = api.luxPageWindow(page, pages, slots);
+      assert.equal(shown.length, Math.min(slots, pages));
+      assert.equal(shown[0], 1);
+      assert.equal(shown.at(-1), pages);
+      assert.ok(shown.includes(page));
+      for (let i = 1; i < shown.length; i++) {
+        if (shown[i] === null) assert.ok(shown[i + 1] > shown[i - 1] + 2);
+        else if (shown[i - 1] !== null) assert.equal(shown[i], shown[i - 1] + 1);
+      }
+    }
+  }
+}
+assert.equal(api.luxPageWindow(1, 25, 16).filter(Boolean).length, 15);
+console.log('PASS responsive page ranges at the start, middle and end of search results.');
