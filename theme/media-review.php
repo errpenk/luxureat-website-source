@@ -202,9 +202,9 @@ add_action('wp_ajax_lux_copy_edit', function(){
         foreach (array('seo','geo','tags') as $field) {
             if (!isset($changes[$field])) continue;
             $values=$changes[$field];
-            if (!is_array($values) || !$values) wp_send_json_error("Empty $field $id");
+            if (!is_array($values) || (!$values && $field!=='tags')) wp_send_json_error("Empty $field $id");
             if ($field==='tags') {
-                if ($snap['kind']!=='blog' || count($values)>8 || !current_user_can('edit_posts')) wp_send_json_error("Tags $id");
+                if ($p->post_type!=='post' || ($snap['kind']!=='blog' && array_diff($values,$snap['tags'])) || count($values)>24 || !current_user_can('edit_posts')) wp_send_json_error("Tags $id");
                 foreach ($values as $v) if (!is_string($v) || !trim($v) || sanitize_text_field($v)!==$v) wp_send_json_error("Tag $id");
                 $prev=$snap['tags']; sort($prev); sort($values);
                 if ($prev!==$values) $tags=$values;
@@ -282,9 +282,15 @@ add_action('wp_ajax_lux_copy_edit', function(){
                 update_post_meta($id,$key,wp_slash($v));
                 if (get_post_meta($id,$key,true)!==$v) wp_send_json_error("Metadata $id $key");
             }
-            $result=wp_update_post(wp_slash($edit),true);
+            $result=($tags!==null && count($edit)===1 && !$meta && !$others) ? $id : wp_update_post(wp_slash($edit),true);
             if (!$result || is_wp_error($result)) wp_send_json_error("Save $id");
             // Apply the reviewed tag list after save_post callbacks finish assigning automatic tags.
+            if ($tags===null && $p->post_type==='post') {
+                $saved=wp_get_post_tags($id,array('fields'=>'names'));
+                if (is_wp_error($saved)) wp_send_json_error("Read tags $id");
+                $prev=$snap['tags']; sort($saved); sort($prev);
+                if ($saved!==$prev) $tags=$prev;
+            }
             if ($tags!==null) {
                 if (is_wp_error(wp_set_post_tags($id,$tags,false))) wp_send_json_error("Tag save $id");
                 $saved=wp_get_post_tags($id,array('fields'=>'names'));
