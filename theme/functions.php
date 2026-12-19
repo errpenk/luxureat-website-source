@@ -1511,3 +1511,4 @@ function luxureat_static_refresh_changed_routes() {
     update_option('luxureat_static_route_version', $route_version, false);
 }
 add_action('init', 'luxureat_static_refresh_changed_routes', 20);
+if (defined('WP_ADMIN') && WP_ADMIN) require_once __DIR__ . '/blog-batch.php';
