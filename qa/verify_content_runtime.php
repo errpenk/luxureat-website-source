@@ -35,7 +35,8 @@ function get_posts($args) {
     $post = luxureat_cms_post($identity['_luxureat_source_id'], $identity['_luxureat_lang'], $identity['_luxureat_kind']);
     return $post ? array($post) : array();
 }
-function get_the_date($format, $post) { return '2026-12-07'; }
+function get_the_date($format, $post) { return $format === 'Y年n月j日' ? '2026年12月7日' : '2026-12-07'; }
+function get_post_datetime($post) { return new DateTimeImmutable('2026-12-07 00:15:00+08:00'); }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
 function get_the_post_thumbnail_url($id, $size) { return $GLOBALS['covers'][$id] ?? false; }
@@ -172,9 +173,12 @@ $news = (object) array('ID' => 20, 'menu_order' => 0, 'post_status' => 'publish'
 $GLOBALS['posts']['news'] = array($news);
 $GLOBALS['meta'][20] = array('_luxureat_source_id' => 'news-test', '_luxureat_lang' => 'en', '_luxureat_news_category' => 'Current category', '_luxureat_news_data' => json_encode(array('author' => 'Current author', 'source' => 'Publisher', 'sourceUrl' => 'https://publisher.test/', 'displayIntro' => 'Existing separate public intro', 'eventId' => 'event-one', 'sourceOrder' => 7, 'custom' => 'keep')));
 $items = luxureat_news_data('en');
+check($items[0]['en']['date'] === 'December 7, 2026' && $items[0]['date'] === '2026-12-07');
+check(luxureat_news_date($news, 'zh') === '2026年12月7日');
 check(count($items) === 1 && $items[0]['en']['title'] === 'Current news title' && $items[0]['en']['intro'] === 'Existing separate public intro' && $items[0]['en']['category'] === 'Current category');
 check(!isset($items[0]['zh']) && !isset($items[0]['en']['cmsHtml']) && luxureat_news_data('zh') === array());
 $response = luxureat_content_body(array('kind' => 'news', 'lang' => 'en', 'source' => 'news-test'));
+check($response->data['displayDate'] === 'December 7, 2026');
 check($response->data['source'] === 'news-test' && $response->data['sourceLabel'] === 'Publisher' && $response->data['intro'] === 'Existing separate public intro');
 $edited = luxureat_news_editor_data($news, array('author' => '<b>Edited</b>', 'eventId' => '', 'displayIntro' => 'Ignored without checkbox'));
 check($edited['author'] === 'Edited' && $edited['eventId'] === '' && !isset($edited['displayIntro']) && $edited['custom'] === 'keep' && $edited['sourceOrder'] === 7);
