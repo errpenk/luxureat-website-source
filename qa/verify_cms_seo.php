@@ -258,3 +258,25 @@ $route='en/product';$posts[8]->post_status='private';
 check(luxureat_seo_robots($privacy)===$privacy, 'Protected routes retain their access-aware directives.');
 check($filters['wp_robots']===array(array('luxureat_seo_robots',array(PHP_INT_MAX))), 'Route restrictions merge after the Yoast core robots integration.');
 echo "Unified robots, Yoast restrictions, query scope and canonical hreflang passed.\n";
+
+require_once __DIR__.'/../theme/recipe-runtime.php';
+$recipe = (object) array('ID'=>93,'post_type'=>'post','post_status'=>'publish','post_password'=>'','post_title'=>'Test','post_excerpt'=>'New preview');
+$recipe->post_content = '<p>Time: 10 min · Difficulty: Easy · Serves: 3</p><h2>Ingredients</h2><ul><li>1 <a href="/">fruit</a></li></ul><h2>Method</h2><ol><li>Slice.</li></ol>';
+$graph = array('@context'=>'https://schema.org','@graph'=>array(
+    array('@type'=>'Recipe','url'=>'https://example.test/other/','description'=>'Keep me'),
+    array('@type'=>'Recipe','url'=>'https://example.test/en/recipe/test/','description'=>'Old','recipeInstructions'=>array('Old'),'image'=>'photo'),
+));
+$metadata[93] = array('_luxureat_kind'=>'recipe','_luxureat_route'=>'en/recipe/test','baiduseo_geo_post'=>array(
+    'activeSchemaMode'=>'custom','enabled'=>true,'form'=>array('customSchemaJson'=>json_encode($graph))));
+check(luxureat_seo_geo_schema($recipe)===$graph, 'Unmarked recipes preserve custom fields.');
+$recipe->post_content = str_replace('<ol>', '<ol data-lux-recipe-schema="1">', $recipe->post_content);
+$linked = luxureat_seo_geo_schema($recipe)['@graph'];
+check($linked[0]===$graph['@graph'][0] && $linked[1]['image']==='photo', 'Preserve unrelated nodes and image.');
+check($linked[1]['description']==='New preview' && $linked[1]['recipeIngredient']===array('1 fruit') &&
+    $linked[1]['recipeInstructions']===array(array('@type'=>'HowToStep','text'=>'Slice.')) &&
+    $linked[1]['totalTime']==='PT10M' && $linked[1]['recipeYield']==='3', 'Recipe data matches the current post.');
+$metadata[93]['_yoast_wpseo_metadesc']='Revised description';
+$recipe->post_content='<h2>制作步骤</h2><ol data-lux-recipe-schema="1"><li>切片。</li></ol>';
+$linked = luxureat_seo_geo_schema($recipe)['@graph'][1];
+check($linked['description']==='Revised description' && $linked['recipeInstructions'][0]['text']==='切片。' &&
+    !isset($linked['recipeIngredient']) && !isset($linked['recipeYield']), 'Use Yoast, parse localised steps and honour removed fields.');
