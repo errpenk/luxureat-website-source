@@ -282,9 +282,16 @@ add_action('wp_ajax_lux_copy_edit', function(){
                 update_post_meta($id,$key,wp_slash($v));
                 if (get_post_meta($id,$key,true)!==$v) wp_send_json_error("Metadata $id $key");
             }
-            if ($tags!==null && is_wp_error(wp_set_post_tags($id,$tags,false))) wp_send_json_error("Tag save $id");
             $result=wp_update_post(wp_slash($edit),true);
             if (!$result || is_wp_error($result)) wp_send_json_error("Save $id");
+            // Apply the reviewed tag list after save_post callbacks finish assigning automatic tags.
+            if ($tags!==null) {
+                if (is_wp_error(wp_set_post_tags($id,$tags,false))) wp_send_json_error("Tag save $id");
+                $saved=wp_get_post_tags($id,array('fields'=>'names'));
+                if (is_wp_error($saved)) wp_send_json_error("Read tags $id");
+                sort($saved);
+                if ($tags!==$saved) wp_send_json_error("Verify tags $id");
+            }
             $after=get_post($id);
             foreach ($edit as $key=>$value) if ($after->$key!==$value) wp_send_json_error("Verify $id $key");
         }

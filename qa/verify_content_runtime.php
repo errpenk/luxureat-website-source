@@ -19,6 +19,7 @@ function luxureat_cms_posts($kind) { return $GLOBALS['posts'][$kind] ?? array();
 function luxureat_migration_pages() { return $GLOBALS['pages'] ?? array(); }
 function get_option($key, $default) { return array('en/page-live', 'en/page-draft'); }
 function wp_strip_all_tags($value, $breaks = false) { return trim(strip_tags($value)); }
+function home_url($path) { return 'https://example.test' . $path; }
 function luxureat_static_url($path, $suffix = '') { return 'https://example.test/' . $path . '/' . $suffix; }
 function luxureat_static_seo_catalog() { return array('en/page-live'=>array('cms_kind'=>'page','cms_source'=>'en/page-live','lang'=>'en'),'en/page-draft'=>array('cms_kind'=>'page','cms_source'=>'en/page-draft','lang'=>'en'),'en/page-disabled'=>array('cms_kind'=>'page','cms_source'=>'en/page-disabled','lang'=>'en'),'en/blog/test' => array('cms_kind' => 'blog', 'cms_source' => 'en-academy-test', 'lang' => 'en')); }
 function luxureat_cms_post($id, $lang, $kind) {
@@ -148,6 +149,12 @@ class WP_HTML_Tag_Processor {
     function next_tag($name) { while (isset($this->tags[++$this->index])) if ($this->tags[$this->index]['tag'] === $name) return true; return false; }
     function get_attribute($name) { return $this->tags[$this->index][$name] ?? null; }
 }
+$related = array(
+    'relatedContent' => array('links' => array(array('Already linked', '/en/blog/test/'), array('Another page', '/en/recipe/test/'))),
+    'relatedLinks' => array(array('href' => '/en/blog/test/')),
+);
+luxureat_product_filter_recommendations($related, array('proseHtml' => json_encode(array(array('tag' => 'A', 'href' => 'https://example.test/en/blog/test/')))));
+check($related['relatedContent']['links'] === array(array('Another page', '/en/recipe/test/')) && !isset($related['relatedLinks']));
 $gallery = (object) array('ID' => 10, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current gallery title', 'post_content' => json_encode(array(array('tag' => 'VIDEO', 'poster' => 'https://example.test/uploads/body-poster.webp'), array('tag' => 'SOURCE', 'data-src' => 'https://example.test/uploads/current-video.mp4'))));
 $GLOBALS['posts']['gallery'] = array($gallery);
 $GLOBALS['meta'][10] = array('_luxureat_kind' => 'gallery', '_luxureat_lang' => 'en', '_luxureat_source_id' => 'gallery-test', '_luxureat_event_id' => 'edited-event', '_luxureat_date' => '2026-12-07', '_luxureat_gallery_data' => json_encode(array('src' => 'https://old-theme.test/stale.mp4', 'poster' => 'https://old-theme.test/stale.webp', 'width' => 1280, 'height' => 720, 'sequence' => 3)));

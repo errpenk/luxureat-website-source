@@ -10,7 +10,7 @@ assert.doesNotMatch(hero, /lux-reader-hero/);
 assert.match(hero, /data-product-formats[\s\S]*class="lux-product-purchase"[\s\S]*class="lux-product-downloads"/);
 assert(!hero.slice(0, hero.indexOf('class="lux-product-purchase"')).includes('lux-product-downloads'));
 // Exercise the real URL builder, format-change handler and receiving quote form together.
-const quoteCode = source.slice(source.indexOf('const luxQuoteProduct'), source.indexOf('function renderLuxProductCatalog'));
+const quoteCode = source.slice(source.indexOf('const luxQuoteDetails'), source.indexOf('function renderLuxProductCatalog'));
 const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const formatCode = core.slice(core.indexOf('document.addEventListener("change",'), core.indexOf('const luxIsMobile'));
 const brand = fs.readFileSync('theme/assets/js/brand.js', 'utf8');
@@ -28,6 +28,13 @@ for (const lang of ['zh', 'en']) {
   assert.equal(new URLSearchParams(new URL(href).hash.slice(1)).get('product'), 'Current & "quoted" product · SKU: TEST<&001 · Large 125 g');
   assert.equal(context.quoteHref(), base + '#inquiry');
   assert.equal(new URLSearchParams(new URL(context.quoteHref({title: 'Current', unit: '125 g'})).hash.slice(1)).get('product'), 'Current · 125 g');
+  for (const alternate of ['', ' (' + 'a'.repeat(115) + ')']) {
+    const compact = context.quoteHref({title: 'Current' + alternate + ' · 125\u00a0g', sku: 'TEST-001', unit: '125 g'});
+    const values = new URLSearchParams(new URL(compact).hash.slice(1));
+    assert.equal(values.get('product'), 'Current · 125 g · SKU: TEST-001');
+    assert.equal(values.get('sku'), 'TEST-001');
+    assert.equal(values.get('format'), '125 g');
+  }
   const quote = {href, dataset: {productQuote: 'Current & "quoted" product · SKU: TEST<&001'}};
   let change;
   const details = {};
@@ -189,7 +196,7 @@ for (const faqHtml of ['', '<section id="lux-product-faq">Current questions</sec
         assert.equal(options.cache, 'no-store');
         return {ok:++calls > 1, json:async()=>({products:items})};
       }};
-    vm.runInNewContext(source.slice(0,source.indexOf('const luxQuoteProduct')) +
+    vm.runInNewContext(source.slice(0,source.indexOf('const luxQuoteDetails')) +
       source.slice(source.indexOf('let luxProductIndexRequest'), source.indexOf('function luxBindRecentNav')), context);
     await assert.rejects(context.luxLoadProductIndex(lang));
     const [products, again] = await Promise.all([context.luxLoadProductIndex(lang), context.luxLoadProductIndex(lang)]);
