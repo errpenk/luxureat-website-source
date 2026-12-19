@@ -70,3 +70,22 @@ assert.equal(y, 100, 'Restore a link shifted by a late line wrap even if page he
 handlers.wheel();
 assert.equal(scheduled.size, 0, 'Manual scrolling cancels any remaining corrections');
 console.log('PASS late linked-page offset correction and cancellation on user input.');
+
+// A related article can be a button with no href. Reflow after images load
+// must preserve the tapped card's position, including repeated destinations.
+const relatedCard = { ...anchor, dataset: {readerRelated: 'en-academy-example'} };
+delete relatedCard.href;
+const relatedPanel = {
+  ...page, firstElementChild:{}, scrollTop: 290,
+  querySelectorAll: selector => selector === '[data-reader-related]' ? [{...relatedCard}, relatedCard] : [],
+  scrollBy({top}) { y -= top; },
+};
+const capture = links.slice(links.indexOf('  let readerTrigger;'), links.indexOf('  let stopAligning;'));
+vm.runInNewContext(capture + '\nthis.capture = (panel,node) => {readerTrigger=node;return window.luxReaderPosition(panel);};',sandbox);
+const savedCard = sandbox.capture(relatedPanel, relatedCard);
+assert.equal(savedCard.occurrence, 1);
+y += 120;
+sandbox.alignAnchor(relatedPanel, savedCard);
+assert.equal(y, savedCard.offset);
+handlers.touchstart();
+assert.equal(scheduled.size, 0);
