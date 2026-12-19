@@ -26,7 +26,9 @@ function esc_attr_e($v,$domain){echo esc_attr($v);}
 function wp_strip_all_tags($v){return strip_tags($v);}
 function wp_html_excerpt($v,$length,$more){return substr($v,0,$length);}
 function wp_kses_post($v){return$v;}
-function paginate_links(){return'<a href="https://example.test/page/2/">2</a>';}
+function paginate_links($args){
+ if(empty($args['show_all']) || $args['prev_next'] !== false)throw new RuntimeException('Each archive page needs its WordPress URL without duplicate previous/next links.');
+ return'<a href="https://example.test/page/2/">2</a>';}
 function luxureat_migration_replace($html,$content){return str_replace('<!-- lux:header:end --><!-- lux:footer:start -->','<!-- lux:header:end -->'.$content.'<!-- lux:footer:start -->',$html);}
 // Evaluate the archive against a tiny shell instead of copying production layout or business data.
 $source=file_get_contents(__DIR__.'/../theme/category.php');
