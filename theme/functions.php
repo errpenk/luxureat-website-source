@@ -145,6 +145,7 @@ function luxureat_early_page_assets($route) {
 require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/chinese-fonts.php';
 require_once __DIR__ . '/content-runtime.php';
+if (is_admin()) require_once __DIR__ . '/blog-batch.php';
 require_once __DIR__ . '/product-detail.php';
 require_once __DIR__ . '/product-editor.php';
 require_once __DIR__ . '/media-review.php';
@@ -266,7 +267,6 @@ function luxureat_cms_detail($source_id, $lang, $kind) {
         $attrs = array('loading' => 'eager', 'fetchpriority' => 'high', 'decoding' => 'async', 'sizes' => '(max-width: 708px) calc(100vw - 28px), (max-width: 840px) 680px, (max-width: 1220px) calc(42.5vw - 34px), 485px');
         if (isset($cover['coverAlt'])) $attrs['alt'] = $cover['coverAlt'];
         echo '<figure class="lux-reader-cover">' . luxureat_origin_upload_images(wp_get_attachment_image(get_post_thumbnail_id($post->ID), 'large', false, $attrs));
-        if (!empty($cover['coverCaption'])) echo '<figcaption>' . esc_html($cover['coverCaption']) . '</figcaption>';
         echo '</figure>';
     }
     $content = luxureat_catalog_links(luxureat_origin_upload_images(apply_filters('the_content', $post->post_content)), $lang);
