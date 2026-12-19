@@ -59,3 +59,25 @@ async function run(record, ok = true) {
  assert.equal(opened,true,'Uncached related articles retain the parent after the trigger is removed');
  console.log('PASS academy retry opens the reader directly after the original button is replaced.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Use a mixed-language index to test membership and restoration across views.
+{
+  const js = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
+  const scope = {};
+  vm.runInNewContext(js.slice(js.indexOf('const luxBlogDraws'), js.indexOf('async function initLuxReader')), scope);
+  const draw = scope.luxBlogRecommendations;
+  const index = {};
+  for (const lang of ['en','zh']) {
+    for (const slug of ['parent','one','two','shared','other']) {
+      const topic = ['shared','other'].includes(slug) ? 'second' : 'first';
+      index[lang+'-academy-'+slug] = {lang,slug,topic,additionalSeries:slug==='shared'?'first':''};
+    }
+  }
+  const first = Array.from(draw(index['zh-academy-parent'], index, false));
+  assert.deepEqual(first.slice().sort(), ['zh-academy-one','zh-academy-shared','zh-academy-two']);
+  assert.deepEqual(Array.from(draw(index['zh-academy-parent'], index, true)),first);
+  assert.deepEqual(Array.from(draw(index['en-academy-parent'], index, false)),first.map(k=>k.replace(/^zh/,'en')));
+  delete index['en-academy-one'];
+  assert.equal(draw(index['en-academy-parent'], index, true).length,2);
+  console.log('PASS blog recommendations exclude self and unrelated entries, match translations and restore the reading trail.');
+}
