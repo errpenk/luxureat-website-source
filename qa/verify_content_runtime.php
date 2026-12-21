@@ -225,6 +225,8 @@ check(luxureat_content_body(array('kind' => 'news', 'lang' => 'en', 'source' => 
 $product = (object) array('ID' => 30, 'post_status' => 'publish', 'post_password' => '', 'post_title' => 'Current WP product', 'post_excerpt' => 'Edited excerpt', 'post_content' => '<p>Old summary</p><p>Current body prose</p><dl><dt>Size</dt><dd>100 g</dd></dl>');
 $GLOBALS['posts']['product'] = array($product);
 $GLOBALS['meta'][30] = array('_luxureat_lang' => 'en', '_luxureat_source_id' => 'en-test', '_luxureat_product_data' => json_encode(array('id' => 'test', 'order' => 0, 'title' => 'Stale title', 'desc' => 'Old summary', 'image' => 'https://example.test/old.webp', 'gallery' => array('https://example.test/old.webp', 'https://example.test/second.webp'), 'detailDescription' => 'Stale body prose', 'descriptionSections' => array(array('title' => 'Stale heading')), 'storageNotes' => 'Not a list field')));
+function luxureat_catalogue_trail_html($route) { return '<nav>' . $route . '</nav>'; }
+$GLOBALS['meta'][30]['_luxureat_route'] = 'en/product/fixture';
 $GLOBALS['covers'][30] = 'https://example.test/new-cover.webp';
 $index = luxureat_product_data('en')['products'];
 check($index->{'en-test'}['title'] === 'Current WP product' && $index->{'en-test'}['desc'] === 'Edited excerpt' && $index->{'en-test'}['image'] === $GLOBALS['covers'][30]);
@@ -237,6 +239,7 @@ foreach (array('details', 'descriptionSections', 'detailDescription', 'videoIds'
 check($response->data['product']['title'] === 'Current WP product' && $response->data['product']['gallery'][0] === $GLOBALS['covers'][30]);
 check(isset($response->data['product']['responsiveImages'][$GLOBALS['covers'][30]]['srcset']) && !isset($response->data['product']['responsiveImages']['https://example.test/old.webp']) && !isset($response->data['product']['responsiveImages'][$GLOBALS['covers'][30]]['id']));
 check(str_contains($response->data['product']['bodySlots']['proseHtml'], 'Current body prose') && !str_contains($response->data['product']['bodySlots']['proseHtml'], 'Old summary'));
+check($response->data['product']['trailHtml'] === '<nav>en/product/fixture</nav>');
 check($response->data['product']['bodySlots']['facts'][0]['valueHtml'] === '100 g');
 $product->post_content = ''; check(luxureat_content_body(array('kind' => 'product', 'lang' => 'en', 'source' => 'en-test'))->data['product']['bodySlots'] === array('proseHtml' => '', 'facts' => array()));
 $product->post_status = 'draft'; check((array) luxureat_product_data('en')['products'] === array());
