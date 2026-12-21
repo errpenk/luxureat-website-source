@@ -29,3 +29,16 @@ assert(grid.innerHTML.includes('sizes="auto,'));assert(grid.innerHTML.includes('
 console.log('PASS product catalog candidates are present at insertion, retaining current product fields and detail controls.');
 
 assert.equal(poster.width,1200);assert.equal(poster.height,800);
+
+const categoryGrid={innerHTML:''};
+const grouped={products:{...catalog.products,'en-other':{id:'other',title:'Unrelated',category:'other'}}};
+grouped.products['en-fixture'].categories=['truffle','olive-oil'];
+vm.runInNewContext(source.slice(0,source.indexOf('function syncLuxProductBindings()'))+';renderLuxProductCatalog();',{
+  URL,Event,window:{LUXUREAT_PRODUCT_DATA:grouped,luxImageSource:src=>src,dispatchEvent(){}},
+  location:{pathname:'/en/olive-oil/',href:'https://example.test/en/olive-oil/'},
+  document:{documentElement:{lang:'en'},querySelector:selector=>selector==='[data-caviar-grid]'?categoryGrid:
+    selector.startsWith('a[data-product-category]')?{dataset:{productCategory:'olive-oil'}}:null}
+});
+assert(categoryGrid.innerHTML.includes('href="/en/product/fixture/"'));
+assert(!categoryGrid.innerHTML.includes('Unrelated'));
+console.log('PASS category cards keep product permalinks and respect secondary memberships.');
