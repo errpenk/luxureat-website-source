@@ -8,6 +8,7 @@
     "verify_content_runtime",
     "verify_product_body",
     "verify_product_detail",
+    "verify_product_categories",
     "verify_product_editor",
     "verify_recipe_runtime",
     "verify_event_runtime",

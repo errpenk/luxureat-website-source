@@ -1,0 +1,69 @@
+<?php
+define('ABSPATH',__DIR__);
+function add_action(...$args) {}
+function add_filter(...$args) {}
+function check($ok,$msg) { if (!$ok) throw new RuntimeException($msg); }
+function get_post($id) { return $GLOBALS['posts'][$id] ?? null; }
+function get_posts($args) { return $GLOBALS['posts']; }
+function get_post_stati() { return array('publish'=>'publish','private'=>'private','draft'=>'draft'); }
+function get_post_meta($id,$key,$single) { return $GLOBALS['fields'][$id][$key] ?? ''; }
+function metadata_exists($type,$id,$key) { return isset($GLOBALS['fields'][$id][$key]); }
+function wp_strip_all_tags($html,...$unused) { return strip_tags($html); }
+function get_option($key,$default=null) {
+    if ($key==='luxureat_migration_enabled') return array('zh/product','en/product');
+    if ($key==='wpseo_titles') return array('website_name'=>'Fixture');
+    return $default;
+}
+function luxureat_migration_pages() { return array('zh/product'=>get_post(1),'en/product'=>get_post(2)); }
+function luxureat_cms_post($source,$lang,$kind) { foreach ($GLOBALS['fields'] as $id=>$row) if (($row['_luxureat_source_id']??'')===$source) return get_post($id); }
+function luxureat_static_url($route,$fragment='') { return 'https://example.test/'.preg_replace('~^zh/~','',$route).'/'.$fragment; }
+function luxureat_current_route() { return 'caviar'; }
+function esc_html($s) { return htmlspecialchars($s); }
+function esc_attr($s) { return htmlspecialchars($s); }
+function esc_url_raw($s,$protocols) { return $s; }
+function esc_url($s) { return $s; }
+function home_url() { return 'https://example.test'; }
+function wp_parse_url($u,$part=-1) { return parse_url($u,$part); }
+function get_the_title($id) { return get_post($id)->post_title; }
+function get_the_modified_date($format,$post) { return '2026-01-0'.$post->ID; }
+function esc_xml($s) { return htmlspecialchars($s); }
+function get_the_post_thumbnail_url($id,$type) { return 'https://example.test/cover.jpg'; }
+function luxureat_origin_upload_images($s) { return $s; }
+require __DIR__.'/../theme/content-runtime.php';
+require __DIR__.'/../theme/native-seo.php';
+require __DIR__.'/../theme/product-categories.php';
+require __DIR__.'/../theme/collection-pages.php';
+$html='<main><h1>All</h1><p class="lux-page-hero-subtitle">Generic</p><strong data-caviar-count>5</strong>';
+foreach (array('all','caviar','truffelixir','olive-oil','pasta') as $k) {
+    $html.='<button data-caviar-filter-group="category" data-caviar-filter="'.$k.'"><span></span>Label '.$k.'</button>';
+}
+$html.='<nav class="lux-static-detail-links"><ul><li><h3>Stale</h3></li></ul></nav></main>';
+$posts=$fields=array();
+foreach (array(1=>'zh',2=>'en') as $id=>$lang) {
+    $posts[$id]=(object)array('ID'=>$id,'post_status'=>'publish','post_type'=>'page','post_password'=>'','post_title'=>'Test','post_content'=>$html);
+    $fields[$id]=array('_luxureat_lang'=>$lang,'_luxureat_migration_route'=>$lang.'/product','_yoast_wpseo_canonical'=>luxureat_static_url($lang.'/product'));
+}
+foreach (array(3=>'zh',4=>'en',5=>'zh',6=>'zh',7=>'zh',8=>'zh') as $id=>$lang) {
+    $key='test-'.$id;
+    $posts[$id]=(object)array('ID'=>$id,'post_status'=>$id===6?'draft':'publish','post_type'=>'post','post_password'=>$id===7?'hidden':'','post_title'=>'Fixture '.$id,'post_content'=>'','post_excerpt'=>'Sample description.');
+    $fields[$id]=array('_luxureat_lang'=>$lang,'_luxureat_kind'=>'product','_luxureat_route'=>($lang==='zh'?'':'en/').'product/'.$key,
+        '_luxureat_source_id'=>$lang.'-'.$key,'_luxureat_product_data'=>json_encode(array('id'=>$key,'order'=>$id,
+        'categories'=>$id===5?array('truffelixir','olive-oil'):array('caviar'))));
+}
+$fields[8]['_yoast_wpseo_meta-robots-noindex']='1';
+$c=luxureat_static_seo_catalog(false);
+check($c['caviar']['alternate']==='en/caviar' && $c['en/caviar']['alternate']==='caviar','Paired translations');
+check(array_keys($c['caviar']['members'])===array('product/test-3'),'Private, draft and noindex products are excluded');
+check(isset($c['olive-oil'],$c['flavoured-syrups']) && !isset($c['pasta'],$c['en/olive-oil']),'Multi-category member without empty routes');
+check(luxureat_seo_canonical($posts[1],'caviar')==='https://example.test/caviar/','Independent canonical');
+$html=luxureat_category_content(luxureat_collection_detail_links($posts[1],$html),'zh','caviar');
+check(strpos($html,'href="https://example.test/flavoured-syrups/#product-catalogue"')!==false,'Crawlable category navigation');
+check(strpos($html,'<h1>Label caviar</h1>')!==false && strpos($html,'Sample description.')!==false,'Category heading and summary');
+check(strpos($html,'test-3/')!==false && strpos($html,'test-5/')===false && strpos($html,'Stale')===false,'Filtered server links');
+$map=luxureat_seo_sitemap();
+check(strpos($map,'<loc>https://example.test/caviar/</loc>')!==false && strpos($map,'hreflang="en" href="https://example.test/en/caviar/"')!==false,'Sitemap translations');
+$posts[3]->post_status='private';
+$GLOBALS['luxureat_seo_catalog']=null;
+$c=luxureat_static_seo_catalog(false);
+check(!isset($c['caviar']) && $c['en/caviar']['alternate']==='','Removing the last product drops the route and reciprocal hreflang');
+echo "PASS localized catalogue collections and crawler discovery.\n";
