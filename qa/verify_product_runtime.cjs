@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/products.js', 'utf8');
 // The product gallery and actions share one grid under the common reader header.
 const hero = source.slice(source.indexOf('<section class="lux-product-hero">'), source.indexOf('\n        ${mediaRow}'));
-assert.match(hero, /lux-product-gallery[\s\S]*lux-product-summary[\s\S]*id="lux-product-title"[\s\S]*lux-product-purchase/);
+assert.match(hero, /product\.trailHtml[\s\S]*lux-product-gallery[\s\S]*lux-product-summary[\s\S]*id="lux-product-title"[\s\S]*lux-product-purchase/);
 assert.match(hero, /lux-product-price\$\{product.catalogOnly \? " is-inquiry" : ""\}/);
 assert.doesNotMatch(hero, /lux-reader-hero/);
 assert.match(hero, /data-product-formats[\s\S]*class="lux-product-purchase"[\s\S]*class="lux-product-downloads"/);

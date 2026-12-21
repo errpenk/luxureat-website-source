@@ -47,7 +47,7 @@ foreach (array(3=>'zh',4=>'en',5=>'zh',6=>'zh',7=>'zh',8=>'zh') as $id=>$lang) {
     $key='test-'.$id;
     $posts[$id]=(object)array('ID'=>$id,'post_status'=>$id===6?'draft':'publish','post_type'=>'post','post_password'=>$id===7?'hidden':'','post_title'=>'Fixture '.$id,'post_content'=>'','post_excerpt'=>'Sample description.');
     $fields[$id]=array('_luxureat_lang'=>$lang,'_luxureat_kind'=>'product','_luxureat_route'=>($lang==='zh'?'':'en/').'product/'.$key,
-        '_luxureat_source_id'=>$lang.'-'.$key,'_luxureat_product_data'=>json_encode(array('id'=>$key,'order'=>$id,
+        '_luxureat_source_id'=>$lang.'-'.$key,'_luxureat_product_data'=>json_encode(array('id'=>$key,'order'=>$id,'category'=>$id===5?'olive-oil':'caviar',
         'categories'=>$id===5?array('truffelixir','olive-oil'):array('caviar'))));
 }
 $fields[8]['_yoast_wpseo_meta-robots-noindex']='1';
@@ -60,6 +60,20 @@ $html=luxureat_category_content(luxureat_collection_detail_links($posts[1],$html
 check(strpos($html,'href="https://example.test/flavoured-syrups/#product-catalogue"')!==false,'Crawlable category navigation');
 check(strpos($html,'<h1>Label caviar</h1>')!==false && strpos($html,'Sample description.')!==false,'Category heading and summary');
 check(strpos($html,'test-3/')!==false && strpos($html,'test-5/')===false && strpos($html,'Stale')===false,'Filtered server links');
+check(substr_count($html,'class="lux-catalogue-trail"')===1 && strpos($html,'<span aria-current="page">Label caviar</span>')!==false,'Visible collection trail');
+check(count(luxureat_catalogue_trail('en/caviar'))===3 && !luxureat_catalogue_trail('zh/product'),'Only collection and detail pages get the trail');
+$trail=luxureat_catalogue_trail('en/product/test-4');
+check(array_column($trail,'position')===array(1,2,3,4) && array_column($trail,'name')===array('Home','Products','Label caviar','Fixture 4'),'Localized product hierarchy');
+check(array_column($trail,'item')===array_map('luxureat_static_url',array('en','en/product','en/caviar','en/product/test-4')),'Same-language public links');
+$posts[5]->post_title='Fixture &amp; "Test"';
+$nav=luxureat_catalogue_trail_html('product/test-5');
+check(strpos($nav,'href="https://example.test/olive-oil/"')!==false && strpos($nav,'flavoured-syrups')===false && substr_count($nav,'<a ')===3,'Use primary membership even if secondary is listed first');
+check(strpos($nav,'Fixture &amp; &quot;Test&quot;')!==false && strpos($nav,'aria-current="page"')!==false,'Escaped non-link current label');
+$fields[5]['_luxureat_product_data']=json_encode(array('id'=>'test-5','category'=>'caviar'));
+check(count(luxureat_catalogue_trail('product/test-5'))===3,'Do not link to an unrelated collection');
+$posts[1]->post_password='protected';
+check(count(luxureat_catalogue_trail('product/test-3'))===2,'Omit unavailable parent routes');
+$posts[1]->post_password='';
 $map=luxureat_seo_sitemap();
 check(strpos($map,'<loc>https://example.test/caviar/</loc>')!==false && strpos($map,'hreflang="en" href="https://example.test/en/caviar/"')!==false,'Sitemap translations');
 $posts[3]->post_status='private';
