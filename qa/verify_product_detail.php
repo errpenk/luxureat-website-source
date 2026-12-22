@@ -17,6 +17,7 @@ function luxureat_cms_responsive_images($value) { $GLOBALS['responsive_calls'] =
 require __DIR__ . '/../theme/product-detail.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Product detail assertion failed.'); }
 $GLOBALS['product'] = array('id' => 'current', 'category' => 'caviar', 'title' => 'Current title', 'desc' => 'Current summary', 'image' => 'https://example.test/uploads/current-cover.webp', 'gallery' => array('https://example.test/uploads/current-cover.webp', 'https://example.test/uploads/current-label.webp'), 'brochure' => 'https://example.test/uploads/current.pdf', 'bodySlots' => array('proseHtml' => '<h2>Current WP body 更新</h2><ul><li>Keep current text</li></ul>', 'facts' => array(array('labelHtml' => 'Nutrition', 'valueHtml' => '250 kcal; Salt &lt; 4 g', 'nutrition' => true))), 'storageImages' => array(array('src' => 'https://example.test/uploads/desktop.webp', 'mobileSrc' => 'https://example.test/uploads/phone.webp', 'thumbSrc' => 'https://example.test/uploads/thumb.webp')), 'showcaseMedia' => array(array('type' => 'video', 'ratio' => 0.5625, 'src' => 'https://example.test/uploads/current-video.mp4', 'poster' => 'https://example.test/uploads/current-poster.webp')));
+$GLOBALS['product']['collectionFilm'] = array('src'=>'https://example.test/series.mp4','poster'=>'https://example.test/series.jpg');
 $GLOBALS['product']['trailHtml'] = '<nav class="lux-catalogue-trail">Fixture trail</nav>';
 $GLOBALS['product']['catalogOnly'] = true;
 $GLOBALS['product']['cataloguePdf'] = 'https://example.test/uploads/current.pdf';
@@ -38,6 +39,7 @@ foreach (array('zh', 'en') as $lang) {
     $hero = '//main[contains(@class,"lux-product-detail")]//section[contains(@class,"lux-product-panel")]/div[contains(@class,"lux-product-body")]/article/section[@class="lux-product-hero"]';
     check($dialog->query('//div[contains(@class,"lux-product-body")]//nav[@class="lux-catalogue-trail" and text()="Fixture trail"]')->length === 1);
     $gallery = $hero . '/div[contains(@class,"lux-product-gallery")]';
+    check($dialog->query($gallery . '//*[@data-collection-clip="https://example.test/series.mp4" and @data-cover="https://example.test/series.jpg"]')->length === 1);
     $summary = $gallery . '/following-sibling::div[@class="lux-product-summary"]';
     check($dialog->query('//button[@data-product-image-zoom and @class="lux-product-showcase-zoom"]/video')->length === 1);
     check($dialog->query('//button[@data-product-image-zoom and @class="lux-product-showcase-zoom"]/img')->length === 1);

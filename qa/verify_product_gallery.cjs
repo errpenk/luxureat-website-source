@@ -159,3 +159,33 @@ console.log('PASS permalink gallery binds without catalogue data, switches image
   assert.equal(count.textContent, '4/4');
   assert.equal(slides.filter(s => s.classList.active).length, 1);
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Selecting the cover must not request the video. The second slide is an
+// interactive video and never replaces an existing product image.
+{
+  const element = () => ({
+    dataset: {}, style: {}, classList: {toggle() {}}, setAttribute(k,v) {this[k]=v;}, getAttribute(k) {return this[k];},
+    addEventListener(k,f) {this[k]=f;}, getBoundingClientRect: () => ({top:0,bottom:40}),
+    insertAdjacentHTML() {}, after(node) {this.afterNode=node;}, append(node) {this.child=node;},
+    querySelector(key) {return key==='img' ? this.child : key==='video' ? null : buttons[key];}
+  });
+  const image = {src:'cover.jpg', getAttribute() {return '400';}};
+  const main = {...element(),before() {}, querySelector:()=>image};
+  const cover = {...element(),child:image};
+  const buttons = {span:{},'.lux-product-next':element(),'.lux-product-prev':element(),'.lux-product-expand':element()};
+  const nodes = {'.lux-product-image':main,'.lux-product-thumbs':element(),'[data-collection-clip]':{dataset:{collectionClip:'film.mp4',cover:'poster.jpg'}}};
+  const gallery = {...element(),querySelectorAll:()=>[cover],querySelector:key=>nodes[key]};
+  let player;
+  const document = {createElement: tag => tag==='video' ? (player={...element(),play(){this.playing=true;return Promise.resolve();},pause(){this.playing=false;}}) : element()};
+  vm.runInNewContext(source.slice(source.indexOf('function luxImageButton'), source.indexOf('function luxCenterProductGallery')) +
+    '\nluxProductGalleryControls(gallery, lightbox, "zh");', {gallery,lightbox:element(),document,Image:class {}});
+  assert.equal(player,undefined);
+  assert.equal(buttons.span.textContent,'1/2');
+  cover.afterNode.click();
+  assert.equal(buttons.span.textContent,'2/2');
+  assert(player.playing && player.controls && player.playsInline && player.muted);
+  assert.equal(player.src,'film.mp4');
+  buttons['.lux-product-next'].click();
+  assert(player.hidden && !player.playing);
+  assert.equal(image.src,'cover.jpg');
+}

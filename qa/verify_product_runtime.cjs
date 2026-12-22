@@ -64,7 +64,7 @@ function harness({response = record, ok = true, pending = false} = {}) {
     window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/', luxCloseLinkedPage: panel => { if (!context.linked) return false; context.closePanel = panel; return true; }, addEventListener: (key, fn) => {events[key] = fn;}},
     document: {body: {classList: {add() {}, remove() {}}}, addEventListener: (key, fn) => {events[key] = fn;}},
     location: {assign: url => navigations.push(url), hash: '', pathname: '/en/product/', search: ''}, history: {replaceState() {}},
-    detail: {hidden: true, querySelector: () => ({hidden: true})}, imageLightbox: {open: false},
+    detail: {hidden: true, querySelector: selector => selector === '.lux-product-stage video' ? null : {hidden: true}}, imageLightbox: {open: false},
     openedByPush: false, currentProductId: '', productStack: [], shown: 0,
     fetch: (url, options) => {
       calls.push({url, options});
