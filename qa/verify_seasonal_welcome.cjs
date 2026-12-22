@@ -89,3 +89,9 @@ assert.equal(phone.image.srcset, '/test.jpg 800w');
 phone.slot.dispatchEvent(new Event('change'));
 assert.equal(phone.image.srcset, '/test.jpg 800w');
 console.log('PASS matching mobile hint, rotating the phone and fallback on image error.');
+
+for (const lang of ['en', 'zh']) for (const route of ['index', 'product', 'blog']) {
+  const page = fs.readFileSync(`theme/pages/${lang}/${route}.php`, 'utf8');
+  const start = page.indexOf('luxureat_shared_head();');
+  assert(start > 0 && start < page.indexOf('<!-- lux:fonts:start -->'), 'Discover eligible welcome media before stylesheets on ' + lang + '/' + route);
+}
