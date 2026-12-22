@@ -2,13 +2,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/journal.js', 'utf8');
-const renderer = source.slice(source.indexOf('  const renderBrandNews ='), source.indexOf('\n  const open ='));
+const renderer = source.slice(source.indexOf('const luxBlogDraws'), source.indexOf('async function initLuxReader')) + source.slice(source.indexOf('  const renderBrandNews ='), source.indexOf('\n  const open ='));
 async function run(record, {ok = true, cancel = false} = {}) {
   const calls = [], navigations = [];
   const context = {
     window: {LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/'},
     brandNews: [{id: 'news-test', en: {title: 'Index title', opening: ['Forbidden theme body'], sections: []}}],
-    lang: 'en', events: [], enterView() {}, showReaderLoading: () => {}, readerRequest: 0, currentId: '', stack: [], archiveOrigin: false,
+    returnPosition: null, lang: 'en', events: [], enterView() {}, showReaderLoading: () => {}, readerRequest: 0, currentId: '', stack: [], archiveOrigin: false,
     labels: () => ({}), newsHref: id => '/en/news/' + id + '/',
     escapeHtml: value => String(value ?? ''), formatTitle: value => value,
     body: {innerHTML: '', querySelectorAll: () => []},
@@ -21,6 +21,8 @@ async function run(record, {ok = true, cancel = false} = {}) {
       return {ok, json: async () => record};
     },
   };
+  context.brandNews.push({id: 'foreign', zh: {title: 'Other language'}});
+  for (const id of ['one', 'two', 'three', 'four', 'four']) context.brandNews.push({id, en: {title: id}});
   vm.createContext(context);
   vm.runInContext(renderer + '\nglobalThis.render = renderBrandNews;', context);
   await context.render('news-test');
@@ -33,6 +35,11 @@ async function run(record, {ok = true, cancel = false} = {}) {
   assert.equal(result.context.shown, true);
   assert.match(result.context.body.innerHTML, /<figure class="lux-brand-news-hero">.*cover\.webp.*<\/figure>\s*<div class="lux-brand-news-sheet">\s*<header>/);
   assert.match(result.context.body.innerHTML, /lux-brand-news-meta[\s\S]*Current WP title[\s\S]*lux-brand-news-intro">Edited summary/);
+  const suggestions = () => [...result.context.body.innerHTML.matchAll(/data-news-open="([^"]+)"/g)].map(m => m[1]);
+  const first = suggestions();
+  assert.equal(first.length, 3);
+  assert.equal(new Set(first).size, 3);
+  assert(first.every(id => ['one', 'two', 'three', 'four'].includes(id)));
   const noCover = await run({...record, cardImage: ''});
   assert.doesNotMatch(noCover.context.body.innerHTML, /lux-brand-news-hero|src=""/);
   assert(result.context.body.innerHTML.includes(record.cmsHtml));
@@ -40,6 +47,10 @@ async function run(record, {ok = true, cancel = false} = {}) {
   assert(!result.context.body.innerHTML.includes('Forbidden theme body'));
   await result.context.render('news-test');
   assert.equal(result.calls.length, 2, 'Reopening cached news must fetch the current public record again');
+  const reopened = suggestions();
+  assert.notDeepEqual(reopened, first);
+  await result.context.render('news-test', false, true);
+  assert.deepEqual(suggestions(), reopened);
   result.context.shown = false;
   result.context.fetch = async () => ({ok: false});
   await result.context.render('news-test');
