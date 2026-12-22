@@ -58,7 +58,7 @@ export async function buildHomeAssets(dir) {
   write('home.css', full.replaceAll('url("assets/', 'url("__THEME__/assets/'));
   // Keep WordPress block styles between the base and integration layers.
   for (const [file, names] of [['blog-base.css', ['tailwind-site', 'newsletter']],
-                               ['blog-reader.css', ['integration', 'buttons', 'reader-share']]]) {
+                               ['blog-reader.css', ['integration', 'buttons', 'reader-share', 'blog-welcome']]]) {
     const styles = names.map(name => {
       const source = name === 'integration' ? 'integration.css' : 'assets/css/' + name + '.css';
       const root = postcss.parse(read(source), {from:source});

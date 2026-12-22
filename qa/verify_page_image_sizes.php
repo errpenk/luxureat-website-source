@@ -102,6 +102,11 @@ if (substr_count($background_hint, 'as="image"') !== 2 ||
     !str_contains($background_hint, 'media="(max-width:767px)" href="https://example.test/wp-content/uploads/large-768.webp"') ||
     !str_contains($background_hint, 'media="not all and (max-width:767px)" href="https://example.test/wp-content/uploads/large.webp"')) throw new RuntimeException('Preload the CSS-selected background candidate, once per viewport.');
 if (luxureat_first_view_image_preload(json_encode(array($rows[1]))) !== '') throw new RuntimeException('Keep deferred backgrounds out of the head.');
+$GLOBALS['luxureat_inline_blog'] = true;
+$blog_hint = luxureat_first_view_image_preload(json_encode($rows));
+unset($GLOBALS['luxureat_inline_blog']);
+if (substr_count($blog_hint, 'fetchpriority="auto"') !== 2 ||
+    str_replace('fetchpriority="auto"', 'fetchpriority="high"', $blog_hint) !== $background_hint) throw new RuntimeException('Blog backgrounds keep the same candidates at normal priority.');
 echo "PASS responsive first background, with no deferred image hint.\n";
 
 preg_match('/function luxureat_page_image_hint\(\) \{.*?\n\}/s', $php, $hint_function);

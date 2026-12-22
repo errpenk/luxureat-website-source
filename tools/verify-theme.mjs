@@ -51,6 +51,7 @@ const blogReader = read('blog-reader.css');
 for (const selector of ['.lux-welcome-card', '.lux-academy-page', '.lux-academy-card', '.lux-reader-copy', '.lux-reader-related-grid', '.lux-reader-related-media', '.lux-search', '.lux-footer']) {
   assert(blogReader.includes(selector), 'Missing blog listing or dialog style ' + selector);
 }
+assert(blogReader.includes('dialog.lux-welcome[open][data-at-top]') && blogReader.includes('.lux-page-top-hero ~ .lux-academy-shell'), 'Only defer sections below a full-height hero during the initial modal.');
 assert(!blogReader.includes('.lux-home-hero{') && !blogReader.includes('.lux-product-catalog:not(.is-list){'));
 assert(blogBase.length > 0 && blogBase.length + blogReader.length < 280000, 'Bound the blog CSS payload');
 for (const lang of ['en', 'zh']) {
