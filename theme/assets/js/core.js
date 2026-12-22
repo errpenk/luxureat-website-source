@@ -1707,7 +1707,7 @@ function luxPageWindow(page, pages, slots) {
   return [1, null, ...range(start, middle), null, pages];
 }
 
-function luxCreatePagination(mount, { total, onChange, pageSize = 20, adjustable = true, responsive = false, scrollTarget = mount }) {
+function luxCreatePagination(mount, { total, pageCount = size => Math.ceil(total() / size), onChange, pageSize = 20, adjustable = true, responsive = false, scrollTarget = mount }) {
   const zh = document.documentElement.lang?.startsWith("zh");
   let page = 1;
   let size = pageSize;
@@ -1717,7 +1717,7 @@ function luxCreatePagination(mount, { total, onChange, pageSize = 20, adjustable
   const options = (values, selected) => values.map(value =>
     `<option value="${value}"${selected === value ? " selected" : ""}>${value}</option>`).join("");
   const controls = () => {
-    const pages = Math.max(1, Math.ceil(total() / size));
+    const pages = Math.max(1, pageCount(size));
     width = responsive ? mount.clientWidth : 0;
     const small = responsive && width < 600;
     const showSize = adjustable || small || size !== pageSize;
@@ -1749,7 +1749,7 @@ function luxCreatePagination(mount, { total, onChange, pageSize = 20, adjustable
     row.lastElementChild.insertAdjacentHTML("beforebegin", numbered);
   };
   const draw = () => {
-    page = Math.min(page, Math.max(1, Math.ceil(total() / size)));
+    page = Math.min(page, Math.max(1, pageCount(size)));
     onChange(page, size);
     controls();
   };
