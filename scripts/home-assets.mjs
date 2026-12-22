@@ -68,6 +68,18 @@ export async function buildHomeAssets(dir) {
     write(file, styles.replaceAll('url("assets/', 'url("__THEME__/assets/'));
   }
 
+  // Run the same link decorator while parsing the blog, before delayed
+  // scripts could rewrap the centered hero. Keep navigation deferred.
+  const links = read('assets/js/content-links.js');
+  const end = links.indexOf('\nstyleLuxEditorialLinks();');
+  if (end < 0) throw Error('Missing editorial link initializer');
+  const hero = await minify(`(() => {
+    ${links.slice(0, end)}
+    const root = document.querySelector('.lux-academy-page .lux-page-hero-content');
+    if (root) styleLuxEditorialLinks(root);
+  })();`, {format: {inline_script: true}});
+  write('blog-hero-links.js', hero.code);
+
   // Keep the global names shared by classic scripts in other bundles.
   const core = 'assets/js/core.js';
   const output = await minify(read(core), {compress:false, mangle:false, format:{comments:'some'}});
