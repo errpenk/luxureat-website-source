@@ -10,6 +10,7 @@ function get_post_meta($id,$key,$single) { return $GLOBALS['fields'][$id][$key] 
 function metadata_exists($type,$id,$key) { return isset($GLOBALS['fields'][$id][$key]); }
 function wp_strip_all_tags($html,...$unused) { return strip_tags($html); }
 function get_option($key,$default=null) {
+    if ($key==='luxureat_collection_film_caviar') return $GLOBALS['test_film'] ?? $default;
     if ($key==='luxureat_migration_enabled') return array('zh/product','en/product');
     if ($key==='wpseo_titles') return array('website_name'=>'Fixture');
     return $default;
@@ -81,3 +82,23 @@ $GLOBALS['luxureat_seo_catalog']=null;
 $c=luxureat_static_seo_catalog(false);
 check(!isset($c['caviar']) && $c['en/caviar']['alternate']==='','Removing the last product drops the route and reciprocal hreflang');
 echo "PASS localized catalogue collections and crawler discovery.\n";
+
+function get_post_mime_type($post) { return $post->post_mime_type; }
+function wp_get_original_image_url($id) { return false; }
+function wp_get_attachment_url($id) { return 'https://example.test/' . $id; }
+function is_wp_error($item) { return $item instanceof WP_Error; }
+class WP_Error {}
+$fragment = '<section class="lux-dark-photo-block"><div class="lux-dark-photo-bg" style="background-image:none"></div><h1>Test</h1><p>Summary</p></section>';
+check(luxureat_collection_film_hero($fragment,'caviar','zh','Test') === $fragment, 'No film by default');
+foreach ([9991=>'video/mp4',9992=>'image/jpeg'] as $id=>$mime) {
+    $posts[$id] = (object) ['ID'=>$id,'post_type'=>'attachment','post_status'=>'inherit','post_password'=>'','post_mime_type'=>$mime];
+}
+$test_film = ['video'=>9991,'poster'=>9992,'items'=>['alpha']];
+check(!luxureat_collection_film('caviar','beta') && !luxureat_collection_film('pasta','alpha'), 'Only selected products receive film');
+check(luxureat_collection_film('caviar','alpha')['src'] === 'https://example.test/9991', 'Selected product uses native attachment');
+foreach (['zh','en'] as $locale) {
+    $with_film = luxureat_collection_film_hero($fragment,'caviar',$locale,'Test');
+    check(substr_count($with_film, '<video ')===1 && strpos($with_film, '<h1>Test</h1><p>Summary</p>')!==false, 'Only add one film; keep heading and summary');
+}
+$posts[9991]->post_status='trash';
+check(luxureat_collection_film_hero($fragment,'caviar','zh','Test') === $fragment, 'Unavailable video restores original layout');
