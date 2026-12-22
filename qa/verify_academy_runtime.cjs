@@ -9,6 +9,7 @@ async function run(record, ok = true) {
   const context = {
     window: { LUXUREAT_WP_CONTENT: '/wp-json/luxureat/v1/content/', LUXUREAT_ACADEMY_DATA: { articles: { [id]: { slug: 'test', title: 'Old index' } } } },
     academyArticleLoading: new Map(),
+    warmAcademyImages: html => {context.warmed=html;},
     loadAcademyReader: async () => true,
     loadScript: async () => { throw Error('Theme body must not be requested'); },
     fetch: async (url, options) => { calls.push({url, options}); return { ok, json: async () => record }; },
@@ -22,6 +23,7 @@ async function run(record, ok = true) {
   const record = { source: id, lang: 'en', kind: 'blog', title: 'WordPress title', intro: 'Edited summary', cmsHtml: '<p>Edited body</p>' };
   const success = await run(record);
   assert.equal(success.ready, true);
+  assert.equal(success.context.warmed,record.cmsHtml);
   assert.equal(success.calls[0].url, '/wp-json/luxureat/v1/content/blog/en/' + id);
   assert.equal(success.context.window.LUXUREAT_ARTICLE_DATA.articles[id].cmsHtml, record.cmsHtml);
   assert.equal(success.context.window.LUXUREAT_CMS.blog[id + ':en'].title, record.title);
@@ -29,6 +31,7 @@ async function run(record, ok = true) {
   for (const [value, ok] of [[record, false], [{...record, lang: 'zh'}, true], [{...record, source: 'other'}, true], [{...record, cmsHtml: null}, true]]) {
     const result = await run(value, ok);
     assert.equal(result.ready, false);
+    assert.equal(result.context.warmed,undefined);
     assert.equal(result.context.academyArticleLoading.has(id), false, 'Failed request must be retryable');
     assert.equal(result.context.window.LUXUREAT_ARTICLE_DATA, undefined, 'Failure must not install a theme fallback');
   }
@@ -80,4 +83,21 @@ async function run(record, ok = true) {
   delete index['en-academy-one'];
   assert.equal(draw(index['en-academy-parent'], index, true).length,2);
   console.log('PASS blog recommendations exclude self and unrelated entries, match translations and restore the reading trail.');
+}
+
+{
+ const warmSource=source.slice(source.indexOf('function warmAcademyImages'),source.indexOf('let academyIndexRequest;'));
+ const images=[];
+ const fixtures=[1,2,3].map(n=>({srcset:'card'+n+'.webp 768w, large'+n+'.webp 1200w',getAttribute:()=>n+'.webp',closest:()=>false}));
+ const c={navigator:{connection:{}},matchMedia:()=>({matches:true}),Image:class {constructor(){images.push(this);}},
+  document:{createElement:tag=>{assert.equal(tag,'template');return {content:{querySelectorAll:()=>fixtures}};}}};
+ vm.runInNewContext(warmSource,c);
+ c.warmAcademyImages('sample');
+ assert.equal(images.length,2);
+ assert.equal(images[0].srcset,fixtures[0].srcset);
+ assert.equal(images[1].fetchPriority,'high');
+ c.navigator.connection.saveData=true;c.warmAcademyImages('sample');
+ c.navigator.connection={effectiveType:'2g'};c.warmAcademyImages('sample');
+ c.navigator.connection={};c.matchMedia=()=>({matches:false});c.warmAcademyImages('sample');
+ assert.equal(images.length,2);
 }
