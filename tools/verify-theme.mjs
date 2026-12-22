@@ -29,5 +29,11 @@ for (const selector of ['.lux-welcome-card', '.lux-home-hero', '.lux-menu', '.lu
 }
 assert(full.includes('.lux-reader') && full.includes('.lux-footer'), 'Interactive and footer styles must survive the homepage build.');
 assert(!full.includes('.lux-academy-page .lux-academy-sidebar'), 'Separate non-home components from the homepage.');
+for (const selector of ['.lux-product-catalog:not(.is-list){', '.lux-recipe-theme{', '.lux-reader-archive-grid{']) {
+  assert(!full.includes(selector), 'Non-home component in initial cascade: ' + selector);
+}
+for (const selector of ['.lux-event-frame', '.lux-partnership-lightbox', '.lux-about-program-media', '.lux-search', '.lux-footer-modal']) {
+  assert(full.includes(selector), 'Missing shared component: ' + selector);
+}
 assert(read('.htaccess').includes('Cache-Control') && !read('.htaccess').includes('html|php'), 'Only cache theme assets.');
 console.log('PASS first viewport styles, shared interactions and static cache bundle.');

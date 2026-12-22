@@ -5,7 +5,14 @@ import {minify} from 'terser';
 
 // Only drop selectors anchored to a different page. Shared dialogs, menus,
 // readers and JS states remain available even if absent from the initial HTML.
-const elsewhere = /^(?:(?:html[^ ]*|body)\s+)*(?:body)?\.lux-(?:(?:academy|vision|about|certification|contact|cooperation|market-services|import-export|market-insights|gallery|recipe|product|brand|new|blog|journal)-page\b|(?:gallery-|cert-|caviar-|about-story|about-carousel|about-content|recipe-library-|ms-|catalogue-|vision-|new-arrivals-|brand-news-|recent-events-|journal-season-|academy-sidebar|product-compare-))/;
+const page = /^(?:academy|vision|about|certification|contact|cooperation|market-services|import-export|market-insights|gallery|recipe|product|brand|new|blog|journal)-page\b/;
+const component = /^(?:gallery-|cert-|caviar-|about-(?:story|carousel|content|lightbox)|ms-|catalogue-|vision-|new-arrivals-|brand-news-|recent-events-|journal-season-|academy-|product-(?!wechat)|products-|recipe-|olive-recipe-|event-reader-|contact-|collab-|importer-|footprint-|channel-|exhibition-map|amap-|map-popover|partnership-case|blog-|collection-)/;
+const archive = /^reader-(?:archive|related|layout|meta|aside|table|pagination)/;
+function keepHomeSelector(selector) {
+  const match = /^(?:(?:html[^ ]*|body)\s+)*(?:body)?\.lux-([\w-]+)/.exec(selector);
+  return !match || ![page, component, archive].some(pattern => pattern.test(match[1]));
+}
+
 function compact(root) {
   root.walkComments(c => {if (!c.text.startsWith('!')) c.remove();});
   root.walk(node => {
@@ -36,7 +43,7 @@ export async function buildHomeAssets(dir) {
     const file = name === 'integration' ? 'integration.css' : 'assets/css/' + name + '.css';
     const original = read(file).replaceAll('url("../vendor/', 'url("assets/vendor/');
     const parsed = postcss.parse(original, {from:file});
-    const home = name === 'integration' ? select(parsed, s => !elsewhere.test(s)) : parsed;
+    const home = name === 'integration' ? select(parsed, keepHomeSelector) : parsed;
     full += compact(home);
   }
   if (/<\/style|url\(["']?\.\.\//i.test(full)) throw Error('Invalid inline style or relative asset URL');
