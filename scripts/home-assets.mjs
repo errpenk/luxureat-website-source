@@ -13,6 +13,14 @@ function keepHomeSelector(selector) {
   return !match || ![page, component, archive].some(pattern => pattern.test(match[1]));
 }
 
+// The blog uses the entire reader, including controls and nested articles.
+// Keep generic selectors and mixed lists, dropping only other page families.
+function keepBlogSelector(selector) {
+  const match = /^(?:(?:html[^ ]*|body)\s+)*(?:body)?\.lux-([\w-]+)/.exec(selector);
+  if (!match || /^(?:academy-|blog-|journal-|reader-)/.test(match[1])) return true;
+  return !page.test(match[1]) && !component.test(match[1]) && !match[1].startsWith('home-');
+}
+
 function compact(root) {
   root.walkComments(c => {if (!c.text.startsWith('!')) c.remove();});
   root.walk(node => {
@@ -48,6 +56,18 @@ export async function buildHomeAssets(dir) {
   }
   if (/<\/style|url\(["']?\.\.\//i.test(full)) throw Error('Invalid inline style or relative asset URL');
   write('home.css', full.replaceAll('url("assets/', 'url("__THEME__/assets/'));
+  // Keep WordPress block styles between the base and integration layers.
+  for (const [file, names] of [['blog-base.css', ['tailwind-site', 'newsletter']],
+                               ['blog-reader.css', ['integration', 'buttons', 'reader-share']]]) {
+    const styles = names.map(name => {
+      const source = name === 'integration' ? 'integration.css' : 'assets/css/' + name + '.css';
+      const root = postcss.parse(read(source), {from:source});
+      return compact(name === 'integration' ? select(root, keepBlogSelector) : root);
+    }).join('');
+    if (/<\/style|url\(["']?\.\.\//i.test(styles)) throw Error('Invalid blog style or relative asset URL');
+    write(file, styles.replaceAll('url("assets/', 'url("__THEME__/assets/'));
+  }
+
   // Keep the global names shared by classic scripts in other bundles.
   const core = 'assets/js/core.js';
   const output = await minify(read(core), {compress:false, mangle:false, format:{comments:'some'}});
