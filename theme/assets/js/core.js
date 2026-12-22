@@ -63,6 +63,9 @@ const luxContentTriggerUrl = (trigger) => {
   const id = data.newsOpen || data.eventOpen || data.readerOpen || data.readerRelated;
   if (!/^[a-z0-9-]+$/.test(id || '')) return '';
   const kind = data.newsOpen ? 'news' : data.eventOpen ? 'event' : /-academy-/.test(id) ? 'blog' : /-recipe-/.test(id) ? 'recipe' : 'story';
+  // On desktop the academy already coalesces hover, focus and click. A
+  // second warm-up here also downloads every unopened sidebar article.
+  if (kind === 'blog' && window.luxLoadAcademyArticle && !luxIsMobile) return '';
   const lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';
   return `${window.LUXUREAT_WP_CONTENT}${kind}/${lang}/${id}`;
 };
@@ -608,20 +611,44 @@ if ("IntersectionObserver" in window) {
     if (width > 0) image.sizes = `${image.loading === "lazy" ? "auto, " : ""}${width}px`;
   };
   const imageSizes = "ResizeObserver" in window ? new ResizeObserver(entries => entries.forEach(({target}) => sizeImage(target))) : null;
-  const nativeImageObserver = new IntersectionObserver((entries, observer) => {
-    entries.filter(({ isIntersecting }) => isIntersecting).forEach(({ target }) => {
-      sizeImage(target);
-      if (target.sizes?.startsWith("auto,")) target.sizes = target.sizes.replace(/^auto,\s*/, "");
-      target.loading = "eager";
+  const loadImage = image => {
+    sizeImage(image);
+    if (image.sizes?.startsWith("auto,")) image.sizes = image.sizes.replace(/^auto,\s*/, "");
+    image.loading = "eager";
+  };
+  const loadNearbyImages = (entries, observer) => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting || target.isConnected === false) continue;
+      loadImage(target);
       observer.unobserve(target);
-    });
-  }, { rootMargin: luxPhoneLookahead ? "1000px 0px 2400px" : luxIsMobile && luxSaveData ? "300px 0px" : "1000px 0px" });
+    }
+  };
+  const nativeImageObserver = new IntersectionObserver(loadNearbyImages, {
+    rootMargin: luxPhoneLookahead ? "1000px 0px 2400px" : luxSaveData ? "300px 0px" : "1000px 0px 1800px"
+  });
+  // The viewport's margin is clipped at the reader's scroll boundary.
+  // Observe from inside the panel and keep the horizontal carousel clipped.
+  const readerObservers = new WeakMap();
+  const imageObservers = new WeakMap();
   const observeImages = root => {
     const images = [...root.querySelectorAll(luxNativeLazyImages)];
     if (root.matches?.(luxNativeLazyImages)) images.push(root);
     images.forEach(image => {
       if (image.srcset) imageSizes?.observe(image);
-      nativeImageObserver.observe(image);
+      const panel = !luxPhoneLookahead && !luxSaveData && image.closest(".lux-reader-body");
+      if (panel && image.closest(".lux-reader-related-media")) {
+        // Only the three thumbnails of this open article, after its lead image.
+        image.fetchPriority = "low";
+        loadImage(image);
+        return;
+      }
+      if (panel && image.closest(".lux-product-thumbs, .lux-reader-hero")) image.fetchPriority = "high";
+      if (panel && !readerObservers.has(panel)) {
+        readerObservers.set(panel, new IntersectionObserver(loadNearbyImages, {root: panel, rootMargin: "700px 0px 1900px"}));
+      }
+      const observer = panel ? readerObservers.get(panel) : nativeImageObserver;
+      imageObservers.set(image, observer);
+      observer.observe(image);
     });
   };
   luxAfterWelcomePhoto(() => observeImages(document));
@@ -629,7 +656,11 @@ if ("IntersectionObserver" in window) {
     addedNodes.forEach(node => { if (node instanceof Element) observeImages(node); });
     removedNodes.forEach(node => {
       if (!(node instanceof Element)) return;
-      [node, ...node.querySelectorAll('img')].forEach(image => { nativeImageObserver.unobserve(image); imageSizes?.unobserve(image); });
+      [node, ...node.querySelectorAll('img')].forEach(image => {
+        imageObservers.get(image)?.unobserve(image);
+        imageObservers.delete(image);
+        imageSizes?.unobserve(image);
+      });
     });
   })).observe(document.body, {childList:true, subtree:true});
 }

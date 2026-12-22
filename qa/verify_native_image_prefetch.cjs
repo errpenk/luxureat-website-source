@@ -98,3 +98,42 @@ for (const mode of ['close','change']) {
   assert.equal(starts,1);
 }
 console.log('PASS phone lookahead resumes once on dismissal or rotation.');
+
+for (const save of [false,true]) {
+  const panel={}, observers=[], next=image(674), related=image(298), hero=image(483), card=image(414);
+  for (const img of [next,related,hero,card]) {
+    img.closest = selector => {
+      if (img===card) return null;
+      if (selector==='.lux-reader-body') return panel;
+      if (selector==='.lux-reader-related-media' && img===related) return {};
+      if (selector.includes('.lux-reader-hero') && img===hero) return {};
+      return null;
+    };
+  }
+  let onMutation;
+  vm.runInNewContext(block,{
+    luxAfterWelcomePhoto:start=>start(),luxPhoneLookahead:false,luxIsMobile:false,luxSaveData:save,
+    document:{body:{},querySelectorAll:()=>[next,related,hero,card]},window:{IntersectionObserver:true},Element,
+    IntersectionObserver:class {
+      constructor(fn,config){observers.push(this);this.fn=fn;this.config=config;this.images=new Set();}
+      observe(i){this.images.add(i);}
+      unobserve(i){this.images.delete(i);}
+    },
+    MutationObserver:class {constructor(fn){onMutation=fn;}observe(){}}
+  });
+  assert(observers[0].images.has(card));
+  if (save) {
+    assert.equal(observers.length,1);assert.equal(related.loading,'lazy');continue;
+  }
+  assert.equal(observers.length,2);
+  const local=observers[1];
+  assert.equal(local.config.root,panel);
+  assert(local.images.has(next) && !observers[0].images.has(next));
+  assert.equal(hero.fetchPriority,'high');
+  assert.equal(related.loading,'eager');assert.equal(related.fetchPriority,'low');assert.equal(related.sizes,'298px');
+  local.fn([{target:next,isIntersecting:true}],local);
+  assert.equal(next.loading,'eager');assert.equal(next.sizes,'674px');
+  onMutation([{addedNodes:[],removedNodes:[Object.assign(new Element(),{querySelectorAll:()=>[hero,next]})]}]);
+  assert.equal(local.images.size,0);
+}
+console.log('PASS desktop panel lookahead, thumbnail priorities, cleanup and reduced-data fallback.');
