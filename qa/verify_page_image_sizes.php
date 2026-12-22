@@ -106,11 +106,11 @@ echo "PASS responsive first background, with no deferred image hint.\n";
 
 preg_match('/function luxureat_page_image_hint\(\) \{.*?\n\}/s', $php, $hint_function);
 eval($hint_function[0]);
-$phone_source = array('_tag'=>'SOURCE', 'data-home-event-poster'=>'', 'media'=>'(max-width: 440px)', 'srcset'=>'https://example.test/phone.webp');
+$phone_source = array('_tag'=>'SOURCE', 'media'=>'(max-width: 440px)', 'srcset'=>'https://example.test/phone.webp');
 $GLOBALS['luxureat_font_view'] = json_encode(array($video, $phone_source, $hero));
 ob_start();
 luxureat_page_image_hint();
 luxureat_page_image_hint();
 $hints = ob_get_clean();
-if (substr_count($hints, '<link') !== 2 || !str_contains($hints, 'media="(max-width: 440px)" href="https://example.test/phone.webp"') || !str_contains($hints, $video['poster'])) throw new RuntimeException('Hint the current mobile slide once, leaving the hero preload intact.');
-echo "PASS responsive exhibition poster hint, hero and deduplication.\n";
+if (substr_count($hints, '<link') !== 1 || str_contains($hints, 'phone.webp') || !str_contains($hints, $video['poster'])) throw new RuntimeException('Hint the visible hero once without racing a below-fold poster.');
+echo "PASS hero-only hint and deduplication.\n";

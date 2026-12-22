@@ -133,7 +133,7 @@ foreach (range(1,4) as $i) {
 }
 $output = luxureat_home_exhibition_strip($both, 'en');
 check(strpos($output, 'data-recent-exhibition-strip') < strpos($output, 'data-latest-event'));
-check(substr_count($output, 'class="lux-latest-event-slide"') === 2 && substr_count($output, 'data-home-event-poster') === 1);
+check(substr_count($output, 'class="lux-latest-event-slide"') === 2 && substr_count($output, '<img loading="lazy" decoding="async"') === 2);
 check(str_contains($output, 'poster-8-medium_large.webp') && str_contains($output, 'poster-8.webp 768w'));
 check(str_contains($output, '<strong>First</strong> text') && str_contains($output, '&lt;script&gt;Second&lt;/script&gt;'));
 check(str_contains($output, 'lux-event-detail-link" href="https://example.test/en/brand/#event-sample-1"'));
