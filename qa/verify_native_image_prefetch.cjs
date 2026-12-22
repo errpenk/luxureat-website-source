@@ -130,7 +130,7 @@ for (const save of [false,true]) {
   assert.equal(local.config.root,panel);
   assert(local.images.has(next) && !observers[0].images.has(next));
   assert.equal(hero.fetchPriority,'high');
-  assert.equal(related.loading,'eager');assert.equal(related.fetchPriority,'low');assert.equal(related.sizes,'300px');
+  assert.equal(related.loading,'eager');assert.equal(related.fetchPriority,'high');assert.equal(related.sizes,'300px');
   local.fn([{target:next,isIntersecting:true}],local);
   assert.equal(next.loading,'eager');assert.equal(next.sizes,'674px');
   onMutation([{addedNodes:[],removedNodes:[Object.assign(new Element(),{querySelectorAll:()=>[hero,next]})]}]);
@@ -139,10 +139,12 @@ for (const save of [false,true]) {
 console.log('PASS desktop panel lookahead, thumbnail priorities, cleanup and reduced-data fallback.');
 
 const priority=source.slice(source.indexOf('window.luxPrioritizeReaderImages ='),source.indexOf('const luxNativeLazyImages ='));
-for (const mode of ['complete','error','timeout','cached','en','save','phone']) {
+for (const mode of ['complete','error','timeout','cached','en','save','phone','related']) {
  const imgs=Array.from({length:3},()=>Object.assign(new EventTarget(),{complete:mode==='cached'}));
  const classes=new Set();
- const article={querySelectorAll:()=>imgs,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}};
+ if(mode==='related') imgs.forEach(i=>i.complete=true);
+ const thumbnail=Object.assign(new EventTarget(),{complete:false});
+ const article={querySelectorAll:selector=>selector==='.lux-reader-related-media img'?(mode==='related'?[thumbnail]:[]):imgs,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}};
  let timeout;
  const c={window:{},document:{documentElement:{lang:mode==='en'?'en':'zh-CN'}},luxSaveData:mode==='save',
   matchMedia:()=>({matches:mode!=='phone'}),setTimeout:(fn,delay)=>{assert(delay<=2500);timeout=fn;},clearTimeout:()=>{timeout=null;}};
@@ -150,6 +152,11 @@ for (const mode of ['complete','error','timeout','cached','en','save','phone']) 
  c.window.luxPrioritizeReaderImages(article,'img');
  assert.equal(imgs[2].fetchPriority,undefined);
  if (['cached','en','save','phone'].includes(mode)) {assert.equal(classes.size,0);assert(!timeout);continue;}
+ if (mode==='related') {
+  assert.equal(thumbnail.fetchPriority,'high');assert.equal(classes.size,1);
+  thumbnail.complete=true;thumbnail.dispatchEvent(new Event('load'));
+  assert.equal(classes.size,0);assert(!timeout);continue;
+ }
  assert.equal(imgs[0].fetchPriority,'high');assert.equal(classes.size,1);
  imgs[0].complete=true;imgs[0].dispatchEvent(new Event('load'));assert.equal(classes.size,1);
  if (mode==='timeout') timeout();

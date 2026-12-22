@@ -607,7 +607,11 @@ if ("IntersectionObserver" in window) {
 // start before allowing the long-tail font fallbacks to compete with them.
 window.luxPrioritizeReaderImages = (article, selector) => {
   if (!article || luxSaveData || !matchMedia("(min-width: 1024px)").matches) return;
-  const images = Array.from(article.querySelectorAll(selector)).slice(0, 2).filter(image => !image.complete);
+  // Cached body photos must not release the font queue while the three
+  // recommendation images are still starting.
+  const lead = Array.from(article.querySelectorAll(selector)).slice(0, 2);
+  const related = Array.from(article.querySelectorAll(".lux-reader-related-media img")).slice(0, 3);
+  const images = [...lead, ...related].filter(image => !image.complete);
   if (!images.length) return;
   images.forEach(image => { image.fetchPriority = "high"; });
   if (!document.documentElement.lang.startsWith("zh")) return;
@@ -666,8 +670,8 @@ if ("IntersectionObserver" in window) {
       if (image.srcset) imageSizes?.observe(image);
       const panel = !luxPhoneLookahead && !luxSaveData && image.closest(".lux-reader-body");
       if (panel && image.closest(".lux-reader-related-media")) {
-        // Only the three thumbnails of this open article, after its lead image.
-        image.fetchPriority = "low";
+        // Low-priority requests can starve behind dozens of font shards.
+        image.fetchPriority = "high";
         loadImage(image);
         return;
       }
