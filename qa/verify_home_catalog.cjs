@@ -12,7 +12,9 @@ async function setup({badCatalog = false, failScript = false} = {}) {
 }
 (async()=>{
   const {c,calls,scripts}=await setup();
+  assert.equal(calls.length, 0, 'Initial exhibition must not wait for a separate event catalog');
   assert.equal(await c.loadReaders(),true);
+  assert(!scripts.some(url => url.endsWith('/events.js?v=1')), 'Reader loading must not rebuild the server-rendered carousel');
   assert.deepEqual(calls.map(x=>x.url).sort(),['events','journal','products'].map(kind=>'/wp-json/luxureat/v1/catalog/en/'+kind).sort());
   assert(calls.every(x=>x.options.cache==='no-store')); assert.equal(c.window.LUXUREAT_PRODUCT_DATA.products['en-one'].title,'Current native product');
   assert(scripts.every(url=>url.includes('/assets/js/')&&!url.includes('/data/'))); assert(scripts.some(url=>url.includes('event-utils.js')));

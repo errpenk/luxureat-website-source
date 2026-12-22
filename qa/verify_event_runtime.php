@@ -11,6 +11,7 @@ function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
 function luxureat_origin_upload_images($v) { return $v; }
 function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
 function get_post_thumbnail_id($id) { return 7; }
+function wp_get_attachment_image_url($id, $size) { return "poster-$id-$size.webp"; }
 function wp_get_attachment_image_srcset($id, $size) { return "poster-$id.webp 768w"; }
 function wp_get_attachment_image($id, $size, $icon, $attrs) {
     if (!empty($GLOBALS['missing_card_image'])) return '';
@@ -93,7 +94,7 @@ $placeholder = '<section class="lux-home-exhibitions" data-recent-exhibition-str
 $initial = luxureat_home_exhibition_strip($placeholder,'en');
 check(!str_contains($initial, 'data-full-poster'));
 check(substr_count($initial,'class="lux-home-exhibition-card"')===4 && strpos($initial,'Card &amp; 4') < strpos($initial,'Card &amp; 1'));
-check(substr_count($initial,'fetchpriority="low"')===4 && substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
+check(substr_count($initial,'fetchpriority="low"')===3 && substr_count($initial,'fetchpriority="auto"')===1 && substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
 check(str_contains($initial,'sizes="(max-width: 600px) 240px, 300px"') && str_contains($initial,'/en/brand/#event-sample-4'));
 check(luxureat_home_exhibition_strip($initial,'en')===$initial && luxureat_home_exhibition_strip('<p>Keep authored content</p>','en')==='<p>Keep authored content</p>');
 // Saving an unused card override can turn an absent key into an empty string.
@@ -116,3 +117,30 @@ $GLOBALS['posts'][3]->post_status='draft'; $GLOBALS['posts'][2]->post_password='
 check(substr_count(luxureat_home_exhibition_strip($placeholder,'en'),'class="lux-home-exhibition-card"')===2);
 check(str_contains(luxureat_home_exhibition_strip($placeholder,'zh'),' hidden>'));
 echo "PASS first-response exhibition cards: current native titles/media, escaped copy, recent ordering, responsive early images, existing markup preservation and public/language isolation.\n";
+
+$slot = '<section class="lux-latest-event" id="meet-us" data-latest-event></section>';
+$both = $slot . "\n" . $placeholder;
+$active = luxureat_home_active_events(luxureat_event_data('en')['events'], '2026-10-03');
+check(count($active) === 2 && $active[0]['id'] === 'sample-1');
+check(!luxureat_home_active_events($active, '2026-10-04'));
+foreach (range(1,4) as $i) {
+    $id = 100 + $i;
+    $item = json_decode($GLOBALS['meta'][$id]['_luxureat_event_data'], true);
+    $item['endDate'] = '2099-12-31';
+    $item['en']['paragraphs'] = array('**First** text', '<script>Second</script>');
+    $item['en']['detail'] = 'Read more';
+    $GLOBALS['meta'][$id]['_luxureat_event_data'] = json_encode($item);
+}
+$output = luxureat_home_exhibition_strip($both, 'en');
+check(strpos($output, 'data-recent-exhibition-strip') < strpos($output, 'data-latest-event'));
+check(substr_count($output, 'class="lux-latest-event-slide"') === 2 && substr_count($output, 'data-home-event-poster') === 1);
+check(str_contains($output, 'poster-8-medium_large.webp') && str_contains($output, 'poster-8.webp 768w'));
+check(str_contains($output, '<strong>First</strong> text') && str_contains($output, '&lt;script&gt;Second&lt;/script&gt;'));
+check(str_contains($output, 'lux-event-detail-link" href="https://example.test/en/brand/#event-sample-1"'));
+check(!str_contains($output, 'sample-3') && !str_contains($output, 'sample-4'));
+check(luxureat_home_exhibition_strip($output, 'en') === $output);
+$GLOBALS['posts'][1]->post_status = 'draft';
+$single = luxureat_home_exhibition_strip($both, 'en');
+check(substr_count($single, 'class="lux-latest-event-slide"') === 1 && !str_contains($single, 'data-event-carousel-step'));
+check(!str_contains(luxureat_home_exhibition_strip($both, 'zh'), 'lux-event-copy'));
+echo "PASS native featured slides, date boundary, content escaping, access, positioning and mobile posters.\n";

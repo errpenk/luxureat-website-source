@@ -7,36 +7,27 @@ assert.equal(JSON.stringify(u.groupBrandEvents(events,'2026-05-02').active.map(x
 assert.equal(u.getBeijingToday(new Date('2026-05-01T16:30:00Z')),'2026-05-02');assert(!source.includes('LUXUREAT_EVENT_DATA'));
 console.log('PASS native event dates, inclusive end boundary, home/archive ordering and Beijing time without bundled event records.');
 
-const stripSource = fs.readFileSync('theme/assets/js/events.js', 'utf8');
-const renderStrip = stripSource.slice(stripSource.indexOf("  const strip ="), stripSource.indexOf('  if (!events.length)'));
-for (const nativeHtml of ['<img src="cover-768.webp" srcset="cover-300.webp 300w, cover-768.webp 768w" sizes="auto, 100vw">', '']) {
-  const strip = {querySelector:()=>null,dispatchEvent() {}};
-  const context = {document: {querySelector: () => strip}, allEvents: [{id:'test',startDate:'2026-10-01',cardImageHtml:nativeHtml,image:'fallback.webp',en:{title:'Current native title'}}], lang:'en', newsIndexHref:'/en/brand/', Event:class {}, escapeHtml:s=>String(s)};
-  vm.runInNewContext(renderStrip,context);
-  assert.ok(strip.innerHTML.includes('Current native title'));
-  if (nativeHtml) {
-    assert.ok(strip.innerHTML.includes('cover-300.webp 300w, cover-768.webp 768w'));
-    assert.ok(strip.innerHTML.includes('sizes="auto, (max-width: 600px) 240px, 300px"'));
-    assert.ok(!strip.innerHTML.includes('fallback.webp'));
-  } else assert.ok(strip.innerHTML.includes('fallback.webp'));
-}
-const rendered = {innerHTML:'Keep native first response',querySelector:()=>({})};
-vm.runInNewContext(renderStrip,{document:{querySelector:()=>rendered}});
-assert.equal(rendered.innerHTML,'Keep native first response','Later event loading must preserve server-rendered cards and their marquee');
-console.log('PASS homepage event responsive candidates, actual card sizing and missing-image fallback.');
-
-const featured = {};
-const cards = {querySelector: () => ({}), after(node) { this.next = node; }};
-featured.nextElementSibling = cards;
-const upcoming = {id:'sample',displayPoster:'poster.jpg',displayPosterSrcset:'poster-small.jpg 767w, poster.jpg 1280w',startDate:'2099-01-01',endDate:'2099-01-05',en:{title:'Fixture',detail:'Read'}};
-vm.runInNewContext(stripSource, {
-  window: {LUXUREAT_EVENT_UTILS:u,LUXUREAT_EVENT_DATA:{events:[upcoming]},LUXUREAT_SHARED:{eventAtlasHtml:'Retired atlas'}},
-  location: {protocol:'https:',pathname:'/en/',hash:''},
-  document: {documentElement:{lang:'en'},querySelector:selector=>selector==='[data-latest-event]'?featured:cards}
+const script = fs.readFileSync('theme/assets/js/events.js', 'utf8');
+const slides = Array.from({length: 2}, () => ({ setAttribute() {} }));
+const thumbnails = slides.map(() => ({ classList: {toggle() {}}, setAttribute() {} }));
+const track = {children: slides, style: {}};
+const counter = {};
+const handlers = {};
+const carousel = {
+  querySelector: key => key.endsWith('track') ? track : counter,
+  querySelectorAll: () => thumbnails,
+  addEventListener: (key, fn) => { handlers[key] = fn; }
+};
+vm.runInNewContext(script, {
+  document: {querySelector: () => carousel, addEventListener() {}},
+  matchMedia: () => ({matches:true}), clearInterval() {}
 });
-assert.equal(cards.next, featured);
-assert.ok(featured.innerHTML.includes('srcset="poster-small.jpg 767w, poster.jpg 1280w" sizes="auto,'));
-assert.ok(featured.innerHTML.includes('src="poster.jpg"'));
-assert.match(featured.innerHTML, /href="\/en\/brand\/#event-sample"/);
-assert.doesNotMatch(featured.innerHTML, /lux-meet-map|Retired atlas/);
-console.log('PASS featured exhibition follows the native strip without the retired map banner.');
+assert.equal(counter.textContent, 1);
+assert.equal(slides[1].inert, true);
+handlers.click({target:{closest: key => key.includes('step') ? {dataset:{eventCarouselStep:'1'}} : null}});
+assert.equal(counter.textContent, 2);
+assert.equal(slides[1].inert, false);
+assert.equal(thumbnails[1].tabIndex, 0);
+handlers.click({target:{closest: () => ({dataset:{eventCarouselIndex:'0'}})}});
+assert.equal(counter.textContent, 1);
+console.log('PASS native exhibition carousel navigation and focus without fetching event records.');
