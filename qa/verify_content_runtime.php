@@ -183,6 +183,11 @@ $edited = luxureat_gallery_editor_data($gallery, array('width' => '1920', 'heigh
 check($edited['width'] === 1920 && $edited['height'] === 1080 && $edited['sequence'] === 1 && $edited['date'] === '' && $edited['custom'] === 'keep');
 check($edited['place']['en'] === 'Updated place' && $edited['collection']['en']['galleryTitle'] === 'New' && $edited['collection']['zh']['galleryTitle'] === '保留');
 foreach (array(array('width' => '0'), array('sequence' => '-1'), array('height' => array()), array('eventId' => '../other'), array('date' => '2026-02-31')) as $bad) check(luxureat_gallery_editor_data($gallery, $bad) instanceof WP_Error);
+$edited['collection']['en']['productUrl'] = '/original/';
+$GLOBALS['meta'][10]['_luxureat_gallery_data'] = json_encode($edited);
+$links = luxureat_gallery_editor_data($gallery, array('collection' => array('productUrl' => '', 'blogUrl' => '/test/?topic=example#anchor', 'blogLabel' => 'Test', 'flag' => 'test')));
+check($links['collection']['en']['productUrl'] === '' && $links['collection']['en']['blogUrl'] === '/test/?topic=example#anchor' && $links['collection']['en']['flag'] === 'test' && !isset($links['collection']['zh']['blogUrl']));
+foreach (array('javascript:bad', '//example.test', '/\\example.test', 'https://example.test/') as $bad) check(luxureat_gallery_editor_data($gallery, array('collection' => array('blogUrl' => $bad))) instanceof WP_Error);
 echo "PASS gallery editor dimensions/order/date validation, per-language place/collection fields and preservation of unrelated metadata.\n";
 check(!isset(luxureat_gallery_editor_data($gallery, array('sequence' => ''))['sequence']));
 
