@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
-const code = source.slice(source.indexOf('function luxFirstVisit()'), source.indexOf('\n(() => {', source.indexOf('function luxWelcomeActive')));
+const source = fs.readFileSync('theme/assets/js/welcome.js', 'utf8');
+const code = source.slice(source.indexOf('function luxFirstVisit()'), source.indexOf('function luxWelcomeContact'));
 const origin = 'https://example.test';
 function tab(blocked = false) {
   const values = new Map();
@@ -35,3 +35,34 @@ assert.equal(active(dates, end - 1), true);
 assert.equal(active(dates, end), false);
 assert.equal(active({}, start), false);
 console.log('PASS welcome time zone, cutoff, first visit, reload, history, internal links and blocked storage.');
+
+// Run the actual inline entry without core.js or a parsed body.
+function prepare({visited = false, now = start, valid = true} = {}) {
+  const hints = [], listeners = {}, image = {getAttribute: () => '/test.jpg', srcset: '/test.jpg 800w', sizes: '400px'};
+  const card = { dataset: dates, querySelector: key => key === 'img[src]' ? image : true,
+    querySelectorAll: () => valid ? [{}, {}] : [] };
+  const document = {referrer:'', head:{append: hint => hints.push(hint)},
+    createElement: tag => tag === 'template' ? {content:{querySelector: () => card}} : {},
+    addEventListener: (type, cb) => {listeners[type] = cb;}};
+  vm.runInNewContext(source, {
+    document, location:{origin}, performance:{getEntriesByType: () => [{type:'navigate'}]},
+    sessionStorage:{getItem: () => visited, setItem() {}},
+    window:{LUXUREAT_SHARED:{welcomeHtml:'fixture'}, HTMLDialogElement:{prototype:{showModal(){}}}},
+    Date:{now: () => now, parse:Date.parse}
+  });
+  return {hints, listeners, image};
+}
+const early = prepare();
+assert.equal(early.hints.length, 1);
+assert.equal(early.hints[0].rel, 'preload');
+assert.equal(early.hints[0].fetchPriority, 'high');
+assert.equal(early.hints[0].imageSrcset, early.image.srcset);
+assert.equal(early.hints[0].imageSizes, early.image.sizes);
+assert.equal(early.image.loading, 'eager');
+assert.equal(typeof early.listeners.readystatechange, 'function');
+for (const options of [{visited:true},{now:end},{now:start-1},{valid:false}]) {
+  const skipped = prepare(options);
+  assert.equal(skipped.hints.length, 0);
+  assert.equal(skipped.listeners.readystatechange, undefined);
+}
+console.log('PASS welcome image preload runs before core only for eligible visits.');

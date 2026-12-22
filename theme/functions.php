@@ -1120,7 +1120,6 @@ function luxureat_static_assets() {
         if (in_array($handle, array('journal', 'core'), true)) {
             wp_add_inline_script('luxureat-' . $handle, 'window.LUXUREAT_WP_RECIPE_INDEX = ' . wp_json_encode(rest_url('luxureat/v1/recipes/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
         }
-        if ($handle === 'core') wp_add_inline_script('luxureat-core', 'window.LUXUREAT_SHARED = ' . wp_json_encode(luxureat_shared_payload(strpos($path, 'en') === 0 ? 'en' : 'zh'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';', 'before');
         if ($handle === 'search') {
             wp_add_inline_script('luxureat-search', 'window.LUXUREAT_WP_SEARCH = ' . wp_json_encode(rest_url('luxureat/v1/search/' . (strpos($path, 'en') === 0 ? 'en' : 'zh'))) . ';', 'before');
         }
