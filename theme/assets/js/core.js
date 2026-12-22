@@ -573,8 +573,9 @@ if ("IntersectionObserver" in window) {
 const luxNativeLazyImages = 'img[loading="lazy"]:not([data-lux-src])';
 if ("IntersectionObserver" in window) {
   const sizeImage = image => {
+    if (!image.srcset) return;
     const width = Math.ceil(image.getBoundingClientRect().width);
-    if (width > 0 && image.srcset) image.sizes = `${image.loading === "lazy" ? "auto, " : ""}${width}px`;
+    if (width > 0) image.sizes = `${image.loading === "lazy" ? "auto, " : ""}${width}px`;
   };
   const imageSizes = "ResizeObserver" in window ? new ResizeObserver(entries => entries.forEach(({target}) => sizeImage(target))) : null;
   const nativeImageObserver = new IntersectionObserver((entries, observer) => {
@@ -589,8 +590,7 @@ if ("IntersectionObserver" in window) {
     const images = [...root.querySelectorAll(luxNativeLazyImages)];
     if (root.matches?.(luxNativeLazyImages)) images.push(root);
     images.forEach(image => {
-      sizeImage(image);
-      imageSizes?.observe(image);
+      if (image.srcset) imageSizes?.observe(image);
       nativeImageObserver.observe(image);
     });
   };
@@ -1281,7 +1281,7 @@ if (luxHeader) {
   }
   window.addEventListener("scroll", syncHeaderSurface, { passive: true });
   window.addEventListener("pageshow", syncHeaderSurface);
-  syncHeaderSurface();
+  if (!("IntersectionObserver" in window)) syncHeaderSurface();
 }
 
 if (luxNav && luxMenu) {
@@ -1470,7 +1470,7 @@ if (luxNav && luxMenu) {
     window.addEventListener("scroll", update, { passive: true });
     document.addEventListener("scroll", update, { capture: true, passive: true });
     window.addEventListener("pageshow", update);
-    update();
+    if (!("IntersectionObserver" in window)) update();
   };
 
   document.addEventListener("DOMContentLoaded", init);

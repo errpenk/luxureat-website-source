@@ -31,6 +31,8 @@ for (const lang of ['zh-Hans', 'en']) {
     ResizeObserver: class { constructor(fn) { resize = fn; } observe() {} },
     IntersectionObserver: class { observe() {} },
   });
+  resize(); // Initial ResizeObserver delivery before first paint.
+  assert.equal(section.scrollLeft, width);
   assert.equal(toggle['aria-controls'], section.id);
   assert.equal(toggle.textContent, lang === 'en' ? 'View all 3 reviews' : '查看全部 3 条评价');
   section.scrollLeft = 1200;

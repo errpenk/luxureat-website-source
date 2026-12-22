@@ -21,6 +21,9 @@ vm.runInNewContext(block, {
   MutationObserver:class {constructor(fn){mutate=fn;} observe(){}},
 });
 assert.deepEqual(observed, images);
+assert.deepEqual(sizesObserved, images.slice(0, 3));
+assert(images.every(i=>i.sizes==='auto, 100vw'), 'Registration should not force synchronous layout');
+resize(sizesObserved.map(target=>({target})));
 assert.equal(options.rootMargin, '1000px 0px 2400px');
 assert.deepEqual(images.map(i=>i.sizes), ['auto, 90px','auto, 360px','auto, 100vw','auto, 100vw']);
 intersect(images.map(target=>({target,isIntersecting:false})), {unobserve:image=>stopped.push(image)});
@@ -33,6 +36,8 @@ resize([{target:images[0]}]);
 assert.equal(images[0].sizes,'120px');
 const added=Object.assign(new Element(),image(175));
 mutate([{addedNodes:[added],removedNodes:[]}]);
+assert(sizesObserved.includes(added));
+resize([{target:added}]);
 assert(observed.includes(added) && added.sizes==='auto, 175px');
 mutate([{addedNodes:[],removedNodes:[added]}]);
 assert(stopped.includes(added) && sizesStopped.includes(added));
