@@ -9,17 +9,21 @@ function is_wp_error($value) { return $value instanceof WP_Error; }
 function luxureat_product_attachment_url($id, $type) { return ctype_digit((string) $id) && (int) $id === 42 ? 'https://example.test/wp-content/uploads/current.webp' : new WP_Error; }
 function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
 function wp_get_attachment_image_url($id, $size) { return 'https://example.test/wp-content/uploads/mobile.webp'; }
+function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES); }
 function luxureat_origin_upload_images($value) { return $value; }
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
 require __DIR__ . '/../theme/page-background.php';
 $post = (object) array('ID'=>1);
 $mapping = array('china-market-hero'=>42, 'china-market-hero-mobile'=>42, 'unrelated'=>42);
-$css = luxureat_page_background_css($post, 'en/china-market-insights');
+$output = luxureat_page_background_css($post, 'en/china-market-insights');
+list($hints, $css) = explode('<style', $output, 2);
+check(substr_count($hints, 'as="image"') === 2 && str_contains($hints, 'media="(max-width:640px)" href="https://example.test/wp-content/uploads/mobile.webp"') && str_contains($hints, 'media="not all and (max-width:640px)" href="https://example.test/wp-content/uploads/current.webp"'), 'Preload exactly the CSS-selected market hero for the viewport');
 check(substr_count($css, '/uploads/current.webp') === 2 && !str_contains($css, 'unrelated') && !str_contains($css, '/assets/'), 'Only current page native attachment selections');
 check(str_contains($css, '@media(max-width:640px)') && substr_count($css, '/uploads/mobile.webp') === 2, 'Phone backgrounds use native smaller derivatives of each independently selected role');
 $next = luxureat_page_background_editor_data($post, array('china-market-hero'=>array(array('src'=>''))));
 check($next['china-market-hero'] === 0 && $next['china-market-hero-mobile'] === 42 && $next['unrelated'] === 42, 'Clearing desktop preserves independent mobile and other metadata');
 $mapping = $next;
+check(substr_count(luxureat_page_background_css($post, 'en/china-market-insights'), 'as="image"') === 1, 'Cleared desktop hero must not preload');
 check(!str_contains(luxureat_page_background_css($post, 'en/china-market-insights'), '--lux-bg-china-market-hero:') && str_contains(luxureat_page_background_css($post, 'en/china-market-insights'), '--lux-bg-china-market-hero-mobile:'), 'Intentional empty background has no historical fallback');
 check(is_wp_error(luxureat_page_background_editor_data($post, array('unknown'=>array(array('src'=>'42'))))), 'Unknown role rejected');
 check(is_wp_error(luxureat_page_background_editor_data($post, array('china-market-hero'=>array(array('src'=>'999'))))), 'Invalid media rejected');

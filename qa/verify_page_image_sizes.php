@@ -96,3 +96,10 @@ foreach (array(array(), array($thumb, $hero), array(array('_tag'=>'PICTURE'), $m
     if (luxureat_first_view_image_preload(json_encode($input), true) !== '') throw new RuntimeException('Do not guess a product image for missing or art-directed media.');
 }
 echo "PASS main product image selection and thumbnail exclusion.\n";
+
+$background_hint = luxureat_first_view_image_preload(json_encode($rows));
+if (substr_count($background_hint, 'as="image"') !== 2 ||
+    !str_contains($background_hint, 'media="(max-width:767px)" href="https://example.test/wp-content/uploads/large-768.webp"') ||
+    !str_contains($background_hint, 'media="not all and (max-width:767px)" href="https://example.test/wp-content/uploads/large.webp"')) throw new RuntimeException('Preload the CSS-selected background candidate, once per viewport.');
+if (luxureat_first_view_image_preload(json_encode(array($rows[1]))) !== '') throw new RuntimeException('Keep deferred backgrounds out of the head.');
+echo "PASS responsive first background, with no deferred image hint.\n";

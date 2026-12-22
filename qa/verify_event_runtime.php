@@ -85,7 +85,7 @@ $placeholder = '<section class="lux-home-exhibitions" data-recent-exhibition-str
 $initial = luxureat_home_exhibition_strip($placeholder,'en');
 check(!str_contains($initial, 'data-full-poster'));
 check(substr_count($initial,'class="lux-home-exhibition-card"')===4 && strpos($initial,'Card &amp; 4') < strpos($initial,'Card &amp; 1'));
-check(substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
+check(substr_count($initial,'fetchpriority="low"')===4 && substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
 check(str_contains($initial,'sizes="(max-width: 600px) 240px, 300px"') && str_contains($initial,'/en/brand/#event-sample-4'));
 check(luxureat_home_exhibition_strip($initial,'en')===$initial && luxureat_home_exhibition_strip('<p>Keep authored content</p>','en')==='<p>Keep authored content</p>');
 // Saving an unused card override can turn an absent key into an empty string.
