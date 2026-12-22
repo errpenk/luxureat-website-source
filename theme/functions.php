@@ -166,10 +166,7 @@ function luxureat_early_page_assets($route) {
     luxureat_page_image_hint();
     $directory = get_template_directory();
     $base = get_template_directory_uri();
-    if ($route === 'index' && is_file($directory . '/home.css')) {
-        echo '<link rel="preload" as="style" href="' . esc_url($base . '/home.css?ver=' . filemtime($directory . '/home.css')) . '">';
-        return;
-    }
+    if ($route === 'index' && is_file($directory . '/home.css')) return;
     $styles = array(
         '/integration.css?ver=' . filemtime($directory . '/integration.css'),
         '/assets/css/tailwind-' . ($route === 'index' ? 'home' : 'site') . '.css?v=20261205-soy-seo-performance2',
@@ -180,15 +177,11 @@ function luxureat_early_page_assets($route) {
     foreach ($styles as $path) echo '<link rel="preload" as="style" href="' . esc_url($base . $path) . '">';
 }
 
-// The build emits the first viewport from the same rules as the complete
-// homepage. CSS stays in source order, including responsive and focus states.
+// Apply one complete cascade before first paint. If the range font sheet
+// wins a race against a partial layout, hidden text requests dozens of shards.
 function luxureat_home_styles() {
-    $base = get_template_directory_uri();
-    $href = esc_url($base . '/home.css?ver=' . filemtime(__DIR__ . '/home.css'));
-    $first = file_get_contents(__DIR__ . '/home-first.css');
-    echo '<style data-lux-home-first>' . str_replace('__THEME__', esc_url($base), $first) . '</style>';
-    echo '<link rel="stylesheet" href="' . $href . '" media="print" onload="this.media=&#39;all&#39;">';
-    echo '<noscript><link rel="stylesheet" href="' . $href . '"></noscript>';
+    $css = file_get_contents(__DIR__ . '/home.css');
+    echo '<style data-lux-home-styles>' . str_replace('__THEME__', esc_url(get_template_directory_uri()), $css) . '</style>';
 }
 
 require_once __DIR__ . '/page-migration.php';
