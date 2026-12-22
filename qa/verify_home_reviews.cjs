@@ -52,3 +52,28 @@ for (const lang of ['zh-Hans', 'en']) {
   toggle.click();
   assert.equal(frames.size, 1);
 }
+
+const schedule = source.slice(source.indexOf('const initHomeMarquees ='), source.indexOf("document.addEventListener('lux:exhibitions-ready'"));
+const initialized = [];
+const watched = new Set();
+let deliver;
+vm.runInNewContext(schedule, {
+  location: {hash: ""},
+  document: {querySelectorAll: selector => selector === '.lux-home-exhibitions' ? ['exhibition'] : ['reviews']},
+  initHomeMarquee: section => initialized.push(section),
+  IntersectionObserver: class {
+    constructor(callback, options) {
+      assert.equal(options.rootMargin, '1200px 0px');
+      deliver = isIntersecting => callback([{target: 'reviews', isIntersecting}], this);
+    }
+    observe(section) { watched.add(section); }
+    unobserve(section) { watched.delete(section); }
+  },
+});
+assert.deepEqual(initialized, ['exhibition']);
+deliver(false);
+assert.deepEqual(initialized, ['exhibition']);
+assert(watched.has('reviews'));
+deliver(true);
+assert.deepEqual(initialized, ['exhibition', 'reviews']);
+assert.equal(watched.size, 0);
