@@ -132,17 +132,24 @@
     }).catch(() => warmedCatalogues.delete(url.href));
   };
   if ("IntersectionObserver" in window && !navigator.connection?.saveData) {
+    // A scroll through the catalogues should not queue every PDF ahead of the next images.
+    const pending = new Map();
     const warmObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        warmCatalogue(entry.target);
-        warmObserver.unobserve(entry.target);
+      entries.forEach(({ target, intersectionRatio }) => {
+        clearTimeout(pending.get(target));
+        pending.delete(target);
+        if (intersectionRatio < .25) return;
+        pending.set(target, setTimeout(() => {
+          pending.delete(target);
+          warmObserver.unobserve(target);
+          warmCatalogue(target);
+        }, 1200));
       });
-    }, { rootMargin: "600px 0px" });
+    }, { threshold: .25 });
     catalogueReaders.forEach((reader) => warmObserver.observe(reader));
   }
   catalogueReaders.forEach((reader) => {
-    reader.addEventListener("pointerenter", () => warmCatalogue(reader), { once: true });
+    if (!touchMode.matches) reader.addEventListener("pointermove", () => warmCatalogue(reader), { once: true });
     reader.addEventListener("focusin", () => warmCatalogue(reader), { once: true });
   });
   const activateCatalogueReader = (reader) => {
