@@ -88,7 +88,14 @@ console.log('PASS seasonal cards use article identity and product focal position
   const entries=[...species,'sample-ordinary','sample-wide'].map((slug,index)=>[`${lang}-academy-${slug}`,{slug,title:`Sample ${index}`,imageHtml:'<img src="/sample.png" alt="Sample">',wideCover:slug==='sample-wide'}]);
   const articles=Object.fromEntries(entries);
   const context={Set,articles,article:{slug:parent,related:[...entries.map(([id])=>id),`${lang}-academy-missing`]},escapeHtml:s=>String(s),copy:{read:'Read'},topicArt:()=>''};
-  vm.runInNewContext(speciesCode+'\nhtml='+block+';',context);
+  const media=source.slice(source.indexOf('  const topicArt ='), source.indexOf('  const textHero ='));
+  const [id] = entries[0];
+  context.window={LUXUREAT_ACADEMY_DATA:{articles:{[id]:{title:'Cached card',image:'card.webp',imageSrcset:'small.webp 300w, card.webp 768w'}}}};
+  vm.runInNewContext(media+speciesCode+'\nhtml='+block+';',context);
+  if (block.includes('relatedArt(')) {
+   assert(context.html.includes('srcset="small.webp 300w, card.webp 768w"'));
+   assert(context.html.includes('src="card.webp"') && context.html.includes('src="/sample.png"'));
+  }
   const cards=[...context.html.matchAll(/<button\b([^>]*)>/g)];assert.equal(cards.length,entries.length,'Missing recommendations remain omitted');
   for(const [,attributes]of cards) {
    const id=attributes.match(/data-reader-related="([^"]+)"/)[1];
