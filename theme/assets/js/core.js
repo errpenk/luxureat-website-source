@@ -772,8 +772,27 @@ const luxVideoObserver = "IntersectionObserver" in window
   }), { threshold: .01 })
   : null;
 const loadLuxVideo = (video) => {
+  const sources = [...video.querySelectorAll("source[data-src]")];
+  if (video.matches(".lux-hero-video") && !video.dataset.src && sources.length > 1) {
+    const selected = sources.find(source => !source.media || matchMedia(source.media).matches);
+    if (!selected) return;
+    // Keep the universal source as a recovery path for unsupported codecs,
+    // never as a speculative parallel download.
+    const fallback = sources.find(source => !source.media)?.dataset.src;
+    if (selected.media && fallback && fallback !== selected.dataset.src) {
+      video.addEventListener("error", () => {
+        if (!video.isConnected || video.error?.code !== 4) return;
+        video.src = fallback;
+        video.load();
+      }, {once:true});
+    }
+    video.src = selected.dataset.src;
+    sources.forEach(source => { delete source.dataset.src; });
+    video.load();
+    return;
+  }
   let changed = false;
-  [video, ...video.querySelectorAll("source[data-src]")].forEach((source) => {
+  [video, ...sources].forEach((source) => {
     if (!source.dataset.src) return;
     source.src = source.dataset.src;
     delete source.dataset.src;
@@ -785,6 +804,17 @@ const initLuxVideo = (video) => {
   if (video.dataset.luxVideoReady) return;
   video.dataset.luxVideoReady = "true";
   prepareLuxVideo(video);
+  // A modal first visit shows the poster behind the backdrop. Start the
+  // actual hero only on dismissal. Do not warm a second, hidden video.
+  const welcome = video.matches(".lux-hero-video") && document.querySelector("dialog.lux-welcome[open]");
+  if (welcome) {
+    welcome.addEventListener("close", () => {
+      if (!video.isConnected) return;
+      delete video.dataset.luxVideoReady;
+      initLuxVideo(video);
+    }, {once:true});
+    return;
+  }
   if (luxPosterObserver) luxPosterObserver.observe(video);
   else loadLuxVideoPoster(video);
   video.addEventListener("loadeddata", () => startLuxVideo(video), { once: true });

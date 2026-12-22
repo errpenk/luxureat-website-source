@@ -4,5 +4,9 @@
     "theme:build": "node scripts/build-luxureat-theme.mjs . .deploy",
     "theme:check": "npm run theme:build && node tools/verify-theme.mjs .deploy",
     "check": "npm run theme:check && python3 qa/run-native-checks.py"
+  },
+  "devDependencies": {
+    "postcss": "8.5.35",
+    "terser": "5.51.4"
   }
 }

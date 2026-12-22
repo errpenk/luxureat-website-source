@@ -12,5 +12,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
+      - name: Install locked build tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Verify native theme assets
         run: npm run theme:check

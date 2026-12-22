@@ -7,6 +7,7 @@ on:
     paths:
       - 'theme/**'
       - 'scripts/build-luxureat-theme.mjs'
+      - 'scripts/home-assets.mjs'
       - 'tools/verify-theme.mjs'
       - 'qa/**'
       - 'package.json'
@@ -36,6 +37,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Install locked build tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Build and verify native visual theme
         run: npm run theme:check

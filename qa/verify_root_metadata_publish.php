@@ -8,6 +8,8 @@ function update_option($name,$value,...$args){$GLOBALS['options'][$name]=$value;
 function wp_generate_uuid4(){return bin2hex(random_bytes(16));}
 function wp_mkdir_p($path){return is_dir($path)||mkdir($path,0755,true);}
 function trailingslashit($v){return rtrim($v,'/').'/';}
+function rest_url($path){return home_url('/wp-json/'.$path);}
+function add_query_arg($key,$value,$url){return $url.'?'.$key.'='.$value;}
 function home_url($path=''){return'https://example.test'.$path;}
 function wp_json_encode($v,$flags=0){return json_encode($v,$flags);}
 function luxureat_static_seo_catalog(){

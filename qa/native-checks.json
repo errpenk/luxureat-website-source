@@ -26,6 +26,7 @@
     "verify_category_archive",
     "verify_editor_versions",
     "verify_root_metadata_publish",
+    "verify_static_cache",
     "verify_search_submissions",
     "verify_newsletter_challenge",
     "verify_inquiry_log",

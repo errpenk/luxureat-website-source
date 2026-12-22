@@ -22,3 +22,12 @@ for(const file of files.filter(file=>file.endsWith('.php')))assert(!/assets\/med
 for(const name of ['content-runtime.php','native-seo.php','root-metadata.php','legacy-media.php','native-links.php'])assert(fs.existsSync(path.join(root,name)),name+' is required');
 assert(fs.statSync(path.join(path.dirname(root),'luxureat-static-theme.zip')).size>0,'Theme archive exists');
 console.log(`PASS native visual theme: 30 empty page shells, 10 reusable reader layouts, native routes/SEO/media, no bundled content/media migration payloads (${files.length} files).`);
+const first = read('home-first.css');
+const full = read('home.css');
+for (const selector of ['.lux-welcome-card', '.lux-home-hero', '.lux-menu', '.lux-cookie-banner', '.lux-home-exhibitions']) {
+  assert(first.includes(selector) && full.includes(selector), 'Missing initial style ' + selector);
+}
+assert(full.includes('.lux-reader') && full.includes('.lux-footer'), 'Interactive and footer styles must survive the homepage build.');
+assert(!full.includes('.lux-academy-page .lux-academy-sidebar'), 'Separate non-home components from the homepage.');
+assert(read('.htaccess').includes('Cache-Control') && !read('.htaccess').includes('html|php'), 'Only cache theme assets.');
+console.log('PASS first viewport styles, shared interactions and static cache bundle.');

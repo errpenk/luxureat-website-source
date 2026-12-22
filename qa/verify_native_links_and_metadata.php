@@ -14,6 +14,8 @@ function add_meta_box($id,$title,$callback,...$args){$GLOBALS['boxes'][$id]=$cal
 function luxureat_migration_preview_url($route,$id){return 'https://example.test/'.$route.'/?luxureat_migration_preview='.$id.'&preview_token=current';}
 function get_option($key,$default=null){if($key==='blog_public')return$GLOBALS['public']?'1':'0';return$key==='wpseo_titles'?['website_name'=>'Native site name']:$default;}
 function get_bloginfo($key){return'Native site name';}
+function rest_url($path){return home_url('/wp-json/'.$path);}
+function add_query_arg($key,$value,$url){return $url.'?'.$key.'='.$value;}
 function home_url($path=''){return'https://example.test'.$path;}
 function luxureat_static_current_path(){return$GLOBALS['path'];}
 function luxureat_static_aliases(){return['legacy'=>'en/blog/current'];}
@@ -54,9 +56,9 @@ $robots=luxureat_root_metadata('/robots.txt');check(str_contains($robots,home_ur
 $llms=luxureat_root_metadata('/llms.txt');check(str_contains($llms,'Current English description')&&!str_contains($llms,'PRIVATE'),'Crawler text uses current public native page fields only.');
 check($text_reads===['zh','en'],'Resolve only public page text, never articles or private pages');
 $text_reads=[];
-$availability['zh']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='Current English description','Never expose a protected home description in metadata.');
+$availability['zh']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['specVersion']==='1.0'&&count($ard['entries'])===1&&$ard['entries'][0]['description']==='Current English description'&&$ard['entries'][0]['type']==='application/json'&&$ard['entries'][0]['url']===rest_url('luxureat/v1/search/en?view=quick')&&$ard['entries'][0]['identifier']==='urn:air:example.test:search-en','Never expose a protected home description in metadata.');
 check($text_reads===['en'],'Read just the available home description');
-$availability['en']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['capabilities'][0]['description']==='','No protected metadata fallback.');
+$availability['en']=false;$ard=json_decode(luxureat_root_metadata('/.well-known/ard.json'),true);check($ard['entries']===[],'No protected metadata fallback.');
 $public=false;check(str_contains(luxureat_root_metadata('robots.txt'),'Disallow: /')&&!str_contains(luxureat_root_metadata('llms.txt'),'Current'),'Respect native site search privacy.');
 check(luxureat_root_metadata('unrecognized.txt')===null,'Unknown metadata paths have no source fallback.');
 $catalog['zh/new-section']=['native_id'=>99,'cms_kind'=>'page'];$availability['zh/new-section']=true;$titles[99]='Current & editable';$path='zh/new-section';
