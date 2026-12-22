@@ -10,7 +10,7 @@ const observed=[], stopped=[], sizesObserved=[], sizesStopped=[];
 class Element {}
 vm.runInNewContext(block, {
   document:{querySelectorAll:selector=>{assert.equal(selector,'img[loading="lazy"]:not([data-lux-src])');return images;}, body:{}},
-  luxIsMobile:true, Math, Element,
+  luxIsMobile:true, luxSaveData:false, Math, Element,
   window:{IntersectionObserver:true, ResizeObserver:true},
   IntersectionObserver:class {
     constructor(fn, config) {intersect=fn;options=config;}
@@ -21,7 +21,7 @@ vm.runInNewContext(block, {
   MutationObserver:class {constructor(fn){mutate=fn;} observe(){}},
 });
 assert.deepEqual(observed, images);
-assert.equal(options.rootMargin, '300px 0px');
+assert.equal(options.rootMargin, '1000px 0px');
 assert.deepEqual(images.map(i=>i.sizes), ['auto, 90px','auto, 360px','auto, 100vw','auto, 100vw']);
 intersect(images.map(target=>({target,isIntersecting:false})), {unobserve:image=>stopped.push(image)});
 assert(images.every(image=>image.loading==='lazy'));
