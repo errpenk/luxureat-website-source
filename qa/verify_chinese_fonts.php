@@ -97,3 +97,23 @@ echo "PASS exact heading selection and versioned punctuation subsets.\n";
 ob_start(); luxureat_chinese_font_head('blog', true); $article = ob_get_clean();
 if (substr_count($article, 'data:font/woff2;base64,') !== 2 ||
     !str_contains($article, $manifest['critical']['blog']['body'].'?v=')) throw new RuntimeException('Cache the body subset across detail pages and retain the critical heading.');
+
+foreach ($manifest['versions'] as $name=>$version) {
+    $file = get_template_directory() . '/assets/fonts/chinese/' . $name;
+    if (filesize($file) !== $manifest['sizes'][$name] || substr(hash_file('sha256', $file), 0, 10) !== $version || empty($manifest['coverage'][$name])) throw new RuntimeException("Invalid font pack: $name");
+}
+$GLOBALS['luxureat_font_view'] = '';
+foreach (array_keys($manifest['critical']) as $route) {
+    $detail = $route === 'product-caviar';
+    ob_start(); luxureat_chinese_font_head($route, $detail); $view = ob_get_clean();
+    $group = $detail ? 'reader' : $route . '-more';
+    $bytes = 0;
+    foreach (array('shared-heading', 'shared-body', 'menu-heading', "$group-heading", "$group-body") as $pack) {
+        $name = $pack . '.woff2';
+        if (!str_contains($view, $name . '?v=' . $manifest['versions'][$name])) throw new RuntimeException("Missing pack $name on $route");
+        $bytes += $manifest['sizes'][$name];
+    }
+    if ($bytes > ($detail ? 700000 : 330000) || str_contains($view, 'as="font"')) throw new RuntimeException("Font packs must be bounded and fetched only for matching glyphs on $route");
+}
+if (!str_contains($article, 'reader-body.woff2?v=') || str_contains($article, 'blog-more-body.woff2')) throw new RuntimeException('Detail pages must reuse reader packs.');
+echo "PASS versioned, bounded, on-demand shared, page and reader packs.\n";
