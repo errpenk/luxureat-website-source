@@ -37,8 +37,11 @@ assert.equal(active({}, start), false);
 console.log('PASS welcome time zone, cutoff, first visit, reload, history, internal links and blocked storage.');
 
 // Run the actual inline entry without core.js or a parsed body.
-function prepare({visited = false, now = start, valid = true} = {}) {
+function prepare({visited = false, now = start, valid = true, mobile = false} = {}) {
   const hints = [], listeners = {}, image = {getAttribute: () => '/test.jpg', srcset: '/test.jpg 800w', sizes: '400px'};
+  const slot = new EventTarget();
+  slot.matches = mobile;
+  if (mobile) Object.assign(image, {dataset:{welcomeMobile:'/mobile.webp'}, addEventListener:(type, cb) => {listeners[type] = cb;}});
   const card = { dataset: dates, querySelector: key => key === 'img[src]' ? image : true,
     querySelectorAll: () => valid ? [{}, {}] : [] };
   const document = {referrer:'', head:{append: hint => hints.push(hint)},
@@ -47,10 +50,10 @@ function prepare({visited = false, now = start, valid = true} = {}) {
   vm.runInNewContext(source, {
     document, location:{origin}, performance:{getEntriesByType: () => [{type:'navigate'}]},
     sessionStorage:{getItem: () => visited, setItem() {}},
-    window:{LUXUREAT_SHARED:{welcomeHtml:'fixture'}, HTMLDialogElement:{prototype:{showModal(){}}}},
+    matchMedia:()=>slot, window:{addEventListener(){}, LUXUREAT_SHARED:{welcomeHtml:'fixture'}, HTMLDialogElement:{prototype:{showModal(){}}}},
     Date:{now: () => now, parse:Date.parse}
   });
-  return {hints, listeners, image};
+  return {hints, listeners, image, slot};
 }
 const early = prepare();
 assert.equal(early.hints.length, 1);
@@ -66,3 +69,18 @@ for (const options of [{visited:true},{now:end},{now:start-1},{valid:false}]) {
   assert.equal(skipped.listeners.readystatechange, undefined);
 }
 console.log('PASS welcome image preload runs before core only for eligible visits.');
+
+const phone = prepare({mobile:true});
+assert.equal(phone.hints[0].imageSrcset, '/mobile.webp');
+assert.equal(phone.image.srcset, phone.hints[0].imageSrcset);
+phone.slot.matches = false;
+phone.slot.dispatchEvent(new Event('change'));
+assert.equal(phone.image.srcset, '/test.jpg 800w');
+phone.slot.matches = true;
+phone.slot.dispatchEvent(new Event('change'));
+assert.equal(phone.image.srcset, '/mobile.webp');
+phone.listeners.error();
+assert.equal(phone.image.srcset, '/test.jpg 800w');
+phone.slot.dispatchEvent(new Event('change'));
+assert.equal(phone.image.srcset, '/test.jpg 800w');
+console.log('PASS matching mobile hint, rotating the phone and fallback on image error.');
