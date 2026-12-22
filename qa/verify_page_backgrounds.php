@@ -2,7 +2,7 @@
 define('ABSPATH', __DIR__);
 $hooks = array(); $mapping = array();
 function add_action($name, $callback) { $GLOBALS['hooks'][] = $name; }
-function luxureat_migration_pages() { return array('en/china-market-insights'=>(object) array('ID'=>1), 'zh/cooperation'=>(object) array('ID'=>2), 'en/cooperation'=>(object) array('ID'=>3), 'zh/certification'=>(object) array('ID'=>4), 'en/certification'=>(object) array('ID'=>5)); }
+function luxureat_migration_pages() { return array('en/china-market-insights'=>(object) array('ID'=>1), 'zh/cooperation'=>(object) array('ID'=>2), 'en/cooperation'=>(object) array('ID'=>3), 'zh/certification'=>(object) array('ID'=>4), 'en/certification'=>(object) array('ID'=>5), 'zh/import-export-services'=>(object) array('ID'=>6), 'en/import-export-services'=>(object) array('ID'=>7)); }
 function get_post_meta($id, $key, $single = false) { return $key === '_luxureat_migration_route' ? 'en/china-market-insights' : $GLOBALS['mapping']; }
 class WP_Error {}
 function is_wp_error($value) { return $value instanceof WP_Error; }
@@ -47,6 +47,19 @@ foreach (array('zh/', 'en/') as $lang) {
         check(substr_count($is_cert ? $cert : $coop, $key) === 2, 'Desktop and mobile variants for ' . $role);
         check(!str_contains($is_cert ? $coop : $cert, $key), 'Background must stay on the selected page');
     }
+}
+$mapping = array_fill_keys(array('china-services-hero','china-services-hero-mobile','service-nav-import','service-nav-sourcing','service-nav-market-entry','contact-global-network'), 42);
+foreach (array('zh','en') as $lang) {
+    $route = $lang . '/import-export-services';
+    $GLOBALS['luxureat_font_view'] = '<div class="lux-service-bento"></div>';
+    list($hints, $styles) = explode('<style', luxureat_page_background_css($post, $route));
+    check(substr_count($hints, 'fetchpriority="high"') === 2 && substr_count($hints, 'fetchpriority="low"') === 3, 'Only the viewport hero and first service row are hinted');
+    check(str_contains($hints, 'fetchpriority="low" media="(max-width:640px)" href="https://example.test/wp-content/uploads/mobile.webp"') && str_contains($hints, 'media="(min-width:901px)" href="https://example.test/wp-content/uploads/current.webp"'), 'First row uses current responsive sources');
+    check(substr_count($styles, '--lux-bg-contact-global-network:url("https://example.test/wp-content/uploads/mobile.webp")') === 2, 'Small service controls use the smaller attachment on both layouts');
+    unset($GLOBALS['luxureat_font_view']);
+    check(!str_contains(luxureat_page_background_css($post, $route), 'fetchpriority="low"'), 'No card hints after removing the service overview');
+    $template = file_get_contents(dirname(__DIR__) . '/theme/pages/' . $route . '.php');
+    check(str_contains($template, 'luxureat_page_background_head()') && strpos($template, 'luxureat_page_background_head()') < strpos($template, '<!-- lux:fonts:start -->'), 'Service hero hints precede fonts');
 }
 $sourceCss = file_get_contents(dirname(__DIR__) . '/theme/assets/css/market-services.css');
 $builtCss = file_get_contents(dirname(__DIR__) . '/.deploy/luxureat-static/assets/css/market-services.css');
