@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('theme/assets/js/home-interactions.js', 'utf8');
-const marquee = source.slice(source.indexOf('const initHomeMarquee'), source.indexOf("document.querySelectorAll('.lux-home-testimonials,"));
+const marquee = source.slice(source.indexOf('const initHomeMarquee'), source.indexOf("const initHomeMarquees ="));
 
 for (const lang of ['zh-Hans', 'en']) {
   const frames = new Set();

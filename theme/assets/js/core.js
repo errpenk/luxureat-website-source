@@ -495,6 +495,23 @@ document.querySelectorAll(".lux-welcome [data-welcome-pending]").forEach(control
   banner.hidden = Boolean(luxGetCookieConsent());
 })();
 
+// Keep native image loading and the first exhibition cards intact. Extra
+// lookahead can wait for the visible photo, or resume on immediate dismissal.
+const luxAfterWelcomePhoto = (start) => {
+  const dialog = document.querySelector("body.lux-home-page > dialog.lux-welcome[open]");
+  const photo = dialog?.querySelector(".lux-welcome-card > img");
+  if (!photo || photo.complete) return start();
+  const resume = () => {
+    photo.removeEventListener("load", resume);
+    photo.removeEventListener("error", resume);
+    dialog.removeEventListener("close", resume);
+    start();
+  };
+  photo.addEventListener("load", resume);
+  photo.addEventListener("error", resume);
+  dialog.addEventListener("close", resume);
+};
+
 const luxLazyBackgrounds = document.querySelectorAll("[data-lux-bg], [data-lux-home-bg]");
 const luxBackgroundSource = (element, key) => {
   const mobile = (matchMedia('(max-width: 767px)').matches || luxSaveData) && element.dataset[`${key}Mobile`];
@@ -531,7 +548,7 @@ const observeLuxBackground = element => {
   if (element.matches(".cooperation-banner")) return loadLuxBackground(element);
   return backgroundObserver ? backgroundObserver.observe(element) : loadLuxBackground(element);
 };
-luxLazyBackgrounds.forEach(observeLuxBackground);
+luxAfterWelcomePhoto(() => luxLazyBackgrounds.forEach(observeLuxBackground));
 new MutationObserver(records => records.forEach(({addedNodes, removedNodes}) => {
     addedNodes.forEach(node => {
       if (!(node instanceof Element)) return;
@@ -564,7 +581,7 @@ if ("IntersectionObserver" in window) {
       observer.unobserve(target);
     });
   }, { rootMargin: luxPhoneLookahead ? "600px 0px 2400px" : luxIsMobile ? "600px 0px" : "1200px 0px" });
-  luxLazyImages.forEach((image) => imageObserver.observe(image));
+  luxAfterWelcomePhoto(() => luxLazyImages.forEach((image) => imageObserver.observe(image)));
 } else {
   luxLazyImages.forEach(loadLuxImage);
 }
@@ -594,7 +611,7 @@ if ("IntersectionObserver" in window) {
       nativeImageObserver.observe(image);
     });
   };
-  observeImages(document);
+  luxAfterWelcomePhoto(() => observeImages(document));
   new MutationObserver(records => records.forEach(({addedNodes, removedNodes}) => {
     addedNodes.forEach(node => { if (node instanceof Element) observeImages(node); });
     removedNodes.forEach(node => {

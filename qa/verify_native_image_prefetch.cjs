@@ -10,7 +10,7 @@ const observed=[], stopped=[], sizesObserved=[], sizesStopped=[];
 class Element {}
 vm.runInNewContext(block, {
   document:{querySelectorAll:selector=>{assert.equal(selector,'img[loading="lazy"]:not([data-lux-src])');return images;}, body:{}},
-  luxIsMobile:true, luxSaveData:false, luxPhoneLookahead:true, Math, Element,
+  luxAfterWelcomePhoto: fn=>fn(), luxIsMobile:true, luxSaveData:false, luxPhoneLookahead:true, Math, Element,
   window:{IntersectionObserver:true, ResizeObserver:true},
   IntersectionObserver:class {
     constructor(fn, config) {intersect=fn;options=config;}
@@ -57,9 +57,28 @@ bgContext.matchMedia=()=>({matches:false});background.dataset.luxBgSrcset='';
 assert.equal(bgContext.selectBackground(background,'luxBg'),'full.webp','Unregistered media keeps its current source');
 console.log('PASS background candidates use displayed width, density and cover ratio without replacing authored mobile media.');
 
-const backgroundEntry = source.slice(source.indexOf('const observeLuxBackground ='), source.indexOf('luxLazyBackgrounds.forEach(observeLuxBackground)'));
+const backgroundEntry = source.slice(source.indexOf('const observeLuxBackground ='), source.indexOf('luxAfterWelcomePhoto(() => luxLazyBackgrounds.forEach'));
 let eager=0, deferred=0;
 const backgroundEntryContext={loadLuxBackground:()=>eager++,backgroundObserver:{observe:()=>deferred++}};
 vm.createContext(backgroundEntryContext);vm.runInContext(backgroundEntry+'\nglobalThis.observe=observeLuxBackground;',backgroundEntryContext);
 backgroundEntryContext.observe({matches:()=>true});backgroundEntryContext.observe({matches:()=>false});
 assert.equal(eager,1,'The fixed partnership background is assigned before scrolling');assert.equal(deferred,1,'Ordinary backgrounds keep lazy loading');
+
+const waitSource = source.slice(source.indexOf('const luxAfterWelcomePhoto ='),source.indexOf('const luxLazyBackgrounds'));
+for (const mode of ['absent','complete','load','error','close']) {
+  const photo = new EventTarget();
+  photo.complete = mode === 'complete';
+  const dialog = new EventTarget();
+  dialog.querySelector = () => photo;
+  let starts = 0;
+  vm.runInNewContext(waitSource + 'luxAfterWelcomePhoto(start);', {
+    document:{querySelector:()=>mode === 'absent' ? null : dialog}, start:()=>starts++
+  });
+  assert.equal(starts, ['absent','complete'].includes(mode) ? 1 : 0);
+  (mode === 'close' ? dialog : photo).dispatchEvent(new Event(mode));
+  assert.equal(starts,1);
+  dialog.dispatchEvent(new Event('close'));
+  photo.dispatchEvent(new Event('load'));
+  assert.equal(starts,1);
+}
+console.log('PASS lookahead resumes once on welcome image load, failure or dismissal.');
