@@ -602,12 +602,41 @@ if ("IntersectionObserver" in window) {
   luxLazyImages.forEach(loadLuxImage);
 }
 
+// A fresh Chinese dialog can request dozens of additional glyph files at
+// once. Keep the page fonts in use and give the first photos a short head
+// start before allowing the long-tail font fallbacks to compete with them.
+window.luxPrioritizeReaderImages = (article, selector) => {
+  if (!article || luxSaveData || !matchMedia("(min-width: 1024px)").matches) return;
+  const images = Array.from(article.querySelectorAll(selector)).slice(0, 2).filter(image => !image.complete);
+  if (!images.length) return;
+  images.forEach(image => { image.fetchPriority = "high"; });
+  if (!document.documentElement.lang.startsWith("zh")) return;
+  article.classList.add("lux-waiting-for-photos");
+  const release = () => {
+    clearTimeout(timer);
+    article.classList.remove("lux-waiting-for-photos");
+    for (const image of images) {
+      image.removeEventListener("load", check);
+      image.removeEventListener("error", check);
+    }
+  };
+  const check = () => { if (images.every(image => image.complete)) release(); };
+  const timer = setTimeout(release, 2400);
+  for (const image of images) {
+    image.addEventListener("load", check);
+    image.addEventListener("error", check);
+  }
+};
+
 // Start native lazy images before they enter the viewport so fast scrolling never outruns the network.
 const luxNativeLazyImages = 'img[loading="lazy"]:not([data-lux-src])';
 if ("IntersectionObserver" in window) {
   const sizeImage = image => {
     if (!image.srcset) return;
-    const width = Math.ceil(image.getBoundingClientRect().width);
+    let width = Math.ceil(image.getBoundingClientRect().width);
+    // A 301px card should not jump from a 300px WP thumbnail to 768px.
+    // The browser still multiplies the slot by the display density.
+    if (width > 300 && width <= 308 && image.closest?.(".lux-reader-related-media")) width = 300;
     if (width > 0) image.sizes = `${image.loading === "lazy" ? "auto, " : ""}${width}px`;
   };
   const imageSizes = "ResizeObserver" in window ? new ResizeObserver(entries => entries.forEach(({target}) => sizeImage(target))) : null;

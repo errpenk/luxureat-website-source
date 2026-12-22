@@ -100,7 +100,7 @@ for (const mode of ['close','change']) {
 console.log('PASS phone lookahead resumes once on dismissal or rotation.');
 
 for (const save of [false,true]) {
-  const panel={}, observers=[], next=image(674), related=image(298), hero=image(483), card=image(414);
+  const panel={}, observers=[], next=image(674), related=image(302), hero=image(483), card=image(414);
   for (const img of [next,related,hero,card]) {
     img.closest = selector => {
       if (img===card) return null;
@@ -130,10 +130,30 @@ for (const save of [false,true]) {
   assert.equal(local.config.root,panel);
   assert(local.images.has(next) && !observers[0].images.has(next));
   assert.equal(hero.fetchPriority,'high');
-  assert.equal(related.loading,'eager');assert.equal(related.fetchPriority,'low');assert.equal(related.sizes,'298px');
+  assert.equal(related.loading,'eager');assert.equal(related.fetchPriority,'low');assert.equal(related.sizes,'300px');
   local.fn([{target:next,isIntersecting:true}],local);
   assert.equal(next.loading,'eager');assert.equal(next.sizes,'674px');
   onMutation([{addedNodes:[],removedNodes:[Object.assign(new Element(),{querySelectorAll:()=>[hero,next]})]}]);
   assert.equal(local.images.size,0);
 }
 console.log('PASS desktop panel lookahead, thumbnail priorities, cleanup and reduced-data fallback.');
+
+const priority=source.slice(source.indexOf('window.luxPrioritizeReaderImages ='),source.indexOf('const luxNativeLazyImages ='));
+for (const mode of ['complete','error','timeout','cached','en','save','phone']) {
+ const imgs=Array.from({length:3},()=>Object.assign(new EventTarget(),{complete:mode==='cached'}));
+ const classes=new Set();
+ const article={querySelectorAll:()=>imgs,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}};
+ let timeout;
+ const c={window:{},document:{documentElement:{lang:mode==='en'?'en':'zh-CN'}},luxSaveData:mode==='save',
+  matchMedia:()=>({matches:mode!=='phone'}),setTimeout:(fn,delay)=>{assert(delay<=2500);timeout=fn;},clearTimeout:()=>{timeout=null;}};
+ vm.runInNewContext(priority,c);
+ c.window.luxPrioritizeReaderImages(article,'img');
+ assert.equal(imgs[2].fetchPriority,undefined);
+ if (['cached','en','save','phone'].includes(mode)) {assert.equal(classes.size,0);assert(!timeout);continue;}
+ assert.equal(imgs[0].fetchPriority,'high');assert.equal(classes.size,1);
+ imgs[0].complete=true;imgs[0].dispatchEvent(new Event('load'));assert.equal(classes.size,1);
+ if (mode==='timeout') timeout();
+ else {imgs[1].complete=true;imgs[1].dispatchEvent(new Event(mode==='error'?'error':'load'));}
+ assert.equal(classes.size,0);assert(!timeout);
+}
+console.log('PASS photo head start always restores the reader font stack on load, failure or timeout.');
