@@ -16,7 +16,7 @@ preg_match('/function luxureat_page_image_sizes\(\$content\) \{.*?\n\}/s', $sour
 if (!$match) throw new RuntimeException('Image size integration is missing.');
 eval($match[0]);
 $php = file_get_contents(__DIR__ . '/../theme/functions.php');
-preg_match('/function luxureat_native_image_attributes\(\$src\) \{.*?\n\}/s', $php, $native);
+preg_match('/function luxureat_native_image_attributes\(\$src, \$attachment_id = 0\) \{.*?\n\}/s', $php, $native);
 eval($native[0]);
 preg_match('/function luxureat_cms_responsive_images\(\$content\) \{.*?\n\}/s', $php, $responsive);
 eval($responsive[0]);
@@ -114,3 +114,6 @@ luxureat_page_image_hint();
 $hints = ob_get_clean();
 if (substr_count($hints, '<link') !== 1 || str_contains($hints, 'phone.webp') || !str_contains($hints, $video['poster'])) throw new RuntimeException('Hint the visible hero once without racing a below-fold poster.');
 echo "PASS hero-only hint and deduplication.\n";
+
+$known = 'https://example.test/wp-content/uploads/original.webp';
+if (luxureat_native_image_attributes($known) || luxureat_native_image_attributes($known, 7)['id'] !== 7) throw new RuntimeException('Validated IDs must bypass failed URL lookups.');

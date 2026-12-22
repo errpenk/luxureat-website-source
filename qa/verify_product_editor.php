@@ -10,6 +10,7 @@ function esc_attr($value) { return htmlspecialchars((string) $value, ENT_QUOTES)
 function esc_html($value) { return esc_attr($value); }
 function selected($current, $value, $echo = true) { return $current === $value ? ' selected' : ''; }
 function get_post_meta($id, $key, $single) { return $key === '_luxureat_document_language' ? ($GLOBALS['meta'][$id][$key] ?? '') : $GLOBALS['raw']; }
+function _prime_post_caches($ids, $terms, $meta) { $GLOBALS['primed'] = $ids; check(!$terms && $meta); }
 function get_post($id) { return $GLOBALS['attachments'][$id] ?? null; }
 function get_post_mime_type($post) { return (is_object($post) ? $post : get_post($post))->post_mime_type; }
 function get_post_thumbnail_id($id) { return $GLOBALS['video_cover'] ?? 1; }
@@ -53,7 +54,10 @@ $GLOBALS['raw'] = json_encode($edited);
 $resolved = luxureat_product_resolve_media($post, $edited);
 $GLOBALS['attachments'][4]->post_password = '';
 check(is_wp_error($resolved));
-$resolved = luxureat_product_resolve_media($post, $edited);
+$resolved = luxureat_product_resolve_media($post, $edited, $image_ids);
+check(in_array(4, $GLOBALS['primed'], true) && in_array(2, $GLOBALS['primed'], true));
+check($image_ids[wp_get_attachment_url(4)] === 4 && $image_ids[wp_get_attachment_url(1)] === 1);
+check(!isset($image_ids[wp_get_attachment_url(2)]));
 check($resolved['gallery'][0] === wp_get_attachment_url(4));
 check($resolved['videoPosters'][wp_get_attachment_url(2)] === wp_get_attachment_url(1));
 $GLOBALS['video_cover'] = 999;

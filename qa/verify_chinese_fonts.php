@@ -18,13 +18,13 @@ require __DIR__ . '/../theme/chinese-fonts.php';
 $manifest = json_decode(file_get_contents(__DIR__ . '/../theme/assets/fonts/chinese/manifest.json'), true);
 foreach ($manifest['critical'] as $route=>$files) {
     ob_start(); luxureat_chinese_font_head($route); $html = ob_get_clean();
-    if (substr_count($html, 'data:font/woff2;base64,') !== ($route === 'index' ? 0 : 3) || !str_contains($html, 'font-display:swap') || !str_contains($html, '/chinese/fonts.css?v=') || str_contains($html, 'font-display:block') || !str_contains($html, 'media="print"')) throw new RuntimeException('Check first viewport font delivery and nonblocking fallbacks.');
+    if (substr_count($html, 'data:font/woff2;base64,') !== (in_array($route, ['index','blog','product'], true) ? 0 : 3) || !str_contains($html, 'font-display:swap') || !str_contains($html, '/chinese/fonts.css?v=') || str_contains($html, 'font-display:block') || !str_contains($html, 'media="print"')) throw new RuntimeException('Check first viewport font delivery and nonblocking fallbacks.');
     $before = explode('data-lux-critical-fonts', $html, 2)[0];
-    if ($route === 'index') {
+    if (in_array($route, ['index','blog','product'], true)) {
         foreach (array_merge(array_values($files), array('latin.woff2')) as $font) {
             $version = $font . '?v=' . filemtime(get_template_directory() . '/assets/fonts/chinese/' . $font);
             if (!str_contains($before, 'crossorigin href="https://example.test/theme/assets/fonts/chinese/' . $version) ||
-                substr_count($html, $version) !== 2) throw new RuntimeException('Each home preload must match a versioned font source.');
+                substr_count($html, $version) !== 2) throw new RuntimeException('Each critical preload must match a versioned font source.');
         }
     }
     $sheet = $route === 'index' ? 'home' : 'site';
@@ -61,7 +61,7 @@ echo "PASS bounded first-view fonts, actual coverage, edited/cleared/public/priv
 foreach (array('zh', 'en') as $lang) {
     $template = file_get_contents(__DIR__ . '/../theme/pages/' . $lang . '/index.php');
     if (str_contains($template, 'content-visibility:')) throw new RuntimeException('Homepage content must paint without waiting for viewport containment.');
-    if (!str_contains($template, "'/assets/css/home-editorial.css?v=' . filemtime(")) throw new RuntimeException('Homepage editorial CSS must change its cache key when the file changes.');
+    if (!str_contains($template, "'/assets/css/home-editorial.css?v=' . luxureat_asset_version(")) throw new RuntimeException('Homepage editorial CSS must change its cache key when the file changes.');
 }
 echo "PASS bilingual homepage CSS cache invalidation.\n";
 
@@ -126,7 +126,7 @@ foreach (array_keys($manifest['critical']) as $route) {
         if (array_intersect($page_codes, explode(',', $menu[1]))) throw new RuntimeException("Duplicate menu glyphs on $route");
         if ($bytes - $manifest['sizes']['menu-heading.woff2'] > 230000) throw new RuntimeException("Closed-menu phone font budget exceeded for $route");
     }
-    if ($bytes > ($detail ? 700000 : 330000) || substr_count($view, 'as="font"') !== ($route === 'index' ? 3 : 0)) throw new RuntimeException("Font packs must be bounded and fetched only for matching glyphs on $route");
+    if ($bytes > ($detail ? 700000 : 330000) || substr_count($view, 'as="font"') !== (in_array($route, ['index','blog','product'], true) ? 3 : 0)) throw new RuntimeException("Font packs must be bounded and fetched only for matching glyphs on $route");
 }
 if (!str_contains($article, 'reader-body.woff2?v=') || str_contains($article, 'blog-more-body.woff2')) throw new RuntimeException('Detail pages must reuse reader packs.');
 echo "PASS versioned, bounded, on-demand shared, page and reader packs.\n";
