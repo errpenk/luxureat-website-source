@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -14,6 +15,13 @@ for(const file of files.filter(file=>/\/pages\/.*\.php$/.test(file))){
 }
 assert.equal(files.filter(file=>/\/pages\/.*\.php$/.test(file)).length,30);
 assert.equal(files.filter(file=>/\/layouts\/.*\.php$/.test(file)).length,10);
+const versions = read('asset-versions.php');
+for (const name of ['integration.css','assets/css/buttons.css','assets/fonts/chinese/fonts.css','assets/fonts/chinese/product-heading.woff2']) {
+ const hash = createHash('sha256').update(fs.readFileSync(path.join(root, name))).digest('hex').slice(0,12);
+ assert(versions.includes("'" + name + "' => '" + hash + "'"), name + ' version must match final bytes');
+}
+const scripts = [...versions.matchAll(/'assets\/js\/[^']+\.js' => '([a-f0-9]+)'/g)];
+assert(scripts.length > 5 && new Set(scripts.map(m => m[1])).size === 1, 'Deferred scripts must inherit the same bundle version.');
 const functions=read('functions.php');
 assert(functions.includes('luxureat_static_seo_catalog(false)')&&functions.includes("'layouts/'"),'Article routes derive from current native identities.');
 assert(functions.includes('JSON_HEX_TAG'),'Native JSON-LD remains safe inside script tags.');

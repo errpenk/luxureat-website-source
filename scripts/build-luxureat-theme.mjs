@@ -1,4 +1,5 @@
 import {buildHomeAssets} from './home-assets.mjs';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -12,6 +13,26 @@ fs.mkdirSync(output, {recursive:true});
 fs.rmSync(themeOutput, {recursive:true,force:true});
 fs.cpSync(themeSource,themeOutput,{recursive:true});
 await buildHomeAssets(themeOutput);
+
+// The WordPress deployer rewrites mtimes even when a file is unchanged.
+// Hash the final bytes, including any home bundle transformations.
+const versions = new Map();
+for (const dir of ['assets/css', 'assets/fonts/chinese', 'assets/js', '']) {
+  for (const file of fs.readdirSync(path.join(themeOutput, dir)).sort()) {
+    if (!/^[a-zA-Z0-9_-]+\.(css|js|woff2)$/.test(file) || (!dir && file !== 'integration.css')) continue;
+    if (/^(body|heading)-\d+\.woff2$/.test(file)) continue; // versioned by fonts.css
+    const name = path.posix.join(dir, file);
+    const bytes = fs.readFileSync(path.join(themeOutput, name));
+    versions.set(name, createHash('sha256').update(bytes).digest('hex').slice(0, 12));
+  }
+}
+// Dynamically imported scripts inherit their loader's query string.
+const scripts = [...versions].filter(([name]) => name.endsWith('.js'));
+const runtime = createHash('sha256').update(JSON.stringify(scripts)).digest('hex').slice(0, 12);
+for (const [name] of scripts) versions.set(name, runtime);
+const rows = [...versions].map(([name, version]) => "    '" + name + "' => '" + version + "',");
+fs.writeFileSync(path.join(themeOutput, 'asset-versions.php'),
+  ["<?php", "defined('ABSPATH') || exit;", "return array(", ...rows, ");", ""].join('\n'));
 const functionsFile = path.join(themeOutput,'functions.php');
 const buildId = String(process.env.GITHUB_SHA || 'development').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
 fs.writeFileSync(functionsFile,fs.readFileSync(functionsFile,'utf8').replaceAll('__LUXUREAT_BUILD_ID__',buildId));
