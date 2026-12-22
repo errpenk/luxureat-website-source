@@ -28,13 +28,15 @@ console.log('PASS homepage event responsive candidates, actual card sizing and m
 const featured = {};
 const cards = {querySelector: () => ({}), after(node) { this.next = node; }};
 featured.nextElementSibling = cards;
-const upcoming = {id:'sample',startDate:'2099-01-01',endDate:'2099-01-05',en:{title:'Fixture',detail:'Read'}};
+const upcoming = {id:'sample',displayPoster:'poster.jpg',displayPosterSrcset:'poster-small.jpg 767w, poster.jpg 1280w',startDate:'2099-01-01',endDate:'2099-01-05',en:{title:'Fixture',detail:'Read'}};
 vm.runInNewContext(stripSource, {
   window: {LUXUREAT_EVENT_UTILS:u,LUXUREAT_EVENT_DATA:{events:[upcoming]},LUXUREAT_SHARED:{eventAtlasHtml:'Retired atlas'}},
   location: {protocol:'https:',pathname:'/en/',hash:''},
   document: {documentElement:{lang:'en'},querySelector:selector=>selector==='[data-latest-event]'?featured:cards}
 });
 assert.equal(cards.next, featured);
+assert.ok(featured.innerHTML.includes('srcset="poster-small.jpg 767w, poster.jpg 1280w" sizes="auto,'));
+assert.ok(featured.innerHTML.includes('src="poster.jpg"'));
 assert.match(featured.innerHTML, /href="\/en\/brand\/#event-sample"/);
 assert.doesNotMatch(featured.innerHTML, /lux-meet-map|Retired atlas/);
 console.log('PASS featured exhibition follows the native strip without the retired map banner.');
