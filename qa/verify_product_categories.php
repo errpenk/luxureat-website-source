@@ -100,5 +100,12 @@ foreach (['zh','en'] as $locale) {
     $with_film = luxureat_collection_film_hero($fragment,'caviar',$locale,'Test');
     check(substr_count($with_film, '<video ')===1 && strpos($with_film, '<h1>Test</h1><p>Summary</p>')!==false, 'Only add one film; keep heading and summary');
 }
+$test_film['show_hero'] = false;
+foreach (['zh','en'] as $locale) {
+    check(luxureat_collection_film_hero($fragment,'caviar',$locale,'Test') === $fragment, 'Disabled category film preserves the original hero');
+}
+check(luxureat_collection_film('caviar','alpha')['src'] === 'https://example.test/9991' && !luxureat_collection_film('caviar','beta'), 'Product selection is independent of the category film');
+$test_film['show_hero'] = true;
+check(luxureat_collection_film('caviar') !== null, 'Category film can be restored');
 $posts[9991]->post_status='trash';
 check(luxureat_collection_film_hero($fragment,'caviar','zh','Test') === $fragment, 'Unavailable video restores original layout');
