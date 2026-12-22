@@ -82,3 +82,19 @@ for (const mode of ['absent','complete','load','error','close']) {
   assert.equal(starts,1);
 }
 console.log('PASS lookahead resumes once on welcome image load, failure or dismissal.');
+
+for (const mode of ['close','change']) {
+  const dialog = Object.assign(new EventTarget(), {dataset:{atTop:''}});
+  const phone = Object.assign(new EventTarget(), {matches:true});
+  let starts = 0;
+  vm.runInNewContext(waitSource + 'luxAfterWelcomePhoto(start);', {
+    document:{querySelector:()=>dialog}, matchMedia:()=>phone, start:()=>starts++
+  });
+  assert.equal(starts,0);
+  (mode === 'close' ? dialog : phone).dispatchEvent(new Event(mode));
+  assert.equal(starts,1);
+  dialog.dispatchEvent(new Event('close'));
+  phone.dispatchEvent(new Event('change'));
+  assert.equal(starts,1);
+}
+console.log('PASS phone lookahead resumes once on dismissal or rotation.');

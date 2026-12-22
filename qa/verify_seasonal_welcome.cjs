@@ -44,19 +44,23 @@ function prepare({visited = false, now = start, valid = true, mobile = false} = 
   if (mobile) Object.assign(image, {dataset:{welcomeMobile:'/mobile.webp'}, addEventListener:(type, cb) => {listeners[type] = cb;}});
   const card = { dataset: dates, querySelector: key => key === 'img[src]' ? image : true,
     querySelectorAll: () => valid ? [{}, {}] : [] };
-  const document = {referrer:'', head:{append: hint => hints.push(hint)},
+  const classes = new Set();
+  const document = {documentElement:{classList:{add:name=>classes.add(name), remove:name=>classes.delete(name)}},referrer:'', head:{append: hint => hints.push(hint)},
     createElement: tag => tag === 'template' ? {content:{querySelector: () => card}} : {},
     addEventListener: (type, cb) => {listeners[type] = cb;}};
   vm.runInNewContext(source, {
     document, location:{origin}, performance:{getEntriesByType: () => [{type:'navigate'}]},
     sessionStorage:{getItem: () => visited, setItem() {}},
-    matchMedia:()=>slot, window:{addEventListener(){}, LUXUREAT_SHARED:{welcomeHtml:'fixture'}, HTMLDialogElement:{prototype:{showModal(){}}}},
+    matchMedia:()=>slot, window:{addEventListener:(type, cb)=>{ listeners[type] = cb; }, LUXUREAT_SHARED:{welcomeHtml:'fixture'}, HTMLDialogElement:{prototype:{showModal(){}}}},
     Date:{now: () => now, parse:Date.parse}
   });
-  return {hints, listeners, image, slot};
+  return {hints, listeners, image, slot, classes};
 }
 const early = prepare();
 assert.equal(early.hints.length, 1);
+assert(early.classes.has('lux-welcome-pending'));
+early.listeners.scroll();
+assert.equal(early.classes.size, 0);
 assert.equal(early.hints[0].rel, 'preload');
 assert.equal(early.hints[0].fetchPriority, 'high');
 assert.equal(early.hints[0].imageSrcset, early.image.srcset);
@@ -66,6 +70,7 @@ assert.equal(typeof early.listeners.readystatechange, 'function');
 for (const options of [{visited:true},{now:end},{now:start-1},{valid:false}]) {
   const skipped = prepare(options);
   assert.equal(skipped.hints.length, 0);
+  assert.equal(skipped.classes.size, 0);
   assert.equal(skipped.listeners.readystatechange, undefined);
 }
 console.log('PASS welcome image preload runs before core only for eligible visits.');
