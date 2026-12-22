@@ -11,6 +11,7 @@ function wp_get_original_image_url($id) { return wp_get_attachment_url($id); }
 function luxureat_origin_upload_images($v) { return $v; }
 function luxureat_cms_posts($kind) { return $GLOBALS['posts']; }
 function get_post_thumbnail_id($id) { return 7; }
+function wp_get_attachment_image_srcset($id, $size) { return "poster-$id.webp 768w"; }
 function wp_get_attachment_image($id, $size, $icon, $attrs) {
     if (!empty($GLOBALS['missing_card_image'])) return '';
     if ($size !== 'medium_large' || $attrs['loading'] !== 'lazy' || !str_starts_with($attrs['sizes'], 'auto, ')) throw new RuntimeException('Card images must use native responsive media and lazy sizing.');
@@ -30,6 +31,13 @@ $GLOBALS['meta'][1] = array('_luxureat_event_data' => json_encode($data), '_luxu
 $r = luxureat_event_record($post);
 check($r['en']['articleTitle'] === $post->post_title && $r['en']['title'] === $post->post_title && $r['en']['intro'] === $post->post_excerpt);
 check(str_contains($r['cardImageHtml'], 'current-7-768.webp'));
+check($r['displayPosterSrcset'] === 'poster-8.webp 768w');
+$featured_slide = $data;
+$featured_slide['featuredRoles'] = array('displayPoster');
+$featured_slide['displayPoster'] = 'old-slide';
+$GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($featured_slide);
+check(luxureat_event_record($post)['displayPosterSrcset'] === 'poster-7.webp 768w');
+$GLOBALS['meta'][1]['_luxureat_event_data'] = json_encode($data);
 $GLOBALS['missing_card_image'] = true; check(luxureat_event_record($post)['cardImageHtml'] === ''); $GLOBALS['missing_card_image'] = false;
 check($r['en']['paragraphs'] === array('Separate home introduction'));
 check($r['cardImage'] === get_the_post_thumbnail_url(1, 'full') && $r['previewImage'] === $r['cardImage'] && $r['poster'] === wp_get_attachment_url(8) && $r['calendar'] === wp_get_attachment_url(9));
