@@ -43,7 +43,7 @@ echo "PASS story native title/summary/cover, independent card media, body-free l
 function sanitize_text_field($v) { return trim(strip_tags($v)); }
 function sanitize_textarea_field($v) { return trim(strip_tags($v)); }
 function esc_url_raw($v, $protocols = array()) { return filter_var($v,FILTER_VALIDATE_URL) ? $v : ''; }
-function luxureat_cms_post($id,$lang,$kind) { return $id === 'en-story-one' && $lang==='en' && $kind==='story' ? $GLOBALS['posts'][0] : null; }
+function luxureat_cms_post($id,$lang,$kind) { return $id === $GLOBALS['meta'][1]['_luxureat_source_id'] && $lang==='en' && $kind==='story' ? $GLOBALS['posts'][0] : null; }
 require __DIR__ . '/../theme/story-editor.php';
 $GLOBALS['attachments'][7]->post_status='inherit';
 $data=json_decode($GLOBALS['meta'][1]['_luxureat_story_data'],true);$data['manual']='Keep unknown';$data['aboutPresentation']=array('labels'=>array('title'=>'About'),'divider'=>array('attachmentId'=>7,'section'=>2,'manual'=>'Keep divider'),'tour'=>array('url'=>'https://example.test/vr/','section'=>1));$GLOBALS['meta'][1]['_luxureat_story_data']=json_encode($data);
@@ -83,3 +83,20 @@ $post->post_status='draft';check(luxureat_story_card_images($other.$card,'en')==
 $GLOBALS['attachments'][7]->post_status='trash';check(luxureat_story_card_images($card,'en')==='');
 check(luxureat_story_card_images('','en')===''&&luxureat_story_card_images($other,'en')===$other);
 echo "PASS seasonal initial native cover, article title/cover instead of independent card overrides, stale candidate removal, unrelated markup preservation, idempotency and unpublished/language/media isolation.\n";
+
+function esc_attr($value) { return esc_html($value); }
+function esc_url($value) { return esc_html(esc_url_raw($value)); }
+$GLOBALS['attachments'][7]->post_status='inherit';
+$GLOBALS['meta'][1]['_luxureat_source_id']=$data['id']='en-about';
+$data['aboutPresentation']['tour']['section']=0;
+$data['aboutPresentation']['divider']['section']=0;
+$GLOBALS['meta'][1]['_luxureat_story_data']=json_encode($data);
+$post->post_title='Current｜Title & more';
+$post->post_content='<p>Lead <em>copy</em></p><h2>Section</h2><figure><img src="https://example.test/zoom.webp" alt="Photo"></figure><blockquote>Quote</blockquote>';
+$slot='<section id="test" data-about-story></section>';
+$rendered=luxureat_about_story_section($slot,'en');
+foreach (array('data-about-rendered','Current｜</span>Title &amp; more','Lead <em>copy</em>', 'data-about-image="https://example.test/zoom.webp"', 'data-about-carousel-step="1"', 'lux-about-section-divider','<iframe loading="lazy"', 'Quote') as $expected) check(str_contains($rendered,$expected));
+check(luxureat_about_story_section($rendered,'en')===$rendered&&luxureat_about_story_section($slot,'zh')===$slot);
+$post->post_password='protected';check(luxureat_about_story_section($slot,'en')===$slot);
+$post->post_password='';$post->post_status='draft';check(luxureat_about_story_section($slot,'en')===$slot);
+echo "PASS initial About markup, native labels, responsive media, zoom and carousel controls, protected and missing translations.\n";

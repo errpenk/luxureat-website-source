@@ -43,7 +43,7 @@ function get_the_date($format, $post) { return $format === 'Y年n月j日' ? '202
 function get_post_datetime($post) { return new DateTimeImmutable('2026-12-07 00:15:00+08:00'); }
 function get_the_title($post) { return $post->post_title; }
 function get_the_excerpt($post) { return $post->post_excerpt; }
-function get_the_post_thumbnail_url($id, $size) { return $GLOBALS['covers'][$id] ?? false; }
+function get_the_post_thumbnail_url($id, $size) { if ($size === 'medium' && $id === 10) return 'https://example.test/phone-thumb.webp'; return $GLOBALS['covers'][$id] ?? false; }
 function get_post_thumbnail_id($id) { return isset($GLOBALS['covers'][$id]) ? $id : 0; }
 function wp_get_attachment_image($id, $size, $icon, $attributes) { return $id ? '<img src="' . $GLOBALS['covers'][$id] . '" srcset="https://example.test/phone.webp 300w, ' . $GLOBALS['covers'][$id] . ' 1200w" sizes="' . $attributes['sizes'] . '">' : ''; }
 function wp_get_attachment_image_srcset($id, $size) { return $id ? 'https://example.test/phone.webp 300w, ' . $GLOBALS['covers'][$id] . ' 768w, https://example.test/large.webp 2000w' : false; }
@@ -164,6 +164,7 @@ $GLOBALS['meta'][10] = array('_luxureat_kind' => 'gallery', '_luxureat_lang' => 
 $GLOBALS['covers'][10] = 'https://example.test/uploads/edited-cover.webp';
 $items = luxureat_gallery_data('en');
 check(count($items) === 1 && $items[0]['src'] === 'https://example.test/uploads/current-video.mp4');
+check($items[0]['phoneThumbnail'] === 'https://example.test/phone-thumb.webp');
 check($items[0]['poster'] === 'https://example.test/uploads/body-poster.webp' && $items[0]['thumbnail'] === $GLOBALS['covers'][10]);
 check($items[0]['kind'] === 'video' && $items[0]['eventId'] === 'edited-event' && $items[0]['date'] === '2026-12-07' && $items[0]['sequence'] === 3 && $items[0]['width'] === 1280);
 check($items[0]['en']['title'] === 'Current gallery title' && $items[0]['zh']['title'] === '' && luxureat_gallery_data('zh') === array());

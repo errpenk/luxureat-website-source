@@ -113,6 +113,12 @@ foreach (array_keys($manifest['critical']) as $route) {
         if (!str_contains($view, $name . '?v=' . $manifest['versions'][$name])) throw new RuntimeException("Missing pack $name on $route");
         $bytes += $manifest['sizes'][$name];
     }
+    if (!$detail && $route !== 'index') {
+        $page_codes = explode(',', $manifest['coverage'][$group . '-heading.woff2']);
+        preg_match('/menu-heading\.woff2[^}]*unicode-range:([^}]+)/', $view, $menu);
+        if (array_intersect($page_codes, explode(',', $menu[1]))) throw new RuntimeException("Duplicate menu glyphs on $route");
+        if ($bytes - $manifest['sizes']['menu-heading.woff2'] > 230000) throw new RuntimeException("Closed-menu phone font budget exceeded for $route");
+    }
     if ($bytes > ($detail ? 700000 : 330000) || str_contains($view, 'as="font"')) throw new RuntimeException("Font packs must be bounded and fetched only for matching glyphs on $route");
 }
 if (!str_contains($article, 'reader-body.woff2?v=') || str_contains($article, 'blog-more-body.woff2')) throw new RuntimeException('Detail pages must reuse reader packs.');

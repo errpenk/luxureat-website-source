@@ -31,7 +31,7 @@ $data = array('id' => 'event-one', 'order' => 0, 'startDate' => '2026-10-01', 'e
 $GLOBALS['meta'][1] = array('_luxureat_event_data' => json_encode($data), '_luxureat_source_id' => 'event-one', '_luxureat_lang' => 'en');
 $r = luxureat_event_record($post);
 check($r['en']['articleTitle'] === $post->post_title && $r['en']['title'] === $post->post_title && $r['en']['intro'] === $post->post_excerpt);
-check(str_contains($r['cardImageHtml'], 'current-7-768.webp'));
+check(str_contains($r['cardImageHtml'], 'current-7-768.webp') && $r['cardImageMobile'] === 'poster-7-medium_large.webp');
 check($r['displayPosterSrcset'] === 'poster-8.webp 768w');
 $featured_slide = $data;
 $featured_slide['featuredRoles'] = array('displayPoster');
