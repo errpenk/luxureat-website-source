@@ -1,3 +1,4 @@
+import {buildHomeAssets} from './home-assets.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -10,6 +11,7 @@ if (themeOutput === themeSource || themeOutput.startsWith(themeSource + path.sep
 fs.mkdirSync(output, {recursive:true});
 fs.rmSync(themeOutput, {recursive:true,force:true});
 fs.cpSync(themeSource,themeOutput,{recursive:true});
+await buildHomeAssets(themeOutput);
 const functionsFile = path.join(themeOutput,'functions.php');
 const buildId = String(process.env.GITHUB_SHA || 'development').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64);
 fs.writeFileSync(functionsFile,fs.readFileSync(functionsFile,'utf8').replaceAll('__LUXUREAT_BUILD_ID__',buildId));

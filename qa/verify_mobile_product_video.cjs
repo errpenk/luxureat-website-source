@@ -46,3 +46,20 @@ function video(){
  }
  console.log('PASS mobile/desktop muted inline autoplay without controls, offscreen pause, own poster preservation and retry after browser rejection.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
+for (const mobile of [true,false]) {
+  const sources = [{media:'(max-width:640px)',dataset:{src:'phone.m4v'}},{media:'',dataset:{src:'wide.mp4'}}];
+  let dismissed;
+  const document={readyState:'complete',querySelector:()=>({addEventListener:(type,cb)=>{assert.equal(type,'close');dismissed=cb;}})};
+  const hero=video();hero.matches=()=>true;hero.querySelectorAll=()=>sources;
+  const context={window:{},document,luxIsMobile:mobile,matchMedia:()=>({matches:mobile}),hero,Promise};
+  vm.runInNewContext(block+';initLuxVideo(hero)',context);
+  assert.equal(hero.plays,0);
+  assert.equal(hero.loads,0);
+  document.querySelector=()=>null;
+  dismissed();
+  assert.equal(hero.src,mobile?'phone.m4v':'wide.mp4');
+  assert.equal(hero.loads,1);
+  assert.equal(hero.plays,1);
+  assert(sources.every(source=>!source.src));
+}
