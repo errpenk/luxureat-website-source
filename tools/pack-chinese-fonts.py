@@ -81,7 +81,8 @@ def main():
         if role == 'heading':
             menu = set().union(*(p['menu-heading'] for p in pages.values())) - shared
             build(role, menu, 'menu-heading.woff2', manifest)
-            shared.update(menu)
+            # Keep overlapping page glyphs in the route pack. The menu
+            # range is narrowed at render time for these landing pages.
         readers = set()
         for key, page in pages.items():
             top = set(page['top-' + role])
@@ -100,6 +101,8 @@ def main():
                 build(role, original | top, name, manifest)
                 assert original <= set(TTFont(root / name).getBestCmap())
             build(role, rest - top - original - shared, key + '-more-' + role + '.woff2', manifest)
+        if role == 'heading':
+            readers.difference_update(menu)
         build(role, readers - shared, 'reader-' + role + '.woff2', manifest)
     file.write_text(json.dumps(manifest, indent=2) + '\n')
 

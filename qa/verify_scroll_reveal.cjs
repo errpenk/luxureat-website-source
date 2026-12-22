@@ -26,7 +26,7 @@ function node({parent = null, reader = false, protectedUI = false, protectedChil
   };
   return element;
 }
-function run({product = false, reduced = false, supported = true, height = 800, editorial = false} = {}) {
+function run({phone = false, product = false, reduced = false, supported = true, height = 800, editorial = false} = {}) {
   const card = node({controlChild: true, tag:"h2"}), text = node({tag:"p"}), nested = node({parent: card, tag:"p"}), offscreen = node({top: height + 100, tag:"p"});
   const ui = node({protectedUI: true}), timeline = node({protectedUI: true}), portrait = node({protectedUI: true});
   const large = node({height: height * 2}), largeText = node({parent: large, tag:"p"}), hidden = node({width: 0});
@@ -50,13 +50,16 @@ function run({product = false, reduced = false, supported = true, height = 800, 
       return [area];
     },
   };
-  const context = {document, window: supported ? {IntersectionObserver: true} : {}, matchMedia: () => ({matches: reduced}),
+  const context = {document, window: supported ? {IntersectionObserver: true} : {}, matchMedia: query => ({matches: query.includes("max-width") ? phone : reduced}),
     getComputedStyle: element => ({position: element.position, backgroundAttachment: element.backgroundAttachment}),
     MutationObserver: class {constructor(callback){context.mutate=callback;}observe(){}},
     IntersectionObserver: class {constructor(callback, options) {this.callback = callback; this.options = options; this.targets = []; observers.push(this);} observe(element) {this.targets.push(element);}}};
   vm.runInNewContext(block + '\ninitLuxScrollReveal();', context);
   return {context, card, text, nested, offscreen, ui, timeline, portrait, large, largeText, hidden, uiContainer, image, video, backdrop, sticky, tallText, fixedBackground, sourcing, market, bodyClasses, observers};
 }
+const phone = run({phone:true});
+assert.equal(phone.observers.length, 1, 'Only the dedicated timeline observer remains on phones');
+assert(!phone.image.classes.has('lux-section-motion') && !phone.text.classes.has('lux-section-motion'));
 for (const height of [800, 900]) {
   const r = run({height}), motion = r.observers.at(-1);
   assert.equal(motion.options.rootMargin, "0px", "Never fade text while it is still within the reading viewport");
