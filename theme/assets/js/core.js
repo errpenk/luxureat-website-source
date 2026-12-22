@@ -495,10 +495,23 @@ document.querySelectorAll(".lux-welcome [data-welcome-pending]").forEach(control
   banner.hidden = Boolean(luxGetCookieConsent());
 })();
 
-// Keep native image loading and the first exhibition cards intact. Extra
-// lookahead can wait for the visible photo, or resume on immediate dismissal.
+// Do not measure, clone or prefetch sections while they are offscreen and
+// inert behind the phone dialog. Resume on close or a switch to wide layout.
 const luxAfterWelcomePhoto = (start) => {
   const dialog = document.querySelector("body.lux-home-page > dialog.lux-welcome[open]");
+  if (dialog?.dataset?.atTop !== undefined) {
+    const phone = matchMedia("(max-width: 720px)");
+    if (phone.matches) {
+      const resume = () => {
+        dialog.removeEventListener("close", resume);
+        phone.removeEventListener("change", resume);
+        start();
+      };
+      dialog.addEventListener("close", resume);
+      phone.addEventListener("change", resume);
+      return;
+    }
+  }
   const photo = dialog?.querySelector(".lux-welcome-card > img");
   if (!photo || photo.complete) return start();
   const resume = () => {
