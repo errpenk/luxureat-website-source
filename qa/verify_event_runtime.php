@@ -78,10 +78,12 @@ $GLOBALS['posts'] = array();
 foreach (range(1,4) as $i) {
     $item = clone $post; $item->ID = 100 + $i; $GLOBALS['posts'][] = $item;
     $event = $data; $event['id'] = 'sample-' . $i; $event['startDate'] = '2026-10-0' . $i; $event['en']['cardTitle'] = 'Card & ' . $i;
+    if ($i === 4) $event['featuredRoles'] = array('poster', 'cardImage');
     $GLOBALS['meta'][$item->ID] = array('_luxureat_event_data'=>json_encode($event),'_luxureat_source_id'=>$event['id'],'_luxureat_lang'=>'en');
 }
 $placeholder = '<section class="lux-home-exhibitions" data-recent-exhibition-strip></section>';
 $initial = luxureat_home_exhibition_strip($placeholder,'en');
+check(substr_count($initial, 'data-full-poster') === 1);
 check(substr_count($initial,'class="lux-home-exhibition-card"')===4 && strpos($initial,'Card &amp; 4') < strpos($initial,'Card &amp; 1'));
 check(substr_count($initial,'loading="eager"')===3 && substr_count($initial,'loading="lazy"')===1 && str_contains($initial,'current-7-300.webp 300w'));
 check(str_contains($initial,'sizes="(max-width: 600px) 240px, 300px"') && str_contains($initial,'/en/brand/#event-sample-4'));
