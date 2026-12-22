@@ -45,17 +45,17 @@ $pages = array();
 $hooks['deleted_post'][0](2);
 check(!luxureat_migration_pages() && !luxureat_migration_pages() && $queries['page'] === 3, 'Empty index reused');
 
-$blocks = array(fixture(3), fixture(4, 'en'), fixture(5, 'zh', 'draft'), fixture(6, 'zh', 'publish', 'pw'), fixture(7), fixture(8));
-foreach (array(3=>'header-logo', 4=>'header-logo', 5=>'newsletter', 6=>'footer-contact', 7=>'footer-brand', 8=>'footer-brand') as $id=>$role) {
+$blocks = array(fixture(3), fixture(4, 'en'), fixture(5, 'zh', 'draft'), fixture(6, 'zh', 'publish', 'pw'), fixture(7), fixture(8), fixture(9));
+foreach (array(3=>'header-logo', 4=>'header-logo', 5=>'newsletter', 6=>'footer-contact', 7=>'footer-brand', 8=>'footer-brand', 9=>'seasonal-welcome') as $id=>$role) {
     $fields[$id]['_luxureat_shared_role'] = $role;
 }
-luxureat_shared_payload('zh');
+check(luxureat_shared_payload('zh')['welcomeHtml'] === 'fixture-9', 'Welcome shares the language lookup');
 check(luxureat_shared_html('header-logo', 'zh') === 'fixture-3', 'Correct language');
 foreach (array('newsletter', 'footer-contact', 'footer-social', 'footer-bottom', 'footer-brand') as $role) {
     check(luxureat_shared_html($role, 'zh') === '', 'No draft, protected, missing or ambiguous block');
 }
 check($queries['wp_block'] === 1 && luxureat_shared_post('newsletter', 'zh', false)->ID === 5, 'One lookup, separate editor access');
-luxureat_shared_payload('en');
+check(luxureat_shared_payload('en')['welcomeHtml'] === '', 'No cross-language welcome fallback');
 check(luxureat_shared_html('header-logo', 'en') === 'fixture-4' && $queries['wp_block'] === 2, 'Separate language index');
 $blocks[0] = fixture(3, 'zh', 'private');
 $hooks['clean_post_cache'][0](3);
