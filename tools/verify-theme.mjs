@@ -45,3 +45,17 @@ for (const selector of ['.lux-event-frame', '.lux-partnership-lightbox', '.lux-a
 }
 assert(read('.htaccess').includes('Cache-Control') && !read('.htaccess').includes('html|php'), 'Only cache theme assets.');
 console.log('PASS first viewport styles, shared interactions and static cache bundle.');
+
+const blogBase = read('blog-base.css');
+const blogReader = read('blog-reader.css');
+for (const selector of ['.lux-welcome-card', '.lux-academy-page', '.lux-academy-card', '.lux-reader-copy', '.lux-reader-related-grid', '.lux-reader-related-media', '.lux-search', '.lux-footer']) {
+  assert(blogReader.includes(selector), 'Missing blog listing or dialog style ' + selector);
+}
+assert(!blogReader.includes('.lux-home-hero{') && !blogReader.includes('.lux-product-catalog:not(.is-list){'));
+assert(blogBase.length > 0 && blogBase.length + blogReader.length < 280000, 'Bound the blog CSS payload');
+for (const lang of ['en', 'zh']) {
+  const page = read('pages/' + lang + '/blog.php');
+  assert(page.includes('luxureat_prepare_blog_styles()') && page.includes("luxureat_blog_styles('base')"));
+  assert(!read('layouts/' + lang + '/blog.php').includes('luxureat_prepare_blog_styles()'));
+}
+console.log('PASS blog listing styles and reader isolation.');

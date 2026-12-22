@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const block = source.slice(source.indexOf('const luxNativeLazyImages ='), source.indexOf('window.luxReaderLoadError ='));
 let intersect, resize, mutate, options;
-const image = (width, srcset='small.webp 300w, full.webp 1600w') => ({loading:'lazy', sizes:'auto, 100vw', srcset, getBoundingClientRect:()=>({width}), querySelectorAll:()=>[], matches:()=>true});
+const image = (width, srcset='small.webp 300w, full.webp 1600w') => ({loading:'lazy', sizes:'auto, 100vw', srcset, closest:()=>null, getBoundingClientRect:()=>({width}), querySelectorAll:()=>[], matches:()=>true});
 const images = [image(90), image(360), image(0), image(180, '')];
 const observed=[], stopped=[], sizesObserved=[], sizesStopped=[];
 class Element {}
@@ -99,11 +99,12 @@ for (const mode of ['close','change']) {
 }
 console.log('PASS phone lookahead resumes once on dismissal or rotation.');
 
-for (const save of [false,true]) {
+for (const phone of [false,true]) for (const save of [false,true]) {
   const panel={}, observers=[], next=image(674), related=image(302), hero=image(483), card=image(414);
   for (const img of [next,related,hero,card]) {
     img.closest = selector => {
       if (img===card) return null;
+      if (selector==='.lux-academy-reader' && phone) return {};
       if (selector==='.lux-reader-body') return panel;
       if (selector==='.lux-reader-related-media' && img===related) return {};
       if (selector.includes('.lux-reader-hero') && img===hero) return {};
@@ -112,7 +113,7 @@ for (const save of [false,true]) {
   }
   let onMutation;
   vm.runInNewContext(block,{
-    luxAfterWelcomePhoto:start=>start(),luxPhoneLookahead:false,luxIsMobile:false,luxSaveData:save,
+    luxAfterWelcomePhoto:start=>start(),luxPhoneLookahead:phone && !save,luxIsMobile:phone,luxSaveData:save,
     document:{body:{},querySelectorAll:()=>[next,related,hero,card]},window:{IntersectionObserver:true},Element,
     IntersectionObserver:class {
       constructor(fn,config){observers.push(this);this.fn=fn;this.config=config;this.images=new Set();}
@@ -130,27 +131,34 @@ for (const save of [false,true]) {
   assert.equal(local.config.root,panel);
   assert(local.images.has(next) && !observers[0].images.has(next));
   assert.equal(hero.fetchPriority,'high');
-  assert.equal(related.loading,'eager');assert.equal(related.fetchPriority,'high');assert.equal(related.sizes,'300px');
+  if (phone) {
+    assert.equal(local.config.rootMargin,'400px 0px 1200px');
+    assert(local.images.has(related));
+    assert.equal(related.loading,'lazy');
+    local.fn([{target:related,isIntersecting:true}],local);
+  } else assert.equal(related.fetchPriority,'high');
+  assert.equal(related.loading,'eager');assert.equal(related.sizes,'300px');
   local.fn([{target:next,isIntersecting:true}],local);
   assert.equal(next.loading,'eager');assert.equal(next.sizes,'674px');
   onMutation([{addedNodes:[],removedNodes:[Object.assign(new Element(),{querySelectorAll:()=>[hero,next]})]}]);
   assert.equal(local.images.size,0);
 }
-console.log('PASS desktop panel lookahead, thumbnail priorities, cleanup and reduced-data fallback.');
+console.log('PASS phone article and desktop panel lookahead, thumbnail priorities, cleanup and reduced-data fallback.');
 
 const priority=source.slice(source.indexOf('window.luxPrioritizeReaderImages ='),source.indexOf('const luxNativeLazyImages ='));
-for (const mode of ['complete','error','timeout','cached','en','save','phone','related']) {
+for (const mode of ['complete','error','timeout','cached','en','save','phone','related','phoneArticle']) {
  const imgs=Array.from({length:3},()=>Object.assign(new EventTarget(),{complete:mode==='cached'}));
  const classes=new Set();
  if(mode==='related') imgs.forEach(i=>i.complete=true);
  const thumbnail=Object.assign(new EventTarget(),{complete:false});
- const article={querySelectorAll:selector=>selector==='.lux-reader-related-media img'?(mode==='related'?[thumbnail]:[]):imgs,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}};
+ const article={matches:selector=>mode==='phoneArticle' && selector==='.lux-academy-reader',querySelectorAll:selector=>selector==='.lux-reader-related-media img'?(['related','phoneArticle'].includes(mode)?[thumbnail]:[]):imgs,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}};
  let timeout;
  const c={window:{},document:{documentElement:{lang:mode==='en'?'en':'zh-CN'}},luxSaveData:mode==='save',
-  matchMedia:()=>({matches:mode!=='phone'}),setTimeout:(fn,delay)=>{assert(delay<=2500);timeout=fn;},clearTimeout:()=>{timeout=null;}};
+  matchMedia:()=>({matches:!mode.startsWith('phone')}),setTimeout:(fn,delay)=>{assert(delay<=2500);timeout=fn;},clearTimeout:()=>{timeout=null;}};
  vm.runInNewContext(priority,c);
  c.window.luxPrioritizeReaderImages(article,'img');
  assert.equal(imgs[2].fetchPriority,undefined);
+ if (mode==='phoneArticle') assert.equal(thumbnail.fetchPriority,undefined);
  if (['cached','en','save','phone'].includes(mode)) {assert.equal(classes.size,0);assert(!timeout);continue;}
  if (mode==='related') {
   assert.equal(thumbnail.fetchPriority,'high');assert.equal(classes.size,1);

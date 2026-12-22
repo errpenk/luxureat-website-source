@@ -44,7 +44,8 @@ vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;'
  c.luxSaveData=true;c.warm('/save-data');assert.equal(requests,6,'Do not warm content on data-saving connections');
  c.luxSaveData=false;c.innerHeight=800;
  let observed=0, onLoad;
- c.document={body:{},readyState:'loading',querySelectorAll:()=>[{}]};
+ const welcome=new EventTarget();
+ c.document={body:{},readyState:'loading',querySelector:()=>welcome,querySelectorAll:()=>[{}]};
  c.addEventListener=(type,callback)=>{assert.equal(type,'load');onLoad=callback;};
  c.window.IntersectionObserver=true;
  c.IntersectionObserver=class {constructor(callback){c.intersect=callback;}observe(){observed++;}unobserve(){}};
@@ -53,7 +54,10 @@ vm.createContext(c);vm.runInContext(code+'\nglobalThis.warm=luxPrefetchContent;'
  c.luxContentTriggerSelector='[data-reader-open]';
  const start=source.indexOf("if (!luxSaveData && 'IntersectionObserver' in window)");
  vm.runInContext(source.slice(start,source.indexOf('const luxCoreUrl =',start)),c);
- assert.equal(observed,0,'Speculative bodies wait for initial images');onLoad();assert.equal(observed,1);
+ assert.equal(observed,0,'Speculative bodies wait for initial images');onLoad();
+ assert.equal(observed,0,'Do not warm articles hidden by the welcome dialog');
+ welcome.dispatchEvent(new Event('close'));welcome.dispatchEvent(new Event('close'));
+ assert.equal(observed,1);
  c.intersect([{target:{url:'/scrolled-away',isConnected:true,getBoundingClientRect:()=>({top:5000,bottom:5050})},isIntersecting:true}]);
  assert.equal(requests,6,'Skip queued cards that have scrolled away');
  c.intersect([{target:{url:'/nearby',isConnected:true,getBoundingClientRect:()=>({top:100,bottom:150})},isIntersecting:true}]);

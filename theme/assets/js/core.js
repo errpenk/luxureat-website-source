@@ -103,11 +103,21 @@ if (!luxSaveData && 'IntersectionObserver' in window) {
     if (root.matches?.(luxContentTriggerSelector)) observer.observe(root);
     root.querySelectorAll(luxContentTriggerSelector).forEach(trigger => observer.observe(trigger));
   };
-  if (document.readyState === 'complete') observe(document);
-  else addEventListener('load', () => observe(document), {once:true});
-  new MutationObserver(records => records.forEach(({addedNodes}) => addedNodes.forEach(node => {
-    if (document.readyState === 'complete' && node instanceof Element) observe(node);
-  }))).observe(document.body, {childList:true, subtree:true});
+  const start = () => {
+    observe(document);
+    new MutationObserver(records => records.forEach(({addedNodes}) => addedNodes.forEach(node => {
+      if (node instanceof Element) observe(node);
+    }))).observe(document.body, {childList:true, subtree:true});
+  };
+  const afterLoad = () => {
+    // Background requests for unopened articles must not compete with the
+    // first visit photo. Re-scan on close, including any newly inserted cards.
+    const welcome = document.querySelector('.lux-academy-page > dialog.lux-welcome[open]');
+    if (welcome) welcome.addEventListener('close', start, {once:true});
+    else start();
+  };
+  if (document.readyState === 'complete') afterLoad();
+  else addEventListener('load', afterLoad, {once:true});
 }
 
 const luxCoreUrl = new URL(document.currentScript.src);
@@ -606,11 +616,14 @@ if ("IntersectionObserver" in window) {
 // once. Keep the page fonts in use and give the first photos a short head
 // start before allowing the long-tail font fallbacks to compete with them.
 window.luxPrioritizeReaderImages = (article, selector) => {
-  if (!article || luxSaveData || !matchMedia("(min-width: 1024px)").matches) return;
+  if (!article || luxSaveData) return;
+  const desktop = matchMedia("(min-width: 1024px)").matches;
+  if (!desktop && !article.matches(".lux-academy-reader")) return;
   // Cached body photos must not release the font queue while the three
   // recommendation images are still starting.
   const lead = Array.from(article.querySelectorAll(selector)).slice(0, 2);
-  const related = Array.from(article.querySelectorAll(".lux-reader-related-media img")).slice(0, 3);
+  // On narrow layouts further reading is several screens below the lead.
+  const related = desktop ? Array.from(article.querySelectorAll(".lux-reader-related-media img")).slice(0, 3) : [];
   const images = [...lead, ...related].filter(image => !image.complete);
   if (!images.length) return;
   images.forEach(image => { image.fetchPriority = "high"; });
@@ -668,8 +681,11 @@ if ("IntersectionObserver" in window) {
     if (root.matches?.(luxNativeLazyImages)) images.push(root);
     images.forEach(image => {
       if (image.srcset) imageSizes?.observe(image);
-      const panel = !luxPhoneLookahead && !luxSaveData && image.closest(".lux-reader-body");
-      if (panel && image.closest(".lux-reader-related-media")) {
+      // A viewport observer cannot look past the dialog's scroll clip.
+      // On phones only extend the article reader, leaving galleries untouched.
+      const phoneArticle = luxPhoneLookahead && image.closest(".lux-academy-reader");
+      const panel = !luxSaveData && (!luxPhoneLookahead || phoneArticle) && image.closest(".lux-reader-body");
+      if (panel && !phoneArticle && image.closest(".lux-reader-related-media")) {
         // Low-priority requests can starve behind dozens of font shards.
         image.fetchPriority = "high";
         loadImage(image);
@@ -677,7 +693,8 @@ if ("IntersectionObserver" in window) {
       }
       if (panel && image.closest(".lux-product-thumbs, .lux-reader-hero")) image.fetchPriority = "high";
       if (panel && !readerObservers.has(panel)) {
-        readerObservers.set(panel, new IntersectionObserver(loadNearbyImages, {root: panel, rootMargin: "700px 0px 1900px"}));
+        const rootMargin = phoneArticle ? "400px 0px 1200px" : "700px 0px 1900px";
+        readerObservers.set(panel, new IntersectionObserver(loadNearbyImages, {root: panel, rootMargin}));
       }
       const observer = panel ? readerObservers.get(panel) : nativeImageObserver;
       imageObservers.set(image, observer);
