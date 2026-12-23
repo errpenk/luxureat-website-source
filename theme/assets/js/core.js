@@ -168,15 +168,9 @@ const luxGetCookieConsent = () => {
   return null;
 };
 document.documentElement.dataset.luxCookieConsent = luxGetCookieConsent() || "unset";
-// Keep the device opt-out independent from the visitor's consent preference.
-const luxAnalyticsExcluded = () => {
-  if (document.querySelector('meta[name="lux-analytics-staff"]')) return true;
-  try { return localStorage.getItem("luxureat_team_exclude_v1") === "1"; }
-  catch { return false; }
-};
 let luxAnalyticsLoaded = false;
 const loadAnalytics = () => {
-  if (!luxDelayedAnalytics || luxAnalyticsLoaded || luxAnalyticsExcluded() || luxGetCookieConsent() !== "analytics") return;
+  if (!luxDelayedAnalytics || luxAnalyticsLoaded || luxGetCookieConsent() !== "analytics") return;
   luxAnalyticsLoaded = true;
   for (const source of luxDelayedAnalytics.content.querySelectorAll("script")) {
     const script = document.createElement("script");
@@ -196,25 +190,8 @@ const loadAnalytics = () => {
     }
   }
 };
-// Enrich one existing event per action. Only a server-confirmed form is a lead.
-const luxInquiryStages = new Map([
-  ["contact_click", "entry"], ["quote_click", "entry"],
-  ["contact_start", "start"], ["quote_start", "start"],
-  ["contact_submit", "submit"], ["quote_submit", "submit"],
-  ["contact_submit_failure", "failure"], ["quote_submit_failure", "failure"],
-  ["generate_lead", "success"],
-  ["wechat_contact_open", "entry"], ["wechat_id_copy", "intent"],
-  ["wechat_qr_expand", "intent"], ["contact_phone_click", "intent"], ["contact_email_click", "intent"],
-]);
 window.luxTrack = (eventName, params = {}) => {
-  if (luxAnalyticsExcluded() || luxGetCookieConsent() !== "analytics") return;
-  const stage = luxInquiryStages.get(eventName);
-  if (stage) {
-    const method = eventName.startsWith("wechat_") ? "wechat"
-      : eventName === "contact_phone_click" ? "phone" : eventName === "contact_email_click" ? "email"
-      : params.inquiry_form === "b2b_quote" || eventName.startsWith("quote_") ? "b2b_quote" : "contact";
-    params = {...params, inquiry_stage: stage, inquiry_method: method};
-  }
+  if (luxGetCookieConsent() !== "analytics") return;
   try {
     loadAnalytics();
     if (typeof window.gtag === "function") window.gtag("event", eventName, params);
@@ -239,7 +216,7 @@ const luxInquiryAttribution = (() => {
     try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep this page usable. */ }
   };
   const resolve = () => {
-    if (luxAnalyticsExcluded() || luxGetCookieConsent() !== "analytics") { clear(); return null; }
+    if (luxGetCookieConsent() !== "analytics") { clear(); return null; }
     const now = Date.now();
     if (visit && now - visit.time < 1800000) return visit;
     let previous, ref;
@@ -318,18 +295,6 @@ document.addEventListener("click", (event) => {
   if (!link || link.hasAttribute("download") || link.closest("#wpadminbar, [hreflang], .lux-language-switch")) return;
   let url;
   try { url = new URL(link.href, location.origin); } catch { return; }
-  if (url.protocol === "tel:" || url.protocol === "mailto:") {
-    if (!url.pathname) return;
-    const placement = link.closest("footer, .lux-footer") ? "footer"
-      : link.closest("header, nav, .lux-header") ? "navigation"
-      : /^\/(?:en\/)?contact\/?$/.test(location.pathname) ? "contact_page" : "content";
-    // Never submit the destination, subject, body, or any free text.
-    window.luxTrack(url.protocol === "tel:" ? "contact_phone_click" : "contact_email_click", {
-      ...luxInquiryAttribution.current(), cta_location: placement,
-      page_language: document.documentElement.lang.startsWith("zh") ? "zh" : "en",
-    });
-    return;
-  }
   if (url.origin !== location.origin) return;
   const path = url.pathname.replace(/^\/en\//, "/").replace(/\/$/, "");
   const quote = path === "/cooperation" && /^#inquiry(?:&|$)/.test(url.hash);
