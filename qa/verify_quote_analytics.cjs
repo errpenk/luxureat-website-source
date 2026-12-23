@@ -3,12 +3,12 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');
 const analytics = core.slice(core.indexOf('const luxDelayedAnalytics ='), core.indexOf('if (luxDelayedAnalytics) {'));
-function browser(consent = 'analytics', inline = '', {store,path,search,referrer,agent}={}) {
+function browser(consent = 'analytics', inline = '', {store,path,search,referrer,agent,team,staff}={}) {
   const listeners = {}, appended = [], queue = [];
   const loader = {src: 'https://www.googletagmanager.com/gtag/js?id=G-TEST123', attributes: [{name:'src', value:'https://www.googletagmanager.com/gtag/js?id=G-TEST123'}], textContent:''};
   const scripts = [loader, ...(inline ? [{attributes:[], textContent:inline}] : [])];
   const template = {content:{querySelectorAll:()=>scripts,querySelector:()=>loader}};
-  const c = {URL, URLSearchParams, Date, Set, JSON, Number, encodeURIComponent, decodeURIComponent, location:{origin:'https://example.test',pathname:'/product/',protocol:'https:',hash:'#inquiry&sku=TEST-001&format=125%20g&product=Private%20customer%20notes'}, localStorage:{getItem:()=>consent,setItem(){}}, window:{}, document:{cookie:'',documentElement:{lang:'en',dataset:{}},querySelector:()=>template,addEventListener:(name, fn)=>(listeners[name] ||= []).push(fn),createElement:()=>({setAttribute(name,value){this[name]=value;}}),head:{appendChild(script){appended.push(script);if(!script.src && script.textContent)vm.runInContext(script.textContent,c);}}}};
+  const c = {URL, URLSearchParams, Date, Set, JSON, Number, encodeURIComponent, decodeURIComponent, location:{origin:'https://example.test',pathname:'/product/',protocol:'https:',hash:'#inquiry&sku=TEST-001&format=125%20g&product=Private%20customer%20notes'}, localStorage:{getItem:key=>key==="luxureat_team_exclude_v1"?(team?"1":null):consent,setItem(){}}, window:{}, document:{cookie:'',documentElement:{lang:'en',dataset:{}},querySelector:key=>key.startsWith('meta[')?staff:template,addEventListener:(name, fn)=>(listeners[name] ||= []).push(fn),createElement:()=>({setAttribute(name,value){this[name]=value;}}),head:{appendChild(script){appended.push(script);if(!script.src && script.textContent)vm.runInContext(script.textContent,c);}}}};
   c.sessionStorage=store;
   if(path)c.location.pathname=path;
   c.location.search=search||'';c.document.referrer=referrer||'';c.window.navigator={userAgent:agent||''};
@@ -36,7 +36,7 @@ function click(browser, href, css='', quoteLocation='', isTrusted=true,product='
   for (const listener of browser.listeners.click) listener({isTrusted, target:{closest:s=>s==='a[href]'?link:null}});
 }
 click(b,'https://example.test/cooperation/#inquiry&sku=TEST-001&format=50g&product=Private%20customer%20notes','','related_products');
-assert.deepEqual(b.events().at(-1),['quote_click',{inquiry_source:'direct_unknown',product_sku:'TEST-001',product_format:'50g',inquiry_form:'b2b_quote',cta_location:'related_products',page_language:'en'}]);
+assert.deepEqual(b.events().at(-1),['quote_click',{inquiry_stage:'entry',inquiry_method:'b2b_quote',inquiry_source:'direct_unknown',product_sku:'TEST-001',product_format:'50g',inquiry_form:'b2b_quote',cta_location:'related_products',page_language:'en'}]);
 assert(!JSON.stringify(b.events()).includes('Private customer'));
 for (const [url,css,label,kind] of [
   ['/en/cooperation/#inquiry','.lux-contact-b2b-cta','contact_page','quote'],
@@ -51,9 +51,32 @@ for (const [url,css,label,kind] of [
   assert.equal(test.events()[0][1].inquiry_form, kind==='quote'?'b2b_quote':'contact');
 }
 const skip=browser();
-for(const href of ['https://other.invalid/cooperation/#inquiry','/cooperation/','/product/','/contact/#other','mailto:fixture@example.test','tel:0']) click(skip,href);
+for(const href of ['https://other.invalid/cooperation/#inquiry','/cooperation/','/product/','/contact/#other']) click(skip,href);
 click(skip,'/contact/','','',false);
 assert.equal(skip.events().length,0);
+for (const options of [{staff:true},{team:true}]) {
+  const internal=browser('analytics','',options);
+  vm.runInContext('loadAnalytics()', internal.c);
+  click(internal,'/contact/');
+  internal.c.window.luxTrack('generate_lead');
+  assert.equal(internal.appended.length,0);
+  assert.equal(internal.events().length,0);
+  assert.deepEqual(Object.keys(internal.c.window.luxInquiryContext()),[]);
+}
+for (const [prefix, method] of [['tel:','phone'],['mailto:','email']]) {
+  for (const consent of ['analytics','necessary']) {
+    const test=browser(consent);
+    click(test,prefix+'private@example.test?body=private');
+    assert.equal(test.events().length,consent==='analytics'?1:0);
+    if(consent==='analytics') {
+      const [name,data]=test.events()[0];
+      assert.equal(name,'contact_'+method+'_click');
+      assert.equal(data.inquiry_method,method);
+      assert.equal(data.inquiry_stage,'intent');
+      assert.ok(!JSON.stringify(data).includes('private'));
+    }
+  }
+}
 const preserved=browser('analytics','window.dataLayer = []; window.gtag = function(){ window.dataLayer.push(arguments); }; window.gtag("config", "G-NATIVE", {native_setting:true});');
 preserved.c.window.luxTrack('quote_click');
 assert.equal(preserved.appended.length,2);assert.equal(preserved.c.window.dataLayer[0][1],'G-NATIVE');assert.equal(preserved.c.window.dataLayer.length,2);
@@ -179,6 +202,10 @@ function formHarness({valid=true, kind='quote', mode='success', config=true, pen
       assert.equal(f.state.reset,1);
       assert.deepEqual(analytics.events().map(x=>x[0]),consent==='analytics'?[kind+'_start',kind+'_submit','generate_lead']:[]);
       if(consent!=='analytics')assert.equal(analytics.appended.length,0);
+      else {
+        assert.deepEqual(analytics.events().map(([,p])=>p.inquiry_stage),['start','submit','success']);
+        assert.ok(analytics.events().every(([,p])=>p.inquiry_method===formId));
+      }
     }
     const blocked=formHarness({...opts,tracker(){throw Error('blocked');},attribution(){throw Error('storage blocked');}});await blocked.submit();
     assert.equal(blocked.state.reset,1);
@@ -221,7 +248,7 @@ async function checkWechat(consent, deny = false) {
     assert.equal(status.textContent,'');
   }
   assert.deepEqual(page.events(),!deny && consent==='analytics'
-    ? [['wechat_id_copy',{inquiry_source:'wechat',cta_location:'product_page',page_language:'en',inquiry_product:'example'}]] : []);
+    ? [['wechat_id_copy',{inquiry_stage:'intent',inquiry_method:'wechat',inquiry_source:'wechat',cta_location:'product_page',page_language:'en',inquiry_product:'example'}]] : []);
 }
 Promise.all([checkWechat(null),checkWechat('necessary'),checkWechat('analytics'),checkWechat('analytics',true)])
   .catch(error=>{console.error(error);process.exitCode=1;});
