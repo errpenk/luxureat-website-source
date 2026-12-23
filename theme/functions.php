@@ -219,6 +219,7 @@ require_once __DIR__ . '/media-cache.php';
 require_once __DIR__ . '/knowledge-feed.php';
 require_once __DIR__ . '/search-submissions.php';
 require_once __DIR__ . '/inquiry-log.php';
+require_once __DIR__ . '/team-analytics.php';
 add_action('after_setup_theme', function () { add_theme_support('post-thumbnails'); });
 // Site search uses the native page excerpt. Let editors maintain it alongside the page.
 add_action('init', function () { add_post_type_support('page', 'excerpt'); });
@@ -1309,10 +1310,13 @@ function luxureat_static_filter_plugin_style($html, $handle) {
 add_filter('style_loader_tag', 'luxureat_static_filter_plugin_style', PHP_INT_MAX, 2);
 
 function luxureat_static_delay_analytics($tag, $handle, $src) {
+    if ($handle !== 'google_gtagjs' && strpos($handle, 'googlesitekit-events-provider-') !== 0) return $tag;
+    if (luxureat_analytics_staff()) return '';
+    if ($handle !== 'google_gtagjs') return $tag;
     $path = luxureat_static_current_path();
     $aliases = luxureat_static_aliases();
     $path = isset($aliases[$path]) ? $aliases[$path] : ($path === '' ? 'zh' : $path);
-    if ($handle === 'google_gtagjs' && isset(luxureat_static_routes()[$path])) {
+    if (isset(luxureat_static_routes()[$path]) || is_404() || !empty($GLOBALS['luxureat_not_found'])) {
         return '<template data-lux-analytics-scripts>' . $tag . '</template>';
     }
     return $tag;
