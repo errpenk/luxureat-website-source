@@ -18,6 +18,7 @@
     "verify_collection_pages",
     "verify_legacy_media",
     "verify_shared_content",
+    "verify_footer_friends",
     "verify_request_reads",
     "verify_route_refresh",
     "verify_page_backgrounds",
