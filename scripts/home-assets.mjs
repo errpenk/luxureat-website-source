@@ -84,4 +84,11 @@ export async function buildHomeAssets(dir) {
   const core = 'assets/js/core.js';
   const output = await minify(read(core), {compress:false, mangle:false, format:{comments:'some'}});
   write(core, output.code);
+
+  // The guide lives in a shadow root. Ship its styles with the deferred
+  // script so the first tap doesn't depend on a second round trip.
+  const guide = 'assets/js/purchase-guide.js';
+  const sheet = compact(postcss.parse(read('assets/css/purchase-guide.css')));
+  const bundle = await minify(read(guide), {compress:{global_defs:{__LUXUREAT_GUIDE_CSS__:sheet}}});
+  write(guide, bundle.code);
 }

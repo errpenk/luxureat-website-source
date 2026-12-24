@@ -56,6 +56,10 @@ window.luxFetchProduct = async (url, options) => {
     await new Promise(resolve => setTimeout(resolve, delays[attempt]));
   }
 };
+// The native welcome loses [open] just before its close event. Keep it as
+// the gate until that handler removes it and opens any automatic guide.
+const luxFirstVisitDialog = page => document.querySelector(`${page} > dialog.lux-welcome`) ||
+  document.querySelector(`${page} > #purchase-tab[data-auto-at-top]`)?.shadowRoot?.querySelector('#purchase[open]');
 const luxContentTriggerSelector = '[data-reader-open], [data-reader-related], [data-event-open], [data-news-open]';
 const luxContentTriggerUrl = (trigger) => {
   if (!trigger || !window.LUXUREAT_WP_CONTENT) return '';
@@ -112,8 +116,8 @@ if (!luxSaveData && 'IntersectionObserver' in window) {
   const afterLoad = () => {
     // Background requests for unopened articles must not compete with the
     // first visit photo. Re-scan on close, including any newly inserted cards.
-    const welcome = document.querySelector('.lux-academy-page > dialog.lux-welcome[open]');
-    if (welcome) welcome.addEventListener('close', start, {once:true});
+    const dialog = luxFirstVisitDialog('body.lux-academy-page');
+    if (dialog) dialog.addEventListener('close', afterLoad, {once:true});
     else start();
   };
   if (document.readyState === 'complete') afterLoad();
@@ -511,14 +515,15 @@ document.querySelectorAll(".lux-welcome [data-welcome-pending]").forEach(control
 // Do not measure, clone or prefetch sections while they are offscreen and
 // inert behind the phone dialog. Resume on close or a switch to wide layout.
 const luxAfterWelcomePhoto = (start) => {
-  const dialog = document.querySelector("body.lux-home-page > dialog.lux-welcome[open]");
-  if (dialog?.dataset?.atTop !== undefined) {
+  const dialog = luxFirstVisitDialog("body.lux-home-page");
+  if (dialog?.dataset?.atTop !== undefined || dialog?.id === "purchase") {
     const phone = matchMedia("(max-width: 720px)");
     if (phone.matches) {
-      const resume = () => {
+      const resume = (event) => {
         dialog.removeEventListener("close", resume);
         phone.removeEventListener("change", resume);
-        start();
+        if (event.type === "close") luxAfterWelcomePhoto(start);
+        else start();
       };
       dialog.addEventListener("close", resume);
       phone.addEventListener("change", resume);
@@ -917,7 +922,7 @@ const initLuxVideo = (video) => {
   prepareLuxVideo(video);
   // A modal first visit shows the poster behind the backdrop. Start the
   // actual hero only on dismissal. Do not warm a second, hidden video.
-  const welcome = video.matches(".lux-hero-video") && document.querySelector("dialog.lux-welcome[open]");
+  const welcome = video.matches(".lux-hero-video") && luxFirstVisitDialog("body");
   if (welcome) {
     welcome.addEventListener("close", () => {
       if (!video.isConnected) return;

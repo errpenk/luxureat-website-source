@@ -29,7 +29,7 @@
     <dialog id="purchase" autofocus aria-labelledby="caviar-title" aria-describedby="intro">
       <button type="button" class="close" aria-label="${close}"></button>
       <div class="panel">
-        <div class="visual"><div class="photo-pan"><img alt=""></div></div>
+        <div class="visual"><div class="photo-pan"><picture><source media="(max-width: 720px)"><img alt=""></picture></div></div>
         <div class="copy">
           <section id="start">
             <div class="emblem"><img class="lux" alt=""><img class="caviar" alt=""></div>
@@ -335,15 +335,35 @@
     });
   }
 
+  const photo = find(".visual img");
+  function prepareGuide() {
+    if (photo.hasAttribute("src")) return;
+    photo.alt = guide.photo.alt;
+    if (guide.photo.mobile) {
+      const source = find(".visual source");
+      source.srcset = guide.photo.mobile;
+      photo.addEventListener("error", () => source.remove(), {once:true});
+    }
+    photo.src = guide.photo.src;
+    if (!en && document.fonts?.load) {
+      document.fonts.load('700 16px "KingHwa Guide"', guide.title).catch(() => {});
+      document.fonts.load('400 16px "ZhiSong Guide"', guide.intro).catch(() => {});
+    }
+  }
+  // Get a head start during the welcome, or on intent for a manual visit.
+  // A deep link or an untouched tab shouldn't download a hidden photo.
+  if (!location.hash && document.querySelector("dialog.lux-welcome[open]") && !navigator.connection?.saveData) prepareGuide();
+  for (const type of ["pointerenter", "pointerdown", "focus"]) {
+    trigger.addEventListener(type, prepareGuide, {once:true, passive:true});
+  }
+
   let returnToTrigger = false;
-  function openGuide(fromKeyboard = false) {
+  function openGuide(fromKeyboard = false, automatic = false) {
     if (buy.open || document.querySelector("dialog[open]")) return;
     returnToTrigger = fromKeyboard;
-    const photo = find(".visual img");
-    if (!photo.hasAttribute("src")) {
-      photo.alt = guide.photo.alt;
-      photo.src = guide.photo.src;
-    }
+    photo.fetchPriority = "high";
+    prepareGuide();
+    if (automatic && !location.hash && window.scrollY <= 1) host.dataset.autoAtTop = "";
     buy.showModal();
     if (!fromKeyboard) buy.focus({preventScroll:true});
     trigger.setAttribute("aria-expanded", "true");
@@ -355,6 +375,7 @@
     openGuide(event.detail === 0);
   });
   buy.addEventListener("close", () => {
+    delete host.dataset.autoAtTop;
     document.documentElement.classList.remove("lux-purchase-open");
     trigger.setAttribute("aria-expanded", "false");
     trigger.style.visibility = "";
@@ -362,6 +383,7 @@
     if (returnToTrigger) trigger.focus({preventScroll:true});
   });
   window.addEventListener("pagehide", () => {
+    delete host.dataset.autoAtTop;
     if (wx.open) wx.close();
     if (buy.open) buy.close();
     document.documentElement.classList.remove("lux-purchase-open");
@@ -369,16 +391,26 @@
   function offerGuide() {
     if (!shared.openPurchase || host.hidden) return;
     delete shared.openPurchase;
-    if (!location.hash) openGuide();
+    if (!location.hash) openGuide(false, true);
   }
   document.addEventListener("lux:purchase-ready", offerGuide);
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = guide.style;
-  css.addEventListener("load", () => {
+  function ready() {
     host.hidden = false;
     offerGuide();
-  }, {once:true});
-  root.prepend(css);
+    shared.releasePurchaseLayout?.();
+  }
   document.body.append(host);
+  if (typeof __LUXUREAT_GUIDE_CSS__ === "string") {
+    const css = document.createElement("style");
+    css.textContent = __LUXUREAT_GUIDE_CSS__;
+    root.prepend(css);
+    ready();
+  } else {
+    // Keep an unbundled theme usable in development.
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = guide.style;
+    css.addEventListener("load", ready, {once:true});
+    root.prepend(css);
+  }
 })();

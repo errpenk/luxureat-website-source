@@ -2,7 +2,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('theme/assets/js/core.js','utf8');
-const block=source.slice(source.indexOf('const loadLuxVideoPoster ='),source.indexOf('const luxAutoplaySelector ='));
+const block=source.slice(source.indexOf('const luxFirstVisitDialog ='),source.indexOf('const luxContentTriggerSelector ='))
+  +source.slice(source.indexOf('const loadLuxVideoPoster ='),source.indexOf('const luxAutoplaySelector ='));
 function setup(mobile=true){
   const observers=[];
   const context={luxIsMobile:mobile,Promise,luxNearbyImagePending:()=>false,luxBackgroundSource:(video)=>mobile && video.dataset.luxPosterMobile || video.dataset.luxPoster,window:{IntersectionObserver:true},IntersectionObserver:class {constructor(fn,options){observers.push({fn,options});} observe(){} unobserve(){}}, document:{readyState:'complete'},addEventListener(){}};
@@ -49,15 +50,23 @@ function video(){
 
 for (const mobile of [true,false]) {
   const sources = [{media:'(max-width:640px)',dataset:{src:'phone.m4v'}},{media:'',dataset:{src:'wide.mp4'}}];
-  let dismissed;
-  const document={readyState:'complete',querySelector:()=>({addEventListener:(type,cb)=>{assert.equal(type,'close');dismissed=cb;}})};
+  const welcome=new EventTarget(),guide=new EventTarget();
+  let mounted=true,auto=false;
+  const document={readyState:'complete',querySelector(selector){
+    if(selector==='body > dialog.lux-welcome') return mounted?welcome:null;
+    assert.equal(selector,'body > #purchase-tab[data-auto-at-top]');
+    return auto?{shadowRoot:{querySelector:()=>guide}}:null;
+  }};
   const hero=video();hero.matches=()=>true;hero.querySelectorAll=()=>sources;
   const context={window:{},document,luxIsMobile:mobile,matchMedia:()=>({matches:mobile}),hero,Promise};
   vm.runInNewContext(block+';initLuxVideo(hero)',context);
   assert.equal(hero.plays,0);
   assert.equal(hero.loads,0);
-  document.querySelector=()=>null;
-  dismissed();
+  mounted=false;auto=true;
+  welcome.dispatchEvent(new Event('close'));
+  assert.equal(hero.loads,0,'The hero does not compete with the guide photo after the welcome closes');
+  auto=false;
+  guide.dispatchEvent(new Event('close'));
   assert.equal(hero.src,mobile?'phone.m4v':'wide.mp4');
   assert.equal(hero.loads,1);
   assert.equal(hero.plays,1);
