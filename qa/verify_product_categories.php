@@ -4,7 +4,14 @@ function add_action(...$args) {}
 function add_filter(...$args) {}
 function check($ok,$msg) { if (!$ok) throw new RuntimeException($msg); }
 function get_post($id) { return $GLOBALS['posts'][$id] ?? null; }
-function get_posts($args) { return $GLOBALS['posts']; }
+function get_posts($args) {
+    if ($args['post_type'] === 'wp_block') {
+        return array_values(array_filter($GLOBALS['patterns'], function ($block) use ($args) {
+            return $block->post_title === $args['title'];
+        }));
+    }
+    return $GLOBALS['posts'];
+}
 function get_post_stati() { return array('publish'=>'publish','private'=>'private','draft'=>'draft'); }
 function get_post_meta($id,$key,$single) { return $GLOBALS['fields'][$id][$key] ?? ''; }
 function metadata_exists($type,$id,$key) { return isset($GLOBALS['fields'][$id][$key]); }
@@ -52,6 +59,9 @@ foreach (array(3=>'zh',4=>'en',5=>'zh',6=>'zh',7=>'zh',8=>'zh') as $id=>$lang) {
         'categories'=>$id===5?array('truffelixir','olive-oil'):array('caviar'))));
 }
 $fields[8]['_yoast_wpseo_meta-robots-noindex']='1';
+$pattern = (object) array('post_type'=>'wp_block', 'post_status'=>'publish', 'post_password'=>'',
+    'post_title'=>'LuxurEat Caviar Intro ZH', 'post_content'=>'<!-- wp:paragraph --><p>Items: {count} &amp; <strong>details</strong>.</p><!-- /wp:paragraph -->');
+$patterns = array($pattern);
 $c=luxureat_static_seo_catalog(false);
 check($c['caviar']['alternate']==='en/caviar' && $c['en/caviar']['alternate']==='caviar','Paired translations');
 check(array_keys($c['caviar']['members'])===array('product/test-3'),'Private, draft and noindex products are excluded');
@@ -59,7 +69,30 @@ check(isset($c['olive-oil'],$c['flavoured-syrups']) && !isset($c['pasta'],$c['en
 check(luxureat_seo_canonical($posts[1],'caviar')==='https://example.test/caviar/','Independent canonical');
 $html=luxureat_category_content(luxureat_collection_detail_links($posts[1],$html),'zh','caviar');
 check(strpos($html,'href="https://example.test/flavoured-syrups/#product-catalogue"')!==false,'Crawlable category navigation');
-check(strpos($html,'<h1>Label caviar</h1>')!==false && strpos($html,'Sample description.')!==false,'Category heading and summary');
+check(strpos($html,'<h1>Label caviar</h1>')!==false && strpos($html,'<span class="block lux-category-intro">Items: 1 &amp; details.</span>')!==false,'Plain, escaped collection introduction');
+check(luxureat_route_seo_text('caviar')['description']==='Items: 1 & details.', 'SEO and search use plain text');
+check(luxureat_route_seo_text('en/caviar')['description']==='Sample description.', 'English single-product summary remains independent');
+check(luxureat_route_seo_text('olive-oil')['description']==='Sample description.', 'Other collections retain their original summaries');
+$pattern->post_content = '<p>Edited {count}</p>';
+luxureat_category_intro_changed(20, $pattern);
+luxureat_static_seo_catalog(false);
+check(luxureat_route_seo_text('caviar')['description']==='Edited 1', 'A pattern edit invalidates cached text');
+$posts[6]->post_status='publish';
+$GLOBALS['luxureat_seo_catalog']=null;
+luxureat_static_seo_catalog(false);
+check(luxureat_route_seo_text('caviar')['description']==='Edited 2', 'Count follows newly published products');
+$posts[6]->post_status='draft';
+$GLOBALS['luxureat_seo_catalog']=null;
+foreach (array('post_status'=>'draft', 'post_password'=>'hidden', 'post_content'=>'', 'post_title'=>'Renamed') as $field=>$value) {
+    $previous=$pattern->$field;
+    $pattern->$field=$value;
+    check(luxureat_category_text($c['caviar'])['description']==='', 'Withhold unavailable introduction: '.$field);
+    $pattern->$field=$previous;
+}
+foreach (array(array(), array($pattern, clone $pattern)) as $patterns) {
+    check(luxureat_category_text($c['caviar'])['description']==='', 'No stale copy on deletion or duplicate identity');
+}
+$patterns = array($pattern);
 check(strpos($html,'test-3/')!==false && strpos($html,'test-5/')===false && strpos($html,'Stale')===false,'Filtered server links');
 check(substr_count($html,'class="lux-catalogue-trail"')===1 && strpos($html,'<span aria-current="page">Label caviar</span>')!==false,'Visible collection trail');
 check(count(luxureat_catalogue_trail('en/caviar'))===3 && !luxureat_catalogue_trail('zh/product'),'Only collection and detail pages get the trail');
