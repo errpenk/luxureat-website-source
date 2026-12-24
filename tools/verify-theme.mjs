@@ -55,6 +55,12 @@ assert(heroLinks.includes('.lux-page-hero-content') && heroLinks.includes('lux-c
 assert(!/<\/script|MutationObserver|luxArticleReaderHref/i.test(heroLinks) && heroLinks.length < 2600);
 const blogBase = read('blog-base.css');
 const blogReader = read('blog-reader.css');
+for (const size of ['--lux-dialog-width', '--lux-mobile-dialog-height']) {
+  assert(guide.includes('var(' + size), 'Missing shared guide dimension ' + size);
+  for (const sheet of [full, blogReader, read('integration.css')]) {
+    assert(sheet.includes(size + ':') && sheet.includes('var(' + size), 'Missing welcome dimension ' + size);
+  }
+}
 for (const selector of ['.lux-welcome-card', '.lux-academy-page', '.lux-academy-card', '.lux-reader-copy', '.lux-reader-related-grid', '.lux-reader-related-media', '.lux-search', '.lux-footer']) {
   assert(blogReader.includes(selector), 'Missing blog listing or dialog style ' + selector);
 }
