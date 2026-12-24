@@ -82,6 +82,17 @@
     </dialog>`;
 
   const trigger = find("#trigger");
+  // Keep the tab flush with the visible edge when pinch zoom pans the viewport.
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const alignTab = () => {
+      trigger.style.left = viewport.offsetLeft > 0 ? viewport.offsetLeft + "px" : "";
+      trigger.style.top = viewport.scale > 1 ? viewport.offsetTop + viewport.height / 2 + "px" : "";
+    };
+    viewport.addEventListener("scroll", alignTab, {passive:true});
+    viewport.addEventListener("resize", alignTab);
+    alignTab();
+  }
   const buy = find("#purchase");
   const wx = find("#weixin");
   const [subject, ...qualifiers] = guide.title.split(" · ");
@@ -89,10 +100,8 @@
   find("#caviar-title").textContent = subject;
   if (qualifiers.length) {
     const strong = document.createElement("strong");
-    const dot = document.createElement("b");
-    dot.textContent = " · ";
-    strong.append(dot, qualifiers.join(" · "));
-    find("#caviar-title").append(strong);
+    strong.textContent = "· " + qualifiers.join(" · ");
+    find("#caviar-title").append(" ", strong);
   }
   find("#intro").textContent = guide.intro;
   for (const [selector, image] of [[".lux", guide.logo], [".caviar", guide.partner]]) {
