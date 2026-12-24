@@ -205,15 +205,15 @@ for (const summaryHtml of ['', '<section id="lux-product-information">Authored t
 
 const linkStart = source.indexOf('    const jump = (target, full, short)');
 const linkEnd = source.indexOf('    const documentSuffix', linkStart);
+for (const summaryHtml of ['', '<section id="lux-product-information"><figure id="lux-product-label"></figure></section>'])
 for (const faqHtml of ['', '<section id="lux-product-faq">Current questions</section>']) {
-  const summaryHtml = '<section id="lux-product-information"><figure id="lux-product-label"></figure></section>';
   const context = {product:{bodySlots:{summaryHtml, faqHtml}}, localized:zh=>zh};
   vm.runInNewContext(source.slice(linkStart,linkEnd)+source.slice(blockStart,blockEnd)+'\nglobalThis.result=[summaryLink,summaryBlock];',context);
   const [links,block] = context.result;
   assert.equal(links.includes('#lux-product-faq'), !!faqHtml);
-  assert.equal((block.match(/lux-product-summary-rule/g)||[]).length, faqHtml ? 2 : 1);
+  assert.equal((block.match(/lux-product-summary-rule/g)||[]).length, summaryHtml ? 1 : 0);
   if (faqHtml) {
-    assert.match(links, /#lux-product-information.*#lux-product-label.*#lux-product-faq/);
+    if (summaryHtml) assert.match(links, /#lux-product-information.*#lux-product-label.*#lux-product-faq/);
     assert(block.endsWith(faqHtml + '</section>'));
   }
 }
