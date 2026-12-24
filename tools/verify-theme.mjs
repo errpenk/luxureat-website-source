@@ -22,6 +22,10 @@ for (const name of ['integration.css','assets/css/buttons.css','assets/fonts/chi
 }
 const scripts = [...versions.matchAll(/'assets\/js\/[^']+\.js' => '([a-f0-9]+)'/g)];
 assert(scripts.length > 5 && new Set(scripts.map(m => m[1])).size === 1, 'Deferred scripts must inherit the same bundle version.');
+const guide = read('assets/js/purchase-guide.js');
+assert(guide.includes('.photo-pan img{') && guide.includes('KingHwa Guide') &&
+  !guide.includes('__LUXUREAT_GUIDE_CSS__') && !guide.includes('createElement("link")'),
+  'The deferred guide must include its shadow styles without waiting for another stylesheet.');
 const functions=read('functions.php');
 assert(functions.includes('luxureat_static_seo_catalog(false)')&&functions.includes("'layouts/'"),'Article routes derive from current native identities.');
 assert(functions.includes('JSON_HEX_TAG'),'Native JSON-LD remains safe inside script tags.');
@@ -54,7 +58,11 @@ const blogReader = read('blog-reader.css');
 for (const selector of ['.lux-welcome-card', '.lux-academy-page', '.lux-academy-card', '.lux-reader-copy', '.lux-reader-related-grid', '.lux-reader-related-media', '.lux-search', '.lux-footer']) {
   assert(blogReader.includes(selector), 'Missing blog listing or dialog style ' + selector);
 }
-assert(blogReader.includes('dialog.lux-welcome[open][data-at-top]') && blogReader.includes('.lux-page-top-hero ~ .lux-academy-shell'), 'Only defer sections below a full-height hero during the initial modal.');
+for (const sheet of [full, blogReader]) {
+  assert(sheet.includes('dialog.lux-welcome[data-at-top]') && sheet.includes('#purchase-tab[data-auto-at-top]'),
+    'Keep below-fold sections deferred through the automatic guide handoff.');
+}
+assert(blogReader.includes('.lux-page-top-hero ~ .lux-academy-shell'), 'Only defer sections below a full-height hero during the initial modal.');
 assert(!blogReader.includes('.lux-home-hero{') && !blogReader.includes('.lux-product-catalog:not(.is-list){'));
 assert(blogBase.length > 0 && blogBase.length + blogReader.length < 280000, 'Bound the blog CSS payload');
 for (const lang of ['en', 'zh']) {

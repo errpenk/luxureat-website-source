@@ -64,7 +64,8 @@ vm.createContext(backgroundEntryContext);vm.runInContext(backgroundEntry+'\nglob
 backgroundEntryContext.observe({matches:()=>true});backgroundEntryContext.observe({matches:()=>false});
 assert.equal(eager,1,'The fixed partnership background is assigned before scrolling');assert.equal(deferred,1,'Ordinary backgrounds keep lazy loading');
 
-const waitSource = source.slice(source.indexOf('const luxAfterWelcomePhoto ='),source.indexOf('const luxLazyBackgrounds'));
+const waitSource = source.slice(source.indexOf('const luxFirstVisitDialog ='), source.indexOf('const luxContentTriggerSelector ='))
+  + source.slice(source.indexOf('const luxAfterWelcomePhoto ='),source.indexOf('const luxLazyBackgrounds'));
 for (const mode of ['absent','complete','load','error','close']) {
   const photo = new EventTarget();
   photo.complete = mode === 'complete';
@@ -83,21 +84,40 @@ for (const mode of ['absent','complete','load','error','close']) {
 }
 console.log('PASS lookahead resumes once on welcome image load, failure or dismissal.');
 
-for (const mode of ['close','change']) {
-  const dialog = Object.assign(new EventTarget(), {dataset:{atTop:''}});
+for (const mode of ['close','change','handoff','rotate-guide','direct','manual']) {
+  const welcome = Object.assign(new EventTarget(), {dataset:{atTop:''}});
+  const guide = Object.assign(new EventTarget(), {id:'purchase'});
+  const host = {shadowRoot:{querySelector:selector => selector === '#purchase[open]' ? guide : null}};
+  let mounted = !['direct','manual'].includes(mode);
+  let auto = mode === 'direct';
+  const document = {querySelector(selector) {
+    if (selector === 'body.lux-home-page > dialog.lux-welcome') return mounted ? welcome : null;
+    assert.equal(selector, 'body.lux-home-page > #purchase-tab[data-auto-at-top]');
+    return auto ? host : null;
+  }};
   const phone = Object.assign(new EventTarget(), {matches:true});
   let starts = 0;
   vm.runInNewContext(waitSource + 'luxAfterWelcomePhoto(start);', {
-    document:{querySelector:()=>dialog}, matchMedia:()=>phone, start:()=>starts++
+    document, matchMedia:()=>phone, start:()=>starts++
   });
-  assert.equal(starts,0);
-  (mode === 'close' ? dialog : phone).dispatchEvent(new Event(mode));
-  assert.equal(starts,1);
-  dialog.dispatchEvent(new Event('close'));
+  assert.equal(starts,mode === 'manual' ? 1 : 0,mode);
+  if (mode === 'change') phone.dispatchEvent(new Event('change'));
+  if (mounted) {
+    mounted = false;
+    auto = mode === 'handoff' || mode === 'rotate-guide';
+    welcome.dispatchEvent(new Event('close'));
+  }
+  assert.equal(starts,auto ? 0 : 1,mode);
+  if (mode === 'rotate-guide') {
+    phone.dispatchEvent(new Event('change'));
+    assert.equal(starts,1);
+  }
+  auto = false;
+  guide.dispatchEvent(new Event('close'));
   phone.dispatchEvent(new Event('change'));
-  assert.equal(starts,1);
+  assert.equal(starts,1,mode);
 }
-console.log('PASS phone lookahead resumes once on dismissal or rotation.');
+console.log('PASS phone lookahead waits through the automatic guide and resumes once on dismissal or rotation.');
 
 for (const phone of [false,true]) for (const save of [false,true]) {
   const panel={}, observers=[], next=image(674), related=image(302), hero=image(483), card=image(414);

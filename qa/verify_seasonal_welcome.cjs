@@ -92,8 +92,9 @@ console.log('PASS matching mobile hint, rotating the phone and fallback on image
 
 // Exercise the inline handoff with the real welcome handlers. As in browsers,
 // closing a dialog queues its close event separately from the triggering click.
-function journey({campaign = true, guide = true, visited = false, hash = '', now = start} = {}) {
-  const shared = {welcomeHtml: campaign ? 'fixture' : '', purchaseGuide: guide ? {} : null};
+function journey({campaign = true, guide = true, visited = false, hash = '', now = start, phone = false, mobile = '/phone.jpg'} = {}) {
+  const shared = {welcomeHtml: campaign ? 'fixture' : '', purchaseGuide: guide ? {photo:{src:'/full.jpg', mobile}} : null};
+  const hints = [], classes = new Set();
   const location = {origin, hash};
   const window = Object.assign(new EventTarget(), {
     LUXUREAT_SHARED: shared, HTMLDialogElement: {prototype: {showModal() {}}}
@@ -112,10 +113,11 @@ function journey({campaign = true, guide = true, visited = false, hash = '', now
     querySelectorAll: key => key === 'a[href]' ? [{}, {}] : []
   };
   const document = Object.assign(new EventTarget(), {
-    documentElement: {lang: 'en', classList: {add() {}, remove() {}}}, referrer: '', body: {append() {}},
+    readyState: 'loading', head: {append: hint => hints.push(hint)},
+    documentElement: {lang: 'en', classList: {add: name => classes.add(name), remove: name => classes.delete(name)}}, referrer: '', body: {append() {}},
     querySelector: key => key.includes('wechat.svg') ? {closest: () => wechat} : null,
     createElement: tag => ({
-      template: {content: {querySelector: () => card}}, button: dismiss, dialog, div: {append() {}}
+      template: {content: {querySelector: () => card}}, link: {}, button: dismiss, dialog, div: {append() {}}
     })[tag]
   });
   const offers = [];
@@ -124,13 +126,14 @@ function journey({campaign = true, guide = true, visited = false, hash = '', now
   }));
   let expire;
   vm.runInNewContext(source, {
-    window, document, location, CustomEvent: class extends Event {},
+    window, document, location, matchMedia: () => ({matches: phone}), CustomEvent: class extends Event {},
     performance: {getEntriesByType: () => [{type: 'navigate'}]},
     sessionStorage: {getItem: () => visited, setItem() {}},
     Date: {now: () => now, parse: Date.parse}, setTimeout(fn) { expire = fn; }, clearTimeout() {}
   });
+  document.readyState = 'interactive';
   document.dispatchEvent(new Event('readystatechange'));
-  return {dialog, dismiss, wechat, window, location, shared, offers, expire() { now = end; expire(); }};
+  return {dialog, dismiss, wechat, window, location, shared, offers, hints, classes, document, expire() { now = end; expire(); }};
 }
 for (const action of ['button', 'backdrop', 'escape', 'wechat', 'pagehide', 'expiry', 'hash', 'disabled']) {
   const flow = journey();
@@ -148,6 +151,8 @@ for (const action of ['button', 'backdrop', 'escape', 'wechat', 'pagehide', 'exp
   assert.equal(flow.offers.length, 0, action);
   flow.dialog.dispatchEvent(new Event('close'));
   flow.dialog.dispatchEvent(new Event('close'));
+  assert.equal(flow.hints.length, 0, 'No competing high-priority photo during the campaign');
+  assert.equal(flow.classes.size, 0, 'Release the handoff guard');
   const requested = ['button', 'backdrop', 'escape'].includes(action);
   assert.deepEqual(flow.offers, requested ? [{flagged: true, welcomeGone: true}] : [], action);
 }
@@ -156,12 +161,14 @@ for (const options of [{campaign: false}, {now: end}, {now: start - 1}]) {
   assert(!flow.dialog.open);
   assert.equal(flow.offers.length, 1);
   assert.equal(flow.shared.openPurchase, true);
+  assert.equal(flow.hints[0].href, '/full.jpg');
   flow.window.dispatchEvent(new Event('pagehide'));
   assert(!flow.shared.openPurchase);
 }
 for (const options of [{visited: true}, {campaign: false, visited: true}, {campaign: false, hash: '#target'},
   {guide: false}, {guide: false, campaign: false}, {hash: '#target'}]) {
   const flow = journey(options);
+  assert.equal(flow.hints.length, 0);
   flow.location.hash = '';
   flow.dismiss.dispatchEvent(new Event('click'));
   flow.dialog.dispatchEvent(new Event('close'));
@@ -169,6 +176,20 @@ for (const options of [{visited: true}, {campaign: false, visited: true}, {campa
   assert(!flow.shared.openPurchase);
 }
 console.log('PASS single first-visit guide handoff, deep links, WeChat, history and expiry.');
+
+for (const mobile of ['/phone.jpg', '']) {
+  const flow = journey({campaign: false, phone: true, mobile});
+  assert.deepEqual(flow.hints, [{rel:'preload', as:'image', fetchPriority:'high', href:mobile || '/full.jpg'}]);
+  assert(flow.classes.has('lux-welcome-pending'));
+  if (mobile) flow.shared.releasePurchaseLayout();
+  else flow.document.dispatchEvent(new Event('DOMContentLoaded'));
+  assert.equal(flow.classes.size, 0, 'A failed or blocked script must not leave the page hidden');
+  assert.equal(flow.shared.releasePurchaseLayout, undefined);
+}
+const stalled = journey({campaign:false, phone:true});
+stalled.expire();
+assert.equal(stalled.classes.size, 0, 'A stalled deferred script cannot lock the fold');
+console.log('PASS direct guide phone hint, full fallback and parser guard cleanup.');
 
 for (const lang of ['en', 'zh']) for (const route of ['index', 'product', 'blog']) {
   const page = fs.readFileSync(`theme/pages/${lang}/${route}.php`, 'utf8');

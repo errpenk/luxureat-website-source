@@ -130,3 +130,18 @@ foreach (array_keys($manifest['critical']) as $route) {
 }
 if (!str_contains($article, 'reader-body.woff2?v=') || str_contains($article, 'blog-more-body.woff2')) throw new RuntimeException('Detail pages must reuse reader packs.');
 echo "PASS versioned, bounded, on-demand shared, page and reader packs.\n";
+
+foreach (array('heading'=>'KingHwa Guide', 'body'=>'ZhiSong Guide') as $role=>$family) {
+    $first = "guide-start-$role.woff2";
+    $next = "guide-order-$role.woff2";
+    if (array_intersect(explode(',', $manifest['coverage'][$first]), explode(',', $manifest['coverage'][$next]))) {
+        throw new RuntimeException("Overlapping purchase guide $role ranges");
+    }
+    foreach (array($first=>12000, $next=>42000) as $name=>$budget) {
+        $url = $name . '?v=' . $manifest['versions'][$name];
+        if ($manifest['sizes'][$name] > $budget || substr_count($article, $url) !== 1 ||
+            !str_contains($article, $url . '") format("woff2");unicode-range:' . $manifest['coverage'][$name]) ||
+            substr_count($article, 'font-family:"' . $family . '"') !== 2) throw new RuntimeException("Check on-demand guide pack $name");
+    }
+}
+echo "PASS disjoint, on-demand purchase guide fonts with separate first-step budgets.\n";

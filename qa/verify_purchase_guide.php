@@ -32,7 +32,10 @@ class WP_HTML_Tag_Processor {
 class WP_Error {}
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function get_post_mime_type($post) { return $post->mime; }
-function wp_get_attachment_image_url($id, $size) { return "/uploads/$id-$size.webp"; }
+function wp_get_attachment_image_url($id, $size) {
+    if ($size === 'medium_large' && isset($GLOBALS['variant'])) return $GLOBALS['variant'];
+    return "/uploads/$id-$size.webp";
+}
 function wp_get_original_image_url($id) { return wp_get_attachment_image_url($id, 'full'); }
 function luxureat_origin_upload_images($url) { return $url; }
 function _prime_post_caches($ids, $terms, $meta) { $GLOBALS['batches'][] = array_values($ids); }
@@ -81,7 +84,7 @@ foreach (array('zh'=>11, 'en'=>21) as $lang=>$id) {
 foreach (array('zh','en') as $lang) {
     $guide = luxureat_purchase_guide($lang);
     check($guide['lang'] === $lang && $guide['title'] === "$lang & test" && $guide['intro'] === "Intro $lang", 'Localized plain text');
-    check($guide['photo'] === array('src'=>'/uploads/1-full.webp', 'alt'=>'photo fixture') &&
+    check($guide['photo'] === array('src'=>'/uploads/1-full.webp', 'alt'=>'photo fixture', 'mobile'=>'/uploads/1-medium_large.webp') &&
         $guide['logo']['src'] === '/uploads/2-medium.webp' && $guide['partner']['src'] === '/uploads/3-medium.webp', 'Resolve current attachments by ID');
     check($guide['contact'] === luxureat_static_url("$lang/contact") && $guide['cooperation'] === luxureat_static_url("$lang/cooperation"), 'Localized destinations');
     check(count($guide['groups']) === 1 && count($guide['groups'][0]['items']) === 1 && $guide['groups'][0]['label'] === "Group $lang", 'Exclude missing and wrong-language products');
@@ -90,6 +93,11 @@ foreach (array('zh','en') as $lang) {
         $item['url'] === luxureat_static_url("$lang/product/sample") && $item['image'] === '/uploads/4-medium.webp', 'Current native product fields');
 }
 check($batches === array(array(1,2,3,4), array(1,2,3,4)), 'Prime the visible media once per guide');
+foreach (array(false, '/uploads/1-full.webp') as $variant) {
+    $photo = luxureat_purchase_guide('zh')['photo'];
+    check($photo === array('src'=>'/uploads/1-full.webp', 'alt'=>'photo fixture'), 'No separate candidate when the attachment lacks a phone size');
+}
+unset($variant);
 check(luxureat_purchase_guide('de') === null, 'No language fallback');
 
 foreach (array($patterns['zh'], $posts[11], $posts[1], $posts[4]) as $record) {

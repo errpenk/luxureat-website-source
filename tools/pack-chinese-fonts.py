@@ -5,6 +5,10 @@ Each maps menu-heading and {top,shared,rest}-{heading,body} to arrays of Unicode
 (union of mobile and desktop). Use detail.json for additional reader glyphs.
 No WordPress text, HTML or URL goes in the theme. Unknown glyphs still use
 the original shards. Run after rebuilding the base first-view fonts.
+
+With --guide-only, provide guide.json with four code point arrays called
+start-heading, start-body, order-heading and order-body. Collect h2/h3 text
+separately from body text, covering all recommendations and contact controls.
 """
 import argparse
 import hashlib
@@ -68,15 +72,31 @@ def build(role, codes, name, manifest):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventories', type=Path)
+    parser.add_argument('--guide-only', action='store_true',
+                        help='Build only the start and order glyphs in guide.json.')
     args = parser.parse_args()
     file = root / 'manifest.json'
     manifest = json.loads(file.read_text())
-    manifest['versions'] = {}
+    if args.guide_only:
+        manifest.setdefault('versions', {})
+        guide = json.loads((args.inventories / 'guide.json').read_text())
+        for role in ('heading', 'body'):
+            start = set(guide['start-' + role])
+            order = set(guide['order-' + role]) - start
+            build(role, start, 'guide-start-' + role + '.woff2', manifest)
+            build(role, order, 'guide-order-' + role + '.woff2', manifest)
+        file.write_text(json.dumps(manifest, indent=2) + '\n')
+        return
+    manifest['versions'] = {name: version for name, version in manifest.get('versions', {}).items()
+                            if name.startswith('guide-')}
     routes = set(manifest['critical']) - {'product-caviar'}
     pages = {key: json.loads((args.inventories / (key + '.json')).read_text())
              for key in sorted(routes | {'detail'})}
     for role in ('heading', 'body'):
         shared = set().union(*(p['shared-' + role] for p in pages.values()))
+        if role == 'body':
+            # The phone menu changes its text only after activation.
+            shared.update(map(ord, '关闭'))
         build(role, shared, 'shared-' + role + '.woff2', manifest)
         if role == 'heading':
             menu = set().union(*(p['menu-heading'] for p in pages.values())) - shared
