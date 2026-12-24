@@ -118,6 +118,32 @@ $metadata[1]['baiduseo_geo_post'] = $metadata[4]['baiduseo_geo_page'];
 check(luxureat_seo_geo_schema($posts[1], 'en/blog/current') === $geo, 'Post GEO reads the per-article override.');
 $geo_options['baiduseo_geo_home'] = $metadata[4]['baiduseo_geo_page'];
 check(luxureat_seo_geo_schema($posts[4], 'zh') === $geo, 'Root homepage uses the homepage configuration.');
+$home = luxureat_static_url('zh');
+$website = array('@type'=>'WebSite', '@id'=>$home.'#website', 'url'=>$home, 'name'=>'Sample & co.（示例）',
+    'publisher'=>array('@id'=>$home.'#organization'), 'alternateName'=>'Sample & co.（示例）');
+$websites = array('@context'=>'https://schema.org', '@graph'=>array(
+    array_replace($website, array('@type'=>'Organization')),
+    array_replace($website, array('url'=>'https://outside.test/')),
+    array_replace($website, array('@id'=>'https://outside.test/#website')),
+    array_replace($website, array('url'=>$home.'another/')),
+    array_replace($website, array('name'=>'Custom name')),
+    array_replace($website, array('name'=>'')),
+    array_replace($website, array('name'=>null)),
+    array_diff_key($website, array('name'=>true)),
+    $website,
+));
+$geo_options['wpseo_titles']['website_name'] = 'Sample & Co.（示例）';
+$metadata[1]['baiduseo_geo_post']['form']['customSchemaJson'] = json_encode($websites);
+$expected = $websites;
+$expected['@graph'][8]['name'] = $geo_options['wpseo_titles']['website_name'];
+check(luxureat_seo_geo_schema($posts[1]) === $expected, 'Only the current website case variant changes, preserving custom identities, fields and empty values.');
+check(json_decode($metadata[1]['baiduseo_geo_post']['form']['customSchemaJson'], true) === $websites, 'Rendering does not rewrite saved GEO JSON.');
+$geo_options['wpseo_titles']['website_name'] = '';
+check(luxureat_seo_geo_schema($posts[1]) === $websites, 'An explicitly empty site name leaves GEO untouched.');
+unset($geo_options['wpseo_titles']);
+$single = array('@context'=>'https://schema.org', 'name'=>'FIXTURE SITE') + $website;
+check(luxureat_geo_website_name($single) === array_replace($single, array('name'=>get_bloginfo('name'))), 'Without Yoast, a standalone WebSite follows the WordPress site name.');
+$metadata[1]['baiduseo_geo_post'] = $metadata[4]['baiduseo_geo_page'];
 $office = array('@type'=>'Organization', '@id'=>luxureat_static_url('zh').'#organization',
     'address'=>array('@type'=>'PostalAddress', 'streetAddress'=>'12 Example Road', 'postalCode'=>'00001'));
 $branch = $office;
