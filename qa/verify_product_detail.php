@@ -57,8 +57,8 @@ foreach (array('zh', 'en') as $lang) {
     check($dialog->query($summary . '/strong[contains(@class,"is-inquiry")]')->length === 1);
     check($dialog->query($summary . '//*[@data-buy-soon]')->length === 1);
     check($dialog->query($summary . '/div[@class="lux-product-purchase"]/following-sibling::*[1][@class="lux-product-downloads"]//a')->length === 2);
-    check(str_contains($html, 'href="#lux-product-information"') && substr_count($html, 'class="lux-product-summary-rule"') === 1);
-    check(strpos($html, 'lux-product-summary-rule') < strpos($html, 'Authored detail'));
+    check(str_contains($html, 'href="#lux-product-information"'));
+    check($dialog->query('//section[contains(@class,"lux-product-story")]/following-sibling::*[1][@class="lux-product-summary-block"]')->length === 1);
     check(str_contains($html, 'data-product-compare="' . $lang . '-current"') && str_contains($html, 'data-compare-inline-open hidden'));
     check($ok && str_contains($html, '<h3>Current WP body 更新</h3>'));
     check(!str_contains($html, 'lux-product-subtitle'));
@@ -103,8 +103,7 @@ foreach (array('zh', 'en') as $lang) {
     $GLOBALS['product']['bodySlots']['faqHtml'] = '<section id="lux-product-faq"><details><summary>Test?</summary></details></section>';
     ob_start(); luxureat_render_product_detail($lang . '-current', $lang); $with_faq = ob_get_clean();
     check(str_contains($with_faq, $lang === 'zh' ? '产品常见问题' : 'Product FAQs'));
-    check(str_contains($with_faq, 'href="#lux-product-faq"') && substr_count($with_faq, 'class="lux-product-summary-rule"') === 1);
-    check(strpos($with_faq, 'lux-product-summary-rule') < strpos($with_faq, 'Authored detail'));
+    check(str_contains($with_faq, 'href="#lux-product-faq"') && !str_contains($with_faq, 'lux-product-summary-rule'));
     check(strpos($with_faq, 'href="#lux-product-information"') < strpos($with_faq, 'href="#lux-product-label"'));
     check(strpos($with_faq, 'href="#lux-product-label"') < strpos($with_faq, 'href="#lux-product-faq"'));
     check(strpos($with_faq, 'Authored detail') < strpos($with_faq, 'id="lux-product-faq"'));
