@@ -99,3 +99,11 @@ for (const name of ['reader-share', 'product-compare']) {
 }
 assert(!/<\/script/i.test(read('assets/js/entry-prefetch.js')) && !/<\/script/i.test(read('assets/js/welcome.js')));
 console.log('PASS bilingual first-view styles, script helpers and shared controls.');
+
+const inner = read('inner.css');
+for (const selector of ['.lux-welcome-card', '.lux-product-gallery', '.lux-reader-body', '.lux-search',
+                         '.lux-gallery-page', '.lux-reader-copy', '.lux-footer', '.lux-cert-award-dialog']) {
+  assert(inner.includes(selector), 'Missing inner layout or dialog: ' + selector);
+}
+assert(inner.length < 315000 && !inner.includes('.lux-home-hero{'), 'Keep the inner cascade bounded.');
+console.log('PASS inline inner cascade and shared dialog coverage.');

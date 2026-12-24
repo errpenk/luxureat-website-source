@@ -80,10 +80,23 @@ export async function buildHomeAssets(dir) {
   })();`, {format: {inline_script: true}});
   write('blog-hero-links.js', hero.code);
 
-  // Keep every selector and its position for the shared, cacheable layer.
+  // Inner pages share the full reader, gallery and product dialogs. Only
+  // omit rules entirely anchored to the home or certification components.
+  const interior = select(postcss.parse(read('integration.css')), selector =>
+    !/^(?:(?:html[^ ]*|body)\s+)*(?:body)?\.lux-(?:home-|cert-(?!award-dialog))/.test(selector));
+  write('inner.css', compact(interior));
+  for (const file of ['inner.css', 'integration.css', 'assets/css/market-services.css', 'assets/css/import-export-catalogues.css']) {
+    const styles = read(file);
+    if (/<\/style|@import/i.test(styles)) throw Error('Invalid inline sheet: ' + file);
+    for (const match of styles.matchAll(/url\(([^)]*)\)/gi)) {
+      if (!/^(?:["']?data:|"assets\/|"\.\.\/(?:fonts|media)\/)/i.test(match[1])) throw Error('Unhandled inline URL in ' + file);
+    }
+  }
+
+  // Keep every selector and its position for the complete fallback layer.
   // Local templates insert the small standalone sheets in their original order.
   for (const name of ['integration', 'tailwind-site', 'newsletter', 'buttons', 'reader-share',
-                      'product-compare', 'gallery-viewer', 'rituals', 'journal', 'certification', 'new-arrivals']) {
+                      'product-compare', 'gallery-viewer', 'rituals', 'journal', 'certification', 'new-arrivals', 'our-vision']) {
     const file = name === 'integration' ? 'integration.css' : 'assets/css/' + name + '.css';
     const styles = compact(postcss.parse(read(file), {from:file}));
     if (name !== 'integration' && /<\/style|@import|url\s*\(\s*(?!data:)/i.test(styles)) {

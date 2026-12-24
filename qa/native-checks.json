@@ -26,6 +26,7 @@
     "verify_native_links_and_metadata",
     "verify_chinese_fonts",
     "verify_english_fonts",
+    "verify_inner_styles",
     "verify_category_archive",
     "verify_editor_versions",
     "verify_root_metadata_publish",
