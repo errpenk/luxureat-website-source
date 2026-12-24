@@ -61,6 +61,11 @@ foreach (array('zh','en') as $lang) {
     $template = file_get_contents(dirname(__DIR__) . '/theme/pages/' . $route . '.php');
     check(str_contains($template, 'luxureat_page_background_head()') && strpos($template, 'luxureat_page_background_head()') < strpos($template, '<!-- lux:fonts:start -->'), 'Service hero hints precede fonts');
 }
+foreach (array('zh', 'en') as $lang) {
+    $template = file_get_contents(dirname(__DIR__) . '/theme/pages/' . $lang . '/china-market-insights.php');
+    $hint = strpos($template, 'luxureat_page_background_head()');
+    check($hint !== false && $hint < strpos($template, '<!-- lux:fonts:start -->'), 'Market hero hints precede fonts');
+}
 $sourceCss = file_get_contents(dirname(__DIR__) . '/theme/assets/css/market-services.css');
 $builtCss = file_get_contents(dirname(__DIR__) . '/.deploy/luxureat-static/assets/css/market-services.css');
 check($sourceCss === $builtCss, 'The builder preserves all native visual CSS bytes');
