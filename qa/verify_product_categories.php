@@ -61,7 +61,10 @@ foreach (array(3=>'zh',4=>'en',5=>'zh',6=>'zh',7=>'zh',8=>'zh') as $id=>$lang) {
 $fields[8]['_yoast_wpseo_meta-robots-noindex']='1';
 $pattern = (object) array('post_type'=>'wp_block', 'post_status'=>'publish', 'post_password'=>'',
     'post_title'=>'LuxurEat Caviar Intro ZH', 'post_content'=>'<!-- wp:paragraph --><p>Items: {count} &amp; <strong>details</strong>.</p><!-- /wp:paragraph -->');
-$patterns = array($pattern);
+$english = clone $pattern;
+$english->post_title = 'LuxurEat Caviar Intro EN';
+$english->post_content = '<p>Selection of <b>{count}</b> &amp; details.</p>';
+$patterns = array($pattern, $english);
 $c=luxureat_static_seo_catalog(false);
 check($c['caviar']['alternate']==='en/caviar' && $c['en/caviar']['alternate']==='caviar','Paired translations');
 check(array_keys($c['caviar']['members'])===array('product/test-3'),'Private, draft and noindex products are excluded');
@@ -71,7 +74,9 @@ $html=luxureat_category_content(luxureat_collection_detail_links($posts[1],$html
 check(strpos($html,'href="https://example.test/flavoured-syrups/#product-catalogue"')!==false,'Crawlable category navigation');
 check(strpos($html,'<h1>Label caviar</h1>')!==false && strpos($html,'<span class="block lux-category-intro">Items: 1 &amp; details.</span>')!==false,'Plain, escaped collection introduction');
 check(luxureat_route_seo_text('caviar')['description']==='Items: 1 & details.', 'SEO and search use plain text');
-check(luxureat_route_seo_text('en/caviar')['description']==='Sample description.', 'English single-product summary remains independent');
+$en_html = luxureat_category_content($posts[2]->post_content, 'en', 'en/caviar');
+check(strpos($en_html, '<span class="block lux-category-intro">Selection of 1 &amp; details.</span>')!==false, 'English intro uses the same plain text styling');
+check(luxureat_route_seo_text('en/caviar')['description']==='Selection of 1 & details.', 'English previews use the matching introduction');
 check(luxureat_route_seo_text('olive-oil')['description']==='Sample description.', 'Other collections retain their original summaries');
 $pattern->post_content = '<p>Edited {count}</p>';
 luxureat_category_intro_changed(20, $pattern);
@@ -81,6 +86,7 @@ $posts[6]->post_status='publish';
 $GLOBALS['luxureat_seo_catalog']=null;
 luxureat_static_seo_catalog(false);
 check(luxureat_route_seo_text('caviar')['description']==='Edited 2', 'Count follows newly published products');
+check(luxureat_route_seo_text('en/caviar')['description']==='Selection of 1 & details.', 'Counts and edits stay local to each language');
 $posts[6]->post_status='draft';
 $GLOBALS['luxureat_seo_catalog']=null;
 foreach (array('post_status'=>'draft', 'post_password'=>'hidden', 'post_content'=>'', 'post_title'=>'Renamed') as $field=>$value) {
@@ -93,6 +99,8 @@ foreach (array(array(), array($pattern, clone $pattern)) as $patterns) {
     check(luxureat_category_text($c['caviar'])['description']==='', 'No stale copy on deletion or duplicate identity');
 }
 $patterns = array($pattern);
+check(luxureat_category_text($c['en/caviar'])['description']==='', 'A missing English pattern cannot fall back to Chinese');
+$patterns[] = $english;
 check(strpos($html,'test-3/')!==false && strpos($html,'test-5/')===false && strpos($html,'Stale')===false,'Filtered server links');
 check(substr_count($html,'class="lux-catalogue-trail"')===1 && strpos($html,'<span aria-current="page">Label caviar</span>')!==false,'Visible collection trail');
 check(count(luxureat_catalogue_trail('en/caviar'))===3 && !luxureat_catalogue_trail('zh/product'),'Only collection and detail pages get the trail');
