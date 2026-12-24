@@ -146,17 +146,47 @@ function harness({response = record, ok = true, pending = false} = {}) {
   console.log('PASS product own-key lookup and safe JSON merge, lazy WP reads, current status on reopening, intentional empty body, strict identity, failure/retry, Back/Escape cancellation and late-response ordering.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
 
+// The preview measures the first faded row, without changing the table or its row groups.
+const overview = source.slice(source.indexOf('function luxBindProductOverview('), source.indexOf('function initLuxProductDetails('));
+for (const lang of ['zh', 'en']) {
+  const rows = Array.from({length: 5}, () => ({offsetTop: 290}));
+  const viewport = {style: {setProperty(key, value) { this[key] = value; }}, classList: {toggle() {}}, append(node) { assert.equal(node, table); }};
+  const toggle = {setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; }, addEventListener(key, fn) { this[key] = fn; }};
+  const jump = {addEventListener(key, fn) { this[key] = fn; }};
+  let resize, returned = false;
+  const table = {isConnected: true, parentElement: {scrollIntoView() { returned = true; }},
+    querySelectorAll: () => rows, before(view, button) { assert.equal(view, viewport); assert.equal(button, toggle); }};
+  const body = {querySelector: key => key === '.lux-product-summary-table > table' ? table : jump};
+  const context = {location: {hash: ''}, document: {createElement: tag => tag === 'button' ? toggle : viewport},
+    ResizeObserver: class { constructor(fn) { resize = fn; } observe(node) { assert.equal(node, table); } }};
+  vm.runInNewContext(overview, context);
+  context.luxBindProductOverview(body, lang);
+  assert.equal(toggle.click, undefined, 'Short tables stay fully visible');
+  rows.push({offsetTop: 380});
+  context.luxBindProductOverview(body, lang);
+  resize();
+  assert.equal(viewport.style['--preview-height'], '290px');
+  rows[4].offsetTop = 426;
+  resize();
+  assert.equal(viewport.style['--preview-height'], '426px');
+  assert.deepEqual(rows.map(row => !!row.inert), [false, false, false, false, true, true]);
+  assert.equal(toggle['aria-controls'], viewport.id);
+  assert.match(toggle['aria-label'], lang === 'zh' ? /展开/ : /Expand/);
+  toggle.click();
+  assert.equal(toggle['aria-expanded'], 'true');
+  assert.match(toggle['aria-label'], lang === 'zh' ? /收起/ : /Collapse/);
+  assert(!rows.some(row => row.inert));
+  toggle.click();
+  assert(returned && toggle['aria-expanded'] === 'false');
+  jump.click();
+  assert.equal(toggle['aria-expanded'], 'true');
+}
+
 const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {', source.indexOf('function initLuxProductDetails()'));
 const jumpEnd = source.indexOf('    const productBack =', jumpStart);
 for (const reduced of [false, true]) for (const target of ["#lux-product-information", "#lux-product-faq", "#lux-product-label"]) {
   let click, prevented=false, scroll, focused;
-  const overview = {open:false,querySelector:()=>({focus:options=>{focused=options;}})};
-  const section = {
-    querySelector:selector=>selector === ':scope > details.lux-product-overview' && target === '#lux-product-information' ? overview : null,
-    scrollIntoView:options=>{scroll=options;assert.equal(overview.open,target === '#lux-product-information');},
-    focus:options=>{assert.notEqual(target,'#lux-product-information');focused=options;}
-  };
-  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,target);return section;}},matchMedia:()=>({matches:reduced})};
+  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,target);return {scrollIntoView:options=>{scroll=options;},focus:options=>{focused=options;}};}},matchMedia:()=>({matches:reduced})};
   vm.runInNewContext(source.slice(jumpStart,jumpEnd)+'  });',context);
   click({target:{closest:()=>({getAttribute:()=>target})},preventDefault(){prevented=true;}});
   assert(prevented && scroll.block==='start' && scroll.behavior===(reduced?'auto':'smooth') && focused.preventScroll, 'Summary jumps stay inside the current popup and respect reduced motion');
