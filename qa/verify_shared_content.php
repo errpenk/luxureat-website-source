@@ -16,7 +16,7 @@ class WP_REST_Response {
 }
 function check($ok, $message) { if (!$ok) throw new RuntimeException($message); }
 require __DIR__ . '/../theme/shared-content.php';
-check(in_array('seasonal-welcome', luxureat_shared_roles(), true) && count(luxureat_shared_roles()) === 15, 'All shared positions including seasonal welcome');
+check(in_array('seasonal-welcome', luxureat_shared_roles(), true) && in_array('purchase-guide', luxureat_shared_roles(), true) && count(luxureat_shared_roles()) === 16, 'All shared positions including seasonal welcome');
 $post = (object) array('ID'=>1, 'role'=>'privacy', 'lang'=>'en', 'post_status'=>'publish', 'post_password'=>'', 'post_content'=>'<h2>Current native heading</h2><p>Current <em>copy</em></p>');
 $posts = array($post);
 check(luxureat_shared_html('privacy', 'en') === $post->post_content && luxureat_shared_html('privacy', 'zh') === '' && luxureat_shared_html('other', 'en') === '', 'Current language and exact native body only');
@@ -32,4 +32,4 @@ $post->post_password = ''; $post->post_content = '<?php forbidden';
 check($callback($request)->status === 404, 'PHP template content rejected');
 $post->post_content = 'Current'; $posts[] = clone $post;
 check($callback($request)->status === 404 && $callback($request)->headers['Cache-Control'] === 'no-store, max-age=0', 'Ambiguous identity fails closed without cacheable legacy copy');
-echo "PASS 30 native shared identities, exact copy/media hashes, public/language/password isolation, empty body, strict no-store REST and no historical fallback.\n";
+echo "PASS 32 native shared identities, exact copy/media hashes, public/language/password isolation, empty body, strict no-store REST and no historical fallback.\n";

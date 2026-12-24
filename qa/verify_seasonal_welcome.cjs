@@ -90,6 +90,86 @@ phone.slot.dispatchEvent(new Event('change'));
 assert.equal(phone.image.srcset, '/test.jpg 800w');
 console.log('PASS matching mobile hint, rotating the phone and fallback on image error.');
 
+// Exercise the inline handoff with the real welcome handlers. As in browsers,
+// closing a dialog queues its close event separately from the triggering click.
+function journey({campaign = true, guide = true, visited = false, hash = '', now = start} = {}) {
+  const shared = {welcomeHtml: campaign ? 'fixture' : '', purchaseGuide: guide ? {} : null};
+  const location = {origin, hash};
+  const window = Object.assign(new EventTarget(), {
+    LUXUREAT_SHARED: shared, HTMLDialogElement: {prototype: {showModal() {}}}
+  });
+  const dismiss = Object.assign(new EventTarget(), {setAttribute() {}});
+  const wechat = Object.assign(new EventTarget(), {
+    textContent: 'Chat', dataset: {footerModal: 'wechat'}, cloneNode() { return this; },
+    setAttribute() {}, replaceChildren() {}, querySelector() {}
+  });
+  const dialog = Object.assign(new EventTarget(), {
+    dataset: {}, setAttribute() {}, append() {}, showModal() { this.open = true; },
+    close() { this.open = false; }, remove() { this.removed = true; }
+  });
+  const card = {
+    dataset: dates, querySelector: key => key === 'img[src]' ? null : {append() {}},
+    querySelectorAll: key => key === 'a[href]' ? [{}, {}] : []
+  };
+  const document = Object.assign(new EventTarget(), {
+    documentElement: {lang: 'en', classList: {add() {}, remove() {}}}, referrer: '', body: {append() {}},
+    querySelector: key => key.includes('wechat.svg') ? {closest: () => wechat} : null,
+    createElement: tag => ({
+      template: {content: {querySelector: () => card}}, button: dismiss, dialog, div: {append() {}}
+    })[tag]
+  });
+  const offers = [];
+  document.addEventListener('lux:purchase-ready', () => offers.push({
+    flagged: shared.openPurchase, welcomeGone: !dialog.open && (!campaign || !!dialog.removed)
+  }));
+  let expire;
+  vm.runInNewContext(source, {
+    window, document, location, CustomEvent: class extends Event {},
+    performance: {getEntriesByType: () => [{type: 'navigate'}]},
+    sessionStorage: {getItem: () => visited, setItem() {}},
+    Date: {now: () => now, parse: Date.parse}, setTimeout(fn) { expire = fn; }, clearTimeout() {}
+  });
+  document.dispatchEvent(new Event('readystatechange'));
+  return {dialog, dismiss, wechat, window, location, shared, offers, expire() { now = end; expire(); }};
+}
+for (const action of ['button', 'backdrop', 'escape', 'wechat', 'pagehide', 'expiry', 'hash', 'disabled']) {
+  const flow = journey();
+  assert.equal(flow.dialog.open, true);
+  assert.equal(flow.offers.length, 0);
+  if (action === 'hash') flow.location.hash = '#target';
+  if (action === 'disabled') flow.shared.purchaseGuide = null;
+  if (action === 'expiry') flow.expire();
+  else if (action === 'pagehide') flow.window.dispatchEvent(new Event('pagehide'));
+  else if (action === 'wechat') flow.wechat.dispatchEvent(new Event('click'));
+  else if (action === 'backdrop') flow.dialog.dispatchEvent(new Event('click'));
+  else if (action === 'escape') flow.dialog.close(); // native Escape default
+  else flow.dismiss.dispatchEvent(new Event('click'));
+  assert.equal(flow.dialog.open, false, action);
+  assert.equal(flow.offers.length, 0, action);
+  flow.dialog.dispatchEvent(new Event('close'));
+  flow.dialog.dispatchEvent(new Event('close'));
+  const requested = ['button', 'backdrop', 'escape'].includes(action);
+  assert.deepEqual(flow.offers, requested ? [{flagged: true, welcomeGone: true}] : [], action);
+}
+for (const options of [{campaign: false}, {now: end}, {now: start - 1}]) {
+  const flow = journey(options);
+  assert(!flow.dialog.open);
+  assert.equal(flow.offers.length, 1);
+  assert.equal(flow.shared.openPurchase, true);
+  flow.window.dispatchEvent(new Event('pagehide'));
+  assert(!flow.shared.openPurchase);
+}
+for (const options of [{visited: true}, {campaign: false, visited: true}, {campaign: false, hash: '#target'},
+  {guide: false}, {guide: false, campaign: false}, {hash: '#target'}]) {
+  const flow = journey(options);
+  flow.location.hash = '';
+  flow.dismiss.dispatchEvent(new Event('click'));
+  flow.dialog.dispatchEvent(new Event('close'));
+  assert.equal(flow.offers.length, 0);
+  assert(!flow.shared.openPurchase);
+}
+console.log('PASS single first-visit guide handoff, deep links, WeChat, history and expiry.');
+
 for (const lang of ['en', 'zh']) for (const route of ['index', 'product', 'blog']) {
   const page = fs.readFileSync(`theme/pages/${lang}/${route}.php`, 'utf8');
   const start = page.indexOf('luxureat_shared_head();');
