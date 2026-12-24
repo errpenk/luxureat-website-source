@@ -16,4 +16,6 @@ Move the paragraph to change product order. Titles, links, brand and thumbnail c
 
 The guide shares the first visit of the seasonal welcome. Dismissing an active welcome hands off to the guide. During the rest of the year the guide opens directly. A deep link, WeChat handoff or page exit suppresses automatic opening. The left tab allows manual access throughout the visit.
 
-For a release, verify both languages in fresh tabs, including Escape, the return button, phone and email destinations, the WeChat overlay and the localized inquiry links. Check that the selected product or business context reaches the relevant field without submitting a live inquiry.
+The guide opens links in the current tab. The left tab restores the last step, recommended product and bulk choices for this tab's session, including after a language switch. Only the step, product slug and option identifiers are stored. Product details and links come from the current page. If session storage is disabled, closing and reopening the guide still preserves choices on the same page.
+
+For a release, verify both languages in fresh tabs, including Escape, the return button, phone and email destinations, the WeChat overlay and the localized inquiry links. Change the recommendation, visit the product, return and reopen the guide. Check that a second selection on an inquiry page updates the product field and preserves the other fields without submitting a live inquiry.
