@@ -16,6 +16,8 @@ Move the paragraph to change product order. Titles, links, brand and thumbnail c
 
 The guide shares the first visit of the seasonal welcome. Dismissing an active welcome hands off to the guide. During the rest of the year the guide opens directly. A deep link, WeChat handoff or page exit suppresses automatic opening. The left tab allows manual access throughout the visit.
 
+On phones, the introductory card uses the same dimensions as the seasonal welcome. The order screens grow to fit their controls up to 92% of the small viewport height. The photo can crop further on short screens, and the order scrolls above the contact row. Check that Back restores the original size in both languages and that reduced motion disables the transition.
+
 The guide opens links in the current tab. The left tab restores the last step, recommended product and bulk choices for this tab's session, including after a language switch. Only the step, product slug and option identifiers are stored. Product details and links come from the current page. If session storage is disabled, closing and reopening the guide still preserves choices on the same page.
 
 The theme bundles the shadow styles with the guide script. Phones up to 720 CSS pixels wide use the WordPress medium_large photo when available, with the original as a fallback. The welcome can start the photo and Chinese title and intro fonts before dismissal. The homepage and blog defer below-fold sections only for the automatic dialogs at the top of the page.

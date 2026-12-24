@@ -261,6 +261,24 @@
   // Destinations, labels and the account itself follow the published footer
   // and WeChat block for the current locale. Never retain a historical ID.
   const social = find(".social");
+  // The controls retain their natural dimensions while the frame animates.
+  // Short screens can still scroll the order above the contact row.
+  if (typeof ResizeObserver !== "undefined") {
+    const panel = find(".panel");
+    const copy = find(".copy");
+    const fitOrder = () => {
+      if (!buy.open || !buy.dataset.step) return;
+      const layout = getComputedStyle(copy);
+      if (!layout.getPropertyValue("--lux-mobile-dialog-height")) return;
+      const margins = getComputedStyle(social);
+      const height = find("#" + buy.dataset.step).scrollHeight + social.offsetHeight
+        + parseFloat(layout.paddingTop) + parseFloat(layout.paddingBottom)
+        + parseFloat(margins.marginTop) + parseFloat(margins.marginBottom);
+      panel.style.setProperty("--order-height", Math.ceil(height) + "px");
+    };
+    const observer = new ResizeObserver(() => requestAnimationFrame(fitOrder));
+    buy.querySelectorAll(".order > *").forEach(control => observer.observe(control));
+  }
   function direct(app, protocol, text, icon) {
     const source = document.querySelector('.lux-footer a[href^="' + protocol + ':"]');
     if (!source) return;

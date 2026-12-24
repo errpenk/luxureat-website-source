@@ -152,12 +152,12 @@ for (const lang of ['zh', 'en']) {
   const rows = Array.from({length: 5}, () => ({offsetTop: 290}));
   const viewport = {style: {setProperty(key, value) { this[key] = value; }}, classList: {toggle() {}}, append(node) { assert.equal(node, table); }};
   const toggle = {setAttribute(key, value) { this[key] = value; }, getAttribute(key) { return this[key]; }, addEventListener(key, fn) { this[key] = fn; }};
-  const jump = {addEventListener(key, fn) { this[key] = fn; }};
+  const jump = new EventTarget();
   let resize, returned = false;
   const table = {isConnected: true, parentElement: {scrollIntoView() { returned = true; }},
     querySelectorAll: () => rows, before(view, button) { assert.equal(view, viewport); assert.equal(button, toggle); }};
   const body = {querySelector: key => key === '.lux-product-summary-table > table' ? table : jump};
-  const context = {location: {hash: ''}, document: {createElement: tag => tag === 'button' ? toggle : viewport},
+  const context = {location: {hash: '#lux-product-information'}, document: {createElement: tag => tag === 'button' ? toggle : viewport},
     ResizeObserver: class { constructor(fn) { resize = fn; } observe(node) { assert.equal(node, table); } }};
   vm.runInNewContext(overview, context);
   context.luxBindProductOverview(body, lang);
@@ -172,14 +172,17 @@ for (const lang of ['zh', 'en']) {
   assert.deepEqual(rows.map(row => !!row.inert), [false, false, false, false, true, true]);
   assert.equal(toggle['aria-controls'], viewport.id);
   assert.match(toggle['aria-label'], lang === 'zh' ? /展开/ : /Expand/);
+  assert.equal(toggle['aria-expanded'], 'false', 'A direct link to the overview starts collapsed');
+  jump.dispatchEvent(new Event('click'));
+  assert.equal(toggle['aria-expanded'], 'false', 'Jumping to the preview must not expand it');
   toggle.click();
   assert.equal(toggle['aria-expanded'], 'true');
   assert.match(toggle['aria-label'], lang === 'zh' ? /收起/ : /Collapse/);
   assert(!rows.some(row => row.inert));
+  jump.dispatchEvent(new Event('click'));
+  assert.equal(toggle['aria-expanded'], 'true', 'Jumping preserves a manually expanded overview');
   toggle.click();
   assert(returned && toggle['aria-expanded'] === 'false');
-  jump.click();
-  assert.equal(toggle['aria-expanded'], 'true');
 }
 
 const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => {', source.indexOf('function initLuxProductDetails()'));
