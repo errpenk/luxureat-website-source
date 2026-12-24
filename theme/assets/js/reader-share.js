@@ -104,10 +104,24 @@ document.querySelectorAll('[data-product-share]').forEach((slot) => {
   document.body.classList.add('lux-reader-open');
   body.focus({ preventScroll: true });
   body.addEventListener('scroll', () => panel.classList.toggle('is-at-top', body.scrollTop <= 4), { passive: true });
+  const overview = body.querySelector('#lux-product-information > details.lux-product-overview');
+  if (overview) {
+    const revealOverview = () => {
+      if (location.hash === '#lux-product-information') overview.open = true;
+    };
+    revealOverview();
+    window.addEventListener('hashchange', revealOverview);
+  }
   body.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     const target = link?.hash && document.getElementById(link.hash.slice(1));
-    if (target && body.contains(target)) { event.preventDefault(); target.scrollIntoView(); }
+    if (!target || !body.contains(target)) return;
+    event.preventDefault();
+    if (overview && target === overview.parentElement) {
+      overview.open = true;
+      overview.querySelector('summary').focus({preventScroll:true});
+    }
+    target.scrollIntoView();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;

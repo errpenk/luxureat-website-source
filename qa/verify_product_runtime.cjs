@@ -150,7 +150,13 @@ const jumpStart = source.indexOf('  detail.addEventListener("click", (event) => 
 const jumpEnd = source.indexOf('    const productBack =', jumpStart);
 for (const reduced of [false, true]) for (const target of ["#lux-product-information", "#lux-product-faq", "#lux-product-label"]) {
   let click, prevented=false, scroll, focused;
-  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,target);return {scrollIntoView:options=>{scroll=options;},focus:options=>{focused=options;}};}},matchMedia:()=>({matches:reduced})};
+  const overview = {open:false,querySelector:()=>({focus:options=>{focused=options;}})};
+  const section = {
+    querySelector:selector=>selector === ':scope > details.lux-product-overview' && target === '#lux-product-information' ? overview : null,
+    scrollIntoView:options=>{scroll=options;assert.equal(overview.open,target === '#lux-product-information');},
+    focus:options=>{assert.notEqual(target,'#lux-product-information');focused=options;}
+  };
+  const context={detail:{addEventListener:(type,fn)=>{click=fn;}},body:{querySelector:selector=>{assert.equal(selector,target);return section;}},matchMedia:()=>({matches:reduced})};
   vm.runInNewContext(source.slice(jumpStart,jumpEnd)+'  });',context);
   click({target:{closest:()=>({getAttribute:()=>target})},preventDefault(){prevented=true;}});
   assert(prevented && scroll.block==='start' && scroll.behavior===(reduced?'auto':'smooth') && focused.preventScroll, 'Summary jumps stay inside the current popup and respect reduced motion');

@@ -1158,8 +1158,10 @@ function initLuxProductDetails() {
       const target = summaryLink.getAttribute("href");
       if (!["#lux-product-information", "#lux-product-faq", "#lux-product-label"].includes(target)) return;
       const summary = body.querySelector(target);
+      const overview = summary?.querySelector(":scope > details.lux-product-overview");
+      if (overview) overview.open = true;
       summary?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-      summary?.focus({ preventScroll: true });
+      (overview?.querySelector("summary") || summary)?.focus({ preventScroll: true });
       return;
     }
     const productBack = event.target.closest("[data-product-back]");

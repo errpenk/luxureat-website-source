@@ -36,6 +36,18 @@ check(!isset(luxureat_product_body_slots('', array())['summaryHtml']));
 
 check(str_contains($slotted['summaryHtml'], 'id="lux-product-information"') && str_contains($slotted['summaryHtml'], 'tabindex="-1"'));
 
+$heading = '<h2>Overview <em>更新</em></h2>';
+$table = '<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><th scope="row">A</th><td>12<small>Units</small></td></tr></tbody><tbody><tr><th colspan="2">Group</th></tr><tr><th scope="row">B</th><td><p>More</p></td></tr></tbody></table>';
+$label = '<figure id="lux-product-label"><img src="/label.webp" alt="Example"></figure>';
+$overview = luxureat_product_body_slots('<section class="lux-product-summary-table">' . $heading . "\n" . $table . $label . '</section>', array())['summaryHtml'];
+check(str_contains($overview, '<details class="lux-product-overview"><summary>' . $heading . '</summary>' . $table . '</details>'));
+check(substr_count($overview, '<table>') === 1 && strpos($overview, $label) > strpos($overview, '</details>'));
+foreach (array($heading, $table, '<h2></h2>' . $table, $heading . '<p>Separate</p>' . $table) as $custom) {
+    $html = luxureat_product_body_slots('<section class="lux-product-summary-table">' . $custom . '</section>', array())['summaryHtml'];
+    check(str_contains($html, $custom) && !str_contains($html, '<details'));
+}
+echo "PASS native collapsed overview, original comparison rows, separate label and custom markup.\n";
+
 $faq = '<section class="lux-product-faq"><h2>Questions</h2><details><summary>Test?</summary><p>Answer</p></details></section>';
 $with_faq = luxureat_product_body_slots($body . $summary . $faq, array('Original summary'));
 check($with_faq['summaryHtml'] === $slotted['summaryHtml'] && $with_faq['proseHtml'] === $slotted['proseHtml']);

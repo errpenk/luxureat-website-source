@@ -519,6 +519,24 @@ function luxureat_product_resolve_media($post, $data, &$image_ids = array()) {
     return $data;
 }
 
+// Both product readers use this fragment. Keep the table itself intact for
+// comparison, and leave the independently linked label outside the disclosure.
+function luxureat_product_overview_disclosure($section) {
+    $heading = $section->firstElementChild;
+    if (!$heading || $heading->nodeName !== 'h2' || trim($heading->textContent) === '') return;
+    $table = $heading->nextElementSibling;
+    if (!$table || $table->nodeName !== 'table') return;
+
+    $document = $section->ownerDocument;
+    $details = $document->createElement('details');
+    $details->setAttribute('class', 'lux-product-overview');
+    $summary = $document->createElement('summary');
+    $section->insertBefore($details, $heading);
+    $details->appendChild($summary);
+    $summary->appendChild($heading);
+    $details->appendChild($table);
+}
+
 function luxureat_product_body_slots($content, $summaries, $references = array()) {
     $result = array('proseHtml' => '', 'facts' => array());
     if (trim($content) === '') return $result;
@@ -546,6 +564,7 @@ function luxureat_product_body_slots($content, $summaries, $references = array()
             if (in_array('lux-product-summary-table', $classes, true)) {
                 $node->setAttribute('id', 'lux-product-information');
                 $node->setAttribute('tabindex', '-1');
+                luxureat_product_overview_disclosure($node);
                 $result['summaryHtml'] = ($result['summaryHtml'] ?? '') . $document->saveHTML($node);
                 continue;
             }
