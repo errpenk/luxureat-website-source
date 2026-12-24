@@ -28,7 +28,8 @@ const luxNearbyImagePending = () => [...document.images].some(image => {
   const rect = image.getBoundingClientRect();
   return !image.complete && image.getAttribute('src') && rect.width > 0 && rect.bottom > -100 && rect.top < innerHeight + 350;
 });
-const luxContentPrefetch = new Map();
+const luxContentPrefetch = window.luxEntryPrefetch instanceof Map ? window.luxEntryPrefetch : new Map();
+delete window.luxEntryPrefetch;
 window.luxFetchContent = (url, options = {}) => {
   const key = String(url);
   const entry = luxContentPrefetch.get(key);
@@ -1120,13 +1121,17 @@ const initLuxScrollReveal = (root = document) => {
   };
   // The viewport observer already clips against each nested scrolling panel.
   const observer = new IntersectionObserver(revealEntries, { rootMargin: "0px", threshold: [0, .05, .1, .2, .3, .45, .6, 1] });
-  const prepare = (element, bounds) => {
+  const visible = bounds => bounds.width > 0 && bounds.height > 0 && bounds.top < height && bounds.bottom > 0;
+  const prepare = (element, bounds, initial = false) => {
     element.classList.remove("fade-in-up", "reveal-on-scroll");
     element.classList.add("lux-section-motion");
-    if (bounds) element.classList.toggle("is-section-visible", !!bounds.width && !!bounds.height && bounds.top < height && bounds.bottom > 0);
+    if (bounds && visible(bounds)) {
+      element.classList.add("is-section-visible");
+      if (initial) element.classList.add("is-section-restored");
+    }
     observer.observe(element);
   };
-  const observeContent = (area) => {
+  const observeContent = (area, initial = false) => {
     const selector = `${groups}, ${textSelector}, .fade-in-up, .reveal-on-scroll`;
     const nodes = [...(area.matches?.(selector) ? [area] : []), ...area.querySelectorAll(selector)];
     const pending = [];
@@ -1139,16 +1144,18 @@ const initLuxScrollReveal = (root = document) => {
           element.querySelector(componentUI) || element.closest(groups))) return;
       const computed = getComputedStyle(element);
       if (computed.display === "contents" || ["sticky", "fixed"].includes(computed.position) || computed.backgroundAttachment?.includes("fixed")) return;
-      // Back navigation restores scrollTop before the mutation observer runs.
-      pending.push({element, restored: element.closest(panels)?.scrollTop > 0});
+      // Never fade out text already painted before deferred scripts ran.
+      // Measure before adding motion classes, including restored scroll positions.
+      const bounds = initial ? element.getBoundingClientRect() : null;
+      pending.push({element, bounds, restored: element.closest(panels)?.scrollTop > 0});
     });
-    pending.forEach(({element, restored}) => {
+    pending.forEach(({element, bounds, restored}) => {
       if (element.closest(".lux-section-motion")) return;
       if (restored) element.classList.add("is-section-restored", "is-section-visible");
-      prepare(element);
+      prepare(element, bounds, initial);
     });
   };
-  (root === document ? root.querySelectorAll(textAreas) : [root]).forEach(observeContent);
+  (root === document ? root.querySelectorAll(textAreas) : [root]).forEach(area => observeContent(area, root === document));
   const protectedMedia = [
     "[hidden]", "[aria-hidden=true]", "nav", ".lux-header", ".lux-footer", ".lux-newsletter",
     ".timeline", ".lux-home-timeline", ".vision-intro-rounds", ".lux-gallery-stage", ".lux-flip-orbit", ".lux-service-bento",
@@ -1169,7 +1176,7 @@ const initLuxScrollReveal = (root = document) => {
       element.classList.add("is-section-media");
       if (["absolute", "fixed"].includes(getComputedStyle(element).position)) element.classList.add("is-section-backdrop");
       element.style.setProperty("--lux-media-offset", `${mediaIndex++ % 2 ? 18 : -18}px`);
-      prepare(element, bounds);
+      prepare(element, bounds, scope === document);
     });
   };
   observeMedia(root);

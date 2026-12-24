@@ -17,7 +17,7 @@ await buildHomeAssets(themeOutput);
 // The WordPress deployer rewrites mtimes even when a file is unchanged.
 // Hash the final bytes, including any home bundle transformations.
 const versions = new Map();
-for (const dir of ['assets/css', 'assets/fonts/chinese', 'assets/js', '']) {
+for (const dir of ['assets/css', 'assets/fonts', 'assets/fonts/chinese', 'assets/js', '']) {
   for (const file of fs.readdirSync(path.join(themeOutput, dir)).sort()) {
     if (!/^[a-zA-Z0-9_-]+\.(css|js|woff2)$/.test(file) || (!dir && file !== 'integration.css')) continue;
     if (/^(body|heading)-\d+\.woff2$/.test(file)) continue; // versioned by fonts.css

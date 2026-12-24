@@ -3,7 +3,7 @@
   const text = (zh, en) => lang === 'zh' ? zh : en;
   const escape = luxEscapeCoreHtml;
   const pickerPrompt = text('添加产品（最多3款，建议同一分类对比）', 'Add products (max 3; comparing within the same category is recommended)');
-  if (!document.querySelector('link[href*="product-compare.css"]')) {
+  if (!document.querySelector('link[href*="product-compare.css"], style[data-lux-sheet="product-compare"]')) {
     const styles = document.createElement('link');
     const source = new URL(document.currentScript.src);
     const url = new URL('../css/product-compare.css', source);

@@ -70,7 +70,10 @@ for (const height of [800, 900]) {
   assert(!r.sourcing.classes.has('lux-section-motion') && !r.market.classes.has('lux-section-motion'), 'The two specified China-service images stay unchanged');
   assert(!r.fixedBackground.classes.has('lux-section-motion'), 'Fixed parallax backgrounds never enter a transformed wrapper');
   assert(!r.sticky.classes.has('lux-section-motion'), 'Sticky positioning is preserved');
-  assert(!r.card.classes.has('is-section-visible'), 'The first visible text waits for its ordered entrance');
+  for (const item of [r.card, r.text, r.tallText, r.image, r.video]) {
+    assert(item.classes.has('is-section-visible') && item.classes.has('is-section-restored'), 'First paint must survive delayed motion initialization');
+  }
+  assert(!r.offscreen.classes.has('is-section-restored'), 'Below-fold elements still animate');
   motion.callback([{target:r.card, isIntersecting:true, boundingClientRect:r.card.getBoundingClientRect()}]);
   assert(r.card.classes.has('is-section-visible'), 'Initial text becomes readable on the first observation');
   assert(!r.offscreen.classes.has('is-section-visible'), 'Below-fold content prepares for entry');
@@ -83,6 +86,7 @@ for (const height of [800, 900]) {
     if (!visible) assert(motion.targets.every(target => target.style.values['--lux-reveal-delay'] === '0ms'), 'Exit never waits on the entry stagger');
     for (const target of motion.targets) assert.equal(target.classes.has('is-section-visible'), visible);
   }
+  assert(motion.targets.every(target => !target.classes.has('is-section-restored')), 'Normal motion resumes after leaving the viewport');
   assert.deepEqual(motion.targets.map(target => target.style.values['--lux-reveal-delay']), ['0ms','75ms','150ms','225ms','300ms','0ms','90ms','180ms'], 'Paragraphs start in order independently of media');
   const added=node({tag:'img'});added.nodeType=1;r.context.mutate([{addedNodes:[added]}]);
   assert(added.classes.has('is-section-media'), 'Media added by a popup reader gets the same stagger');

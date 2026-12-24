@@ -80,10 +80,26 @@ export async function buildHomeAssets(dir) {
   })();`, {format: {inline_script: true}});
   write('blog-hero-links.js', hero.code);
 
-  // Keep the global names shared by classic scripts in other bundles.
-  const core = 'assets/js/core.js';
-  const output = await minify(read(core), {compress:false, mangle:false, format:{comments:'some'}});
-  write(core, output.code);
+  // Keep every selector and its position for the shared, cacheable layer.
+  // Local templates insert the small standalone sheets in their original order.
+  for (const name of ['integration', 'tailwind-site', 'newsletter', 'buttons', 'reader-share',
+                      'product-compare', 'gallery-viewer', 'rituals', 'journal', 'certification', 'new-arrivals']) {
+    const file = name === 'integration' ? 'integration.css' : 'assets/css/' + name + '.css';
+    const styles = compact(postcss.parse(read(file), {from:file}));
+    if (name !== 'integration' && /<\/style|@import|url\s*\(\s*(?!data:)/i.test(styles)) {
+      throw Error('Inline sheet cannot depend on relative URLs or external CSS: ' + file);
+    }
+    write(file, styles);
+  }
+
+  // Classic scripts share globals and use currentScript for dynamic imports.
+  // Compact local variables only, without reordering or combining scripts.
+  for (const name of ['core', 'journal', 'products', 'academy', 'gallery', 'reader-share',
+                      'product-compare', 'content-links', 'home-interactions', 'search', 'chat', 'welcome']) {
+    const file = 'assets/js/' + name + '.js';
+    const output = await minify(read(file), {compress:false, mangle:{toplevel:false}, format:{comments:'some'}});
+    write(file, output.code);
+  }
 
   // The guide lives in a shadow root. Ship its styles with the deferred
   // script so the first tap doesn't depend on a second round trip.

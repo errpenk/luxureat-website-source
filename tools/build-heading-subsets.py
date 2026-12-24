@@ -1,4 +1,4 @@
-"""Generate optional KingHwa subsets from public Chinese font-wait requests.
+"""Generate optional KingHwa subsets from public Chinese page snapshots.
 Only unique glyph sets are retained, never text, routes or page identifiers.
 """
 import argparse
@@ -18,18 +18,27 @@ target = Path(__file__).resolve().parents[1] / 'theme/assets/fonts/chinese/headi
 source = args.heading_source.read_bytes()
 available = TTFont(io.BytesIO(source)).getBestCmap()
 sets = set()
+
+def missing_glyphs(html):
+    marker = re.search(r'<style data-lux-critical-fonts data-lux-heading-glyphs="([^"]+)"', html)
+    if marker:
+        return marker[1]
+    # Support existing snapshots from before the font readiness gate was removed.
+    script = re.search(r'<script data-lux-font-wait>(.*?)</script>', html, re.S)
+    if script:
+        start = script[1].split('Promise.all(', 1)[1]
+        requests, _ = json.JSONDecoder().raw_decode(start)
+        for face, text in requests:
+            if face == '700 16px "KingHwa Current View"':
+                return text
+    return ''
+
+
 for page in args.pages.glob('*.html'):
-    script = re.search(r'<script data-lux-font-wait>(.*?)</script>', page.read_text(), re.S)
-    if not script:
-        continue
-    start = script[1].split('Promise.all(', 1)[1]
-    requests, _ = json.JSONDecoder().raw_decode(start)
-    for face, text in requests:
-        if face != '700 16px "KingHwa Current View"':
-            continue
-        chars = ''.join(sorted({c for c in text if ord(c) > 255}))
-        if 0 < len(chars) <= 32 and all(ord(c) in available for c in chars):
-            sets.add(chars)
+    text = missing_glyphs(page.read_text())
+    chars = ''.join(sorted({c for c in text if ord(c) > 255}))
+    if 0 < len(chars) <= 32 and all(ord(c) in available for c in chars):
+        sets.add(chars)
 if not sets:
     raise ValueError('No matching public font requests')
 

@@ -16,7 +16,7 @@ for(const file of files.filter(file=>/\/pages\/.*\.php$/.test(file))){
 assert.equal(files.filter(file=>/\/pages\/.*\.php$/.test(file)).length,30);
 assert.equal(files.filter(file=>/\/layouts\/.*\.php$/.test(file)).length,10);
 const versions = read('asset-versions.php');
-for (const name of ['integration.css','assets/css/buttons.css','assets/fonts/chinese/fonts.css','assets/fonts/chinese/product-heading.woff2']) {
+for (const name of ['integration.css','assets/css/buttons.css','assets/fonts/chinese/fonts.css','assets/fonts/chinese/product-heading.woff2', 'assets/fonts/LuxText-Regular.woff2', 'assets/fonts/LuxDisplay-Regular.woff2']) {
  const hash = createHash('sha256').update(fs.readFileSync(path.join(root, name))).digest('hex').slice(0,12);
  assert(versions.includes("'" + name + "' => '" + hash + "'"), name + ' version must match final bytes');
 }
@@ -78,3 +78,24 @@ for (const lang of ['en', 'zh']) {
   assert(!read('layouts/' + lang + '/blog.php').includes('luxureat_prepare_blog_styles()'));
 }
 console.log('PASS blog listing styles and reader isolation.');
+
+// The two listing bundles and the two specialized English font sets keep
+// their individual delivery paths. Verify all other pages and native readers.
+for (const file of files.filter(file=>/\/(?:pages|layouts)\/.*\.php$/.test(file))) {
+  const page = fs.readFileSync(file, 'utf8');
+  if (file.includes('/en/')) {
+    if (!/\/pages\/en\/(?:index|china-market-insights)\.php$/.test(file)) {
+      assert(page.includes('luxureat_english_font_head()'), file);
+    }
+    assert(page.includes('luxureat_early_page_assets(') && !page.includes('MaterialSymbolsOutlined-subset.ttf?v='), file);
+  }
+  if (/\/pages\/(?:zh|en)\/(?:index|blog)\.php$/.test(file)) continue;
+  for (const name of ['tailwind-site', 'newsletter']) {
+    assert(page.includes("luxureat_inline_style('" + name + "')") && !page.includes('/' + name + '.css?'), file);
+  }
+}
+for (const name of ['reader-share', 'product-compare']) {
+  assert(read('assets/js/' + name + '.js').includes('data-lux-sheet'), 'Recognize already inlined controls: ' + name);
+}
+assert(!/<\/script/i.test(read('assets/js/entry-prefetch.js')) && !/<\/script/i.test(read('assets/js/welcome.js')));
+console.log('PASS bilingual first-view styles, script helpers and shared controls.');

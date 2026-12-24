@@ -51,7 +51,7 @@ function warmAcademyImages(html) {
 let academyIndexRequest;
 const ensureAcademyIndex = () => {
   if (window.LUXUREAT_ACADEMY_DATA || !window.LUXUREAT_ACADEMY_URL) return Promise.resolve();
-  return academyIndexRequest ||= (window.luxFetchProduct || fetch)(window.LUXUREAT_ACADEMY_URL, {cache: 'no-cache'})
+  return academyIndexRequest ||= (window.luxFetchContent || window.luxFetchProduct || fetch)(window.LUXUREAT_ACADEMY_URL, {cache: 'no-cache'})
     .then(response => {
       if (!response.ok) throw new Error('Article list unavailable');
       return response.json();

@@ -15,6 +15,7 @@ function wp_get_attachment_image(...$args) { return '<img src="https://example.t
 function luxureat_origin_upload_images($value) { return $value; }
 function luxureat_cms_responsive_images($value) { $GLOBALS['responsive_calls'] = ($GLOBALS['responsive_calls'] ?? 0) + 1; return $value; }
 require __DIR__ . '/../theme/product-detail.php';
+require __DIR__ . '/../theme/detail-view.php';
 function check($ok) { if (!$ok) throw new RuntimeException('Product detail assertion failed.'); }
 $GLOBALS['product'] = array('id' => 'current', 'category' => 'caviar', 'title' => 'Current title', 'desc' => 'Current summary', 'image' => 'https://example.test/uploads/current-cover.webp', 'gallery' => array('https://example.test/uploads/current-cover.webp', 'https://example.test/uploads/current-label.webp'), 'brochure' => 'https://example.test/uploads/current.pdf', 'bodySlots' => array('proseHtml' => '<h2>Current WP body 更新</h2><ul><li>Keep current text</li></ul>', 'facts' => array(array('labelHtml' => 'Nutrition', 'valueHtml' => '250 kcal; Salt &lt; 4 g', 'nutrition' => true))), 'storageImages' => array(array('src' => 'https://example.test/uploads/desktop.webp', 'mobileSrc' => 'https://example.test/uploads/phone.webp', 'thumbSrc' => 'https://example.test/uploads/thumb.webp')), 'showcaseMedia' => array(array('type' => 'video', 'ratio' => 0.5625, 'src' => 'https://example.test/uploads/current-video.mp4', 'poster' => 'https://example.test/uploads/current-poster.webp')));
 $GLOBALS['product']['collectionFilm'] = array('src'=>'https://example.test/series.mp4','poster'=>'https://example.test/series.jpg');
@@ -159,20 +160,51 @@ check(luxureat_product_document_suffix(array(), 'cataloguePdf', 'en') === '');
 
 function luxureat_current_route() { return 'zh/product/fixture'; }
 function luxureat_static_seo_catalog() {
-    return array(luxureat_current_route() => array('cms_kind'=>'product','cms_source'=>'zh-current','lang'=>'zh'));
+    return array(luxureat_current_route() => array('cms_kind'=>$GLOBALS['kind'] ?? 'product','cms_source'=>'zh-current','lang'=>'zh'));
 }
 function luxureat_content_route_available($route) { return $GLOBALS['public_detail']; }
 $GLOBALS['missing'] = false;
 $GLOBALS['public_detail'] = true;
 $GLOBALS['responsive_calls'] = 0;
-$view = luxureat_product_view('zh');
-check(str_contains($view, 'data-product-main-image') && $GLOBALS['responsive_calls'] === 1);
-$GLOBALS['public_detail'] = false;
-check(!str_contains(luxureat_product_view('zh'), 'data-product-main-image') && $GLOBALS['responsive_calls'] === 1);
-foreach (glob(__DIR__ . '/../theme/layouts/*/product*.php') as $layout) {
-    $shell = file_get_contents($layout);
-    check(substr_count($shell, 'luxureat_product_view(') === 1 && substr_count($shell, 'echo $lux_product_view;') === 1);
-    $hint = strpos($shell, 'luxureat_first_view_image_preload($lux_product_view, true)');
-    check($hint !== false && $hint < strpos($shell, '<!-- lux:fonts:start -->'));
+function luxureat_cms_detail($source, $lang, $kind) {
+    $GLOBALS['renders']++;
+    echo '<article>' . esc_html($kind) . '</article>';
+    return true;
 }
-echo "PASS fresh product media rendered once, unavailable detail has no cover, hints precede fonts.\n";
+function luxureat_first_view_image_preload($html, $product) {
+    if ($product) check(str_contains($html, 'data-product-main-image'));
+    else check($html === '<article>' . $GLOBALS['kind'] . '</article>');
+    return '<link rel="preload" as="image">';
+}
+function luxureat_asset_version($file) { check(basename($file) === 'academy.js'); return 'fixture'; }
+function get_template_directory_uri() { return 'https://example.test/theme'; }
+function rest_url($path) { return 'https://example.test/' . $path; }
+function wp_print_inline_script_tag($script) { echo '<script>' . $script . '</script>'; }
+
+ob_start(); $view = luxureat_prepare_detail('zh'); $hints = ob_get_clean();
+check(str_contains($view, 'data-product-main-image') && $GLOBALS['responsive_calls'] === 1);
+check($hints === '<link rel="preload" as="image">');
+$GLOBALS['renders'] = 0;
+foreach (array('recipe', 'news', 'blog') as $kind) {
+    ob_start(); $view = luxureat_prepare_detail('zh'); $hints = ob_get_clean();
+    check($view === '<article>' . $kind . '</article>');
+    check(str_starts_with($hints, '<link rel="preload" as="image">') && substr_count($hints, '<script>') === 1);
+    check(str_contains($hints, 'journal.js?ver=fixture') === ($kind === 'blog'));
+    check(!str_contains($hints, '__LUXUREAT_ENTRY__'));
+    $normalized = str_replace('\/', '/', $hints);
+    check(str_contains($normalized, '/content/' . $kind . '/zh/zh-current'));
+    check(str_contains($normalized, '/academy/zh') === ($kind === 'blog'));
+}
+$GLOBALS['public_detail'] = false;
+foreach (array('product', 'recipe', 'news', 'blog') as $kind) {
+    ob_start(); $view = luxureat_prepare_detail('zh'); $hints = ob_get_clean();
+    check($hints === '' && str_contains($view, 'role="status"'));
+}
+check($GLOBALS['renders'] === 3 && $GLOBALS['responsive_calls'] === 1);
+foreach (glob(__DIR__ . '/../theme/layouts/*/*.php') as $layout) {
+    $shell = file_get_contents($layout);
+    check(substr_count($shell, 'luxureat_prepare_detail(') === 1 && substr_count($shell, 'echo $lux_detail;') === 1);
+    check(strpos($shell, 'luxureat_prepare_detail(') < strpos($shell, '<!-- lux:fonts:start -->'));
+    check(!str_contains($shell, 'luxureat_cms_detail('));
+}
+echo "PASS fresh details rendered once, unavailable entries issue no hints, covers precede fonts.\n";
