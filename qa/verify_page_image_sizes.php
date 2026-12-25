@@ -122,3 +122,45 @@ echo "PASS hero-only hint and deduplication.\n";
 
 $known = 'https://example.test/wp-content/uploads/original.webp';
 if (luxureat_native_image_attributes($known) || luxureat_native_image_attributes($known, 7)['id'] !== 7) throw new RuntimeException('Validated IDs must bypass failed URL lookups.');
+
+define('ABSPATH', __DIR__);
+require_once __DIR__ . '/../theme/image-cdn.php';
+function is_admin() { return false; }
+function wp_get_upload_dir() {
+    return array('baseurl'=>rtrim(LUXUREAT_IMAGE_ORIGIN, '/'), 'basedir'=>$GLOBALS['fixture_uploads']);
+}
+$fixture_uploads = sys_get_temp_dir() . '/luxureat-cdn-' . bin2hex(random_bytes(6));
+$folder = $fixture_uploads . '/2025/03';
+mkdir($folder, 0700, true);
+try {
+    $base = LUXUREAT_IMAGE_ORIGIN . '2025/03/';
+    $set = $base . 'mock-300.jpg 300w, ' . $base . 'mock.webp 768w';
+    $file = $folder . '/mock.webp';
+    touch($file, 1700000000);
+    if (luxureat_image_candidates($set) !== $set) throw new RuntimeException('Missing source must keep the original set.');
+    touch($folder . '/mock-300.jpg', 1700000001);
+    $fixture = array('src'=>$base . 'mock.webp', 'srcset'=>$set, 'sizes'=>'50vw', 'loading'=>'eager');
+    $view = luxureat_cdn_images(json_encode(array($fixture), JSON_UNESCAPED_SLASHES));
+    $image = json_decode($view, true)[0];
+    $expected = LUXUREAT_IMAGE_CDN . $base . 'mock-300.jpg%3Fv%3D1700000001 300w, ' .
+        LUXUREAT_IMAGE_CDN . $base . 'mock.webp%3Fv%3D1700000000 768w';
+    if ($image !== array_merge($fixture, array('srcset'=>$expected)) || !str_contains(luxureat_first_view_image_preload($view), $expected))
+        throw new RuntimeException('The hint and image must share versioned responsive candidates and a native src.');
+    foreach (array($expected, $base.'mock.webp?x=1 300w', $base.'../mock.webp 768w', $base.'mock.pdf 300w',
+                   $set.', https://example.test/other.jpg 800w', 'data:image/png;base64,xyz 1x') as $untouched) {
+        if (luxureat_image_candidates($untouched) !== $untouched) throw new RuntimeException('Unsupported set changed.');
+    }
+    touch($file, 1700000002);
+    clearstatcache();
+    if (!str_contains(luxureat_image_candidates($set), 'mock.webp%3Fv%3D1700000002')) throw new RuntimeException('Replacement media must get a new URL.');
+    $_GET['luxureat_migration_preview'] = 1;
+    if (luxureat_image_candidates($set) !== $set) throw new RuntimeException('Preview should remain local.');
+    unset($_GET['luxureat_migration_preview']);
+} finally {
+    unlink($file);
+    unlink($folder . '/mock-300.jpg');
+    rmdir($folder);
+    rmdir(dirname($folder));
+    rmdir($fixture_uploads);
+}
+echo "PASS WordPress rendition selection, source version changes and original image preservation.\n";

@@ -192,3 +192,26 @@ for (const mode of ['complete','error','timeout','cached','en','save','phone','r
  assert.equal(classes.size,0);assert(!timeout);
 }
 console.log('PASS photo head start always restores the reader font stack on load, failure or timeout.');
+
+{
+ const prefix = 'https://example.test/fetch/';
+ const fallback = fs.readFileSync('theme/assets/js/image-fallback.js','utf8').replace('__LUXUREAT_CDN__',prefix);
+ let retry;
+ class HTMLImageElement {}
+ vm.runInNewContext(fallback, {HTMLImageElement, document:{addEventListener(type, fn, capture) {
+  assert.equal(type,'error'); assert.equal(capture,true); retry=fn;
+ }}});
+ const src = 'https://example.test/original.jpg';
+ const set = prefix + src + '%3Fv%3D11 320w, ' + prefix + src + '%3Fv%3D12 768w';
+ const img = Object.assign(new HTMLImageElement(), {src, currentSrc:src, srcset:set, sizes:'75vw'});
+ retry({target:img});
+ assert.equal(img.srcset,set);
+ retry({target:{currentSrc:prefix+src,srcset:set}});
+ img.currentSrc = prefix + src + '%3Fv%3D11';
+ retry({target:img});
+ retry({target:img});
+ assert.equal(img.srcset,src+' 320w, '+src+' 768w');
+ assert.equal(img.src,src);
+ assert.equal(img.sizes,'75vw');
+ console.log('PASS CDN errors restore native responsive sources once without changing original links.');
+}

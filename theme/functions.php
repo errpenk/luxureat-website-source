@@ -214,6 +214,8 @@ function luxureat_blog_styles($layer) {
     return '<style data-lux-blog="' . $layer . '">' . $styles . '</style>';
 }
 
+require_once __DIR__ . '/image-cdn.php';
+add_action('wp_head', 'luxureat_image_cdn_head', 0);
 require_once __DIR__ . '/page-migration.php';
 require_once __DIR__ . '/chinese-fonts.php';
 require_once __DIR__ . '/english-fonts.php';

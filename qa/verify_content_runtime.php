@@ -1,5 +1,6 @@
 <?php
 define('ABSPATH', __DIR__);
+require_once __DIR__ . '/../theme/image-cdn.php';
 class WP_Error {
     public function __construct(public $code, public $message, public $data = null) {}
 }

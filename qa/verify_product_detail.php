@@ -1,5 +1,6 @@
 <?php
 define('ABSPATH', __DIR__);
+require_once __DIR__ . '/../theme/image-cdn.php';
 class WP_Error {}
 function is_wp_error($value) { return $value instanceof WP_Error; }
 function luxureat_content_body($request) { return $GLOBALS['missing'] ?? false ? new WP_Error() : (object) array('data' => array('product' => $GLOBALS['product'])); }
