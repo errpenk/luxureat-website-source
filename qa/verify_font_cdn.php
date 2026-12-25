@@ -49,3 +49,30 @@ foreach ($manifest['critical'] as $route=>$faces) {
     }
 }
 echo "PASS versioned font delivery, native fallback and matching page and reader preloads.\n";
+
+$source = dirname(__DIR__) . '/theme/assets/fonts/chinese/fonts.css';
+$sheet = file_get_contents($dir . 'fonts.css');
+$version = substr(hash_file('sha256', $source), 0, 12);
+$active = $version === $released['rangeStylesheet'];
+$count = 0;
+foreach (glob($dir . '*-[0-9]*.woff2') as $path) {
+    $file = basename($path);
+    $local = $file . '?v=' . substr(hash_file('sha256', $path), 0, 10);
+    $url = $cdn . 'lux-web-' . basename($path, '.woff2') . '-' . $version . '.woff2';
+    $src = ($active ? 'url("' . $url . '") format("woff2"),' : '') . 'url("' . $local . '") format("woff2")';
+    if (!str_contains($sheet, 'src:' . $src . ';unicode-range:')) throw new RuntimeException('Unexpected font range source for ' . $file);
+    $count++;
+}
+if (!$count || substr_count($sheet, $cdn) !== ($active ? $count : 0)) throw new RuntimeException('Unexpected range coverage.');
+ob_start();
+luxureat_chinese_font_head('blog', true, '<h1>龘</h1><p>霁</p>');
+$html = ob_get_clean();
+foreach (array('heading-118', 'body-096') as $stem) {
+    $url = $cdn . 'lux-web-' . $stem . '-' . $version . '.woff2';
+    $first = $active ? $url : $base . $stem . '.woff2?v=';
+    if (!str_contains($html, 'src:url("' . $first) || !str_contains($html, 'url("' . $base . $stem . '.woff2?v=')) {
+        throw new RuntimeException('Missing early source or local fallback for ' . $stem);
+    }
+    if (str_starts_with($stem, 'heading-') && !str_contains($html, 'crossorigin href="' . $first)) throw new RuntimeException('Mismatched first-view range hint.');
+}
+echo "PASS $count ranged faces, CSS source order and first-view range hints.\n";
