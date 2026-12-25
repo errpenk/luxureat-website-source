@@ -178,8 +178,9 @@ function initCaviarAcademy() {
   const art = (article, compact = false) => {
     if (!article.image) return `<span class="lux-academy-card-art ${escapeHtml(article.artClass || "is-caviar")}" role="img" aria-label="${escapeHtml(article.imageAlt || article.title)}"></span>`;
     const first = !compact && article === articles[0];
-    const small = compact && !nearby.has(article) && article.imageSrcset ? `srcset="${escapeHtml(article.imageSrcset)}" sizes="76px"` : "";
-    return `<img ${first ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" ${small} src="${escapeHtml(window.luxImageSource(article.image, true))}" alt="${escapeHtml(article.imageAlt || article.title)}">`;
+    const sizes = compact && !nearby.has(article) ? "76px" : "(max-width: 767px) calc(100vw - 48px), max(380px, 33vw)";
+    const responsive = article.imageSrcset ? `srcset="${escapeHtml(article.imageSrcset)}" sizes="${sizes}"` : "";
+    return `<img ${first ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" ${responsive} src="${escapeHtml(window.luxImageSource(article.image, true))}" alt="${escapeHtml(article.imageAlt || article.title)}">`;
   };
   list.innerHTML = articles.map(article => `
     <article class="lux-academy-card lux-reader-card${article.wideCover ? " is-wide-cover" : ""}" data-academy-item data-academy-topic="${escapeHtml(article.topic || "caviar")}" data-academy-search-text="${escapeHtml(`${article.title} ${article.intro} ${article.topicLabel || ""}`.toLowerCase())}">

@@ -106,7 +106,7 @@
     const wideFilm = media.kind === "video" && media.width > media.height;
     return `<article class="lux-gallery-card${wideFilm ? " lux-gallery-wide-film" : ""}">
       <button type="button" class="lux-gallery-card-media" data-gallery-open="${escapeHtml(media.id)}" aria-label="${escapeHtml(`${lang === "zh" ? "查看" : "View"} ${title}`)}">
-        <img loading="lazy" decoding="async" width="${media.width}" height="${media.height}" src="${escapeHtml(window.luxImageSource(phone || media.thumbnail || media.poster || media.thumb || media.src, true))}" alt="${escapeHtml(media.imageAlt || title)}">
+        <img loading="lazy" decoding="async" width="${media.width}" height="${media.height}" ${media.imageSrcset ? `srcset="${escapeHtml(media.imageSrcset)}" sizes="(max-width: 480px) calc(50vw - 24px), 360px"` : ""} src="${escapeHtml(window.luxImageSource(phone || media.thumbnail || media.poster || media.thumb || media.src, true))}" alt="${escapeHtml(media.imageAlt || title)}">
         ${media.kind === "video" ? '<span class="lux-gallery-play" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M8 5 19 12 8 19Z"/></svg></span>' : ""}
       </button>
     </article>`;

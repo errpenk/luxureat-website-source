@@ -116,7 +116,10 @@ async function initLuxReader() {
     if (!item || !item[newsLang]) continue;
     const completeIntro = ["truffelixir-sweet-world", "tincaviar-original-tins", "fuyuan-sturgeon-caviar-origin"].includes(id);
     Object.assign(item[newsLang], { title: cms.title, intro: completeIntro ? item[newsLang].intro : cms.intro, category: cms.category || item[newsLang].category });
-    if (cms.image) item.cardImage = cms.image;
+    if (cms.image && cms.image !== item.cardImage) {
+      item.cardImage = cms.image;
+      delete item.imageSrcset;
+    }
     if (cms.imageAlt) item.imageAlt = cms.imageAlt;
     if (cms.date) item.date = cms.date;
   }
@@ -569,7 +572,7 @@ async function initLuxReader() {
           ${stories.map((item, index) => {
             const story = item[lang];
             return `<a href="${newsHref(item.id)}" class="lux-event-card lux-news-card${index === 0 ? " lux-news-feature" : ""}" data-news-open="${escapeHtml(item.id)}">
-            <img loading="lazy" decoding="async" src="${escapeHtml(window.luxImageSource(item.cardImage, true))}" alt="${escapeHtml(item.imageAlt || story.title)}">
+            <img loading="lazy" decoding="async" ${item.imageSrcset ? `srcset="${escapeHtml(item.imageSrcset)}" sizes="auto, (max-width: 767px) 100vw, 600px"` : ""} src="${escapeHtml(window.luxImageSource(item.cardImage, true))}" alt="${escapeHtml(item.imageAlt || story.title)}">
             <span class="lux-event-card-copy">
               <small>${escapeHtml(story.date)} · ${escapeHtml(story.category)}</small>
               <strong>${escapeHtml(story.title)}</strong>
