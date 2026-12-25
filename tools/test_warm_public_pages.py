@@ -14,6 +14,16 @@ def response(path):
 
 
 class WarmPages(unittest.TestCase):
+    def test_phone_background(self):
+        image = b'https://luxureat.cn/wp-content/uploads/2026/01/lux-phone-1-q68-1234567890abcdef.webp'
+        head = b'<link rel="preload" as="image" data-lux-product-hero media="(max-width:767px)" href="' + image + b'">'
+        css = b'<style>.fixture{background-image:url("' + image + b'")!important}</style>'
+        tag = b'<div data-lux-bg-phone="' + image + b'"></div>'
+        release.check_product_hero('/product/', head + css + tag)
+        for missing in (head + css, head + tag):
+            with self.assertRaises(ValueError):
+                release.check_product_hero('/product/', missing)
+
     def test_bad_release(self):
         html, _, _ = response('/')
         for body, headers in [

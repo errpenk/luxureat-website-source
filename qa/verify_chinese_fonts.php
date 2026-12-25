@@ -9,7 +9,8 @@ function esc_url($v) { return htmlspecialchars($v, ENT_QUOTES); }
 function get_template_directory_uri() { return 'https://example.test/theme'; }
 function wp_strip_all_tags($v) { return strip_tags($v); }
 function esc_attr($v) { return htmlspecialchars($v, ENT_QUOTES); }
-function luxureat_current_route() { return 'zh/blog/fixture'; }
+function luxureat_current_route() { return $GLOBALS['font_test_route'] ?? 'zh/blog/fixture'; }
+function wp_print_inline_script_tag($script) { echo '<script>' . $script . '</script>'; }
 function luxureat_static_seo_catalog() { return array('zh/blog/fixture'=>array('lang'=>'zh', 'native_id'=>1)); }
 function luxureat_content_route_available($route) { return $GLOBALS['available'] ?? true; }
 function get_post($id) { return (object) array('post_title'=>'龘', 'post_excerpt'=>'霁'); }
@@ -177,3 +178,27 @@ foreach (array('heading'=>'KingHwa Guide', 'body'=>'ZhiSong Guide') as $role=>$f
     }
 }
 echo "PASS disjoint, on-demand purchase guide fonts with separate first-step budgets.\n";
+
+foreach (array('zh/product', 'zh/product/fixture', 'en/product') as $route) {
+    $GLOBALS['font_test_route'] = $route;
+    foreach (array(false, true) as $detail) {
+        ob_start(); luxureat_chinese_font_head('product', $detail, '<h1>我们的愿景</h1><p>霁</p>'); $html = ob_get_clean();
+        if ($detail || $route !== 'zh/product') {
+            if (str_contains($html, 'luxAfterProductHero') || str_contains($html, 'data-lux-product-font-')) throw new RuntimeException('Scope the hero schedule to the Chinese product listing.');
+            continue;
+        }
+        if (!preg_match('~<template data-lux-product-font-links>(.*?)</template>~s', $html, $links) ||
+            !str_contains($links[1], 'fonts.css?v=') || !str_contains($links[1], 'as="font"') ||
+            !preg_match('~<style data-lux-product-font-faces media="\(min-width: 768px\), \(scripting: none\)">(.*?)</style>~s', $html, $faces) ||
+            !str_contains($faces[1], 'KingHwa Guide') || !str_contains($faces[1], 'ZhiSong Guide') ||
+            !str_contains($faces[1], 'menu-heading.woff2') || !str_contains($faces[1], 'product-more-body.woff2') ||
+            !str_contains($faces[1], 'body-096.woff2') || !str_contains($faces[1], 'latin.woff2') ||
+            !preg_match('~<noscript><link rel="stylesheet" href="[^"]+/fonts.css\?v=[^"]+"></noscript>~', $html, $fallback)) throw new RuntimeException('Keep all external font packs and the no-script fallback available.');
+        $active = str_replace(array($links[0], $faces[0], $fallback[0]), '', $html);
+        if (str_contains($active, 'as="font"') || str_contains($active, '/chinese/') ||
+            !str_contains($active, '"Songti SC"') || !str_contains($active, 'window.luxAfterProductHero') ||
+            (function_exists('mb_ord') && !str_contains($active, 'data:font/woff2;base64,'))) throw new RuntimeException('Initial phone render requires only inline glyphs and system fallbacks.');
+    }
+}
+unset($GLOBALS['font_test_route']);
+echo "PASS Chinese product list inline glyphs, deferred network fonts and no-script fallback.\n";

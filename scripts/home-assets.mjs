@@ -21,6 +21,20 @@ function keepBlogSelector(selector) {
   return !page.test(match[1]) && !component.test(match[1]) && !match[1].startsWith('home-');
 }
 
+// Product lists can open the same galleries and readers as a permalink.
+// Only discard other pages' sections, never a dialog, form or mixed rule.
+// The template falls back to inner.css for custom blocks from these pages.
+function keepProductListSelector(selector) {
+  const match = /^(?:(?:html[^ ]*|body)\s+)*(?:body)?\.lux-([\w-]+)/.exec(selector);
+  if (!match) return true;
+  const name = match[1];
+  if (/^(?:about-lightbox|academy-reader|gallery-(?:dialog|viewer))/.test(name)) return true;
+  return !/^(?:about-|academy-|blog-|brand-promise-|gallery-|news-|new-|vision-|footprint-|channel-|collab-|importer-|market-|partnership-case|recent-events-|journal-season|olive-recipe-|topic-preview-)/.test(name)
+    && !/^contact-(?:services|main|left|business|network|service-|b2b|choice|results)/.test(name)
+    && !/^event-(?:copy|meta|frame|carousel|thumbnails|detail-link|card)/.test(name)
+    && !/^recipe-(?:anchor|jump-nav|library|theme|topic)/.test(name);
+}
+
 function compact(root) {
   root.walkComments(c => {if (!c.text.startsWith('!')) c.remove();});
   root.walk(node => {
@@ -85,7 +99,8 @@ export async function buildHomeAssets(dir) {
   const interior = select(postcss.parse(read('integration.css')), selector =>
     !/^(?:(?:html[^ ]*|body)\s+)*(?:body)?\.lux-(?:home-|cert-(?!award-dialog))/.test(selector));
   write('inner.css', compact(interior));
-  for (const file of ['inner.css', 'integration.css', 'assets/css/market-services.css', 'assets/css/import-export-catalogues.css']) {
+  write('product-list.css', compact(select(interior, keepProductListSelector)));
+  for (const file of ['product-list.css', 'inner.css', 'integration.css', 'assets/css/market-services.css', 'assets/css/import-export-catalogues.css']) {
     const styles = read(file);
     if (/<\/style|@import/i.test(styles)) throw Error('Invalid inline sheet: ' + file);
     for (const match of styles.matchAll(/url\(([^)]*)\)/gi)) {
@@ -108,7 +123,7 @@ export async function buildHomeAssets(dir) {
   // Classic scripts share globals and use currentScript for dynamic imports.
   // Compact local variables only, without reordering or combining scripts.
   for (const name of ['core', 'journal', 'products', 'academy', 'gallery', 'reader-share',
-                      'product-compare', 'content-links', 'home-interactions', 'search', 'chat', 'welcome', 'image-fallback']) {
+                      'product-compare', 'content-links', 'home-interactions', 'search', 'chat', 'welcome', 'product-first-view', 'image-fallback']) {
     const file = 'assets/js/' + name + '.js';
     const output = await minify(read(file), {compress:false, mangle:{toplevel:false}, format:{comments:'some'}});
     write(file, output.code);

@@ -27,6 +27,13 @@ foreach (array('product'=>'', 'contact'=>'<section class="lux-home-hero">', 'cer
     check(str_contains($html, 'url("https://example.test/theme/assets/fonts/') && !str_contains($html, 'url("assets/'));
     check(luxureat_static_filter_plugin_style('<link>', 'other-plugin') === '<link>');
 }
+$GLOBALS['luxureat_product_listing'] = true;
+foreach (array('products-main'=>'product-list.css', 'recipe-topic'=>'inner.css', 'home-hero'=>'integration.css') as $name=>$sheet) {
+    $GLOBALS['luxureat_font_view'] = '<main class="lux-' . $name . '">';
+    ob_start(); luxureat_early_page_assets('product'); ob_end_clean();
+    check($GLOBALS['luxureat_inner_sheet'] === $sheet);
+}
+unset($GLOBALS['luxureat_product_listing']);
 foreach (array('reader-share', 'our-vision', 'buttons', 'product-compare') as $name) {
     check(str_contains(luxureat_static_filter_plugin_style('<link>', 'luxureat-' . $name), 'data-lux-sheet="' . $name . '"'));
 }

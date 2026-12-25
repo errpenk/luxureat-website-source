@@ -64,6 +64,7 @@
       delete shared.openPurchase;
       shared.releasePurchaseLayout?.();
     }, { once: true });
+    const photoPriority = window.luxAfterProductHero ? "auto" : "high";
     const offerPurchase = () => {
       if (!eligible || !shared.purchaseGuide || location.hash) return;
       shared.openPurchase = true;
@@ -75,7 +76,7 @@
         const hint = document.createElement("link");
         hint.rel = "preload";
         hint.as = "image";
-        hint.fetchPriority = "high";
+        hint.fetchPriority = photoPriority;
         hint.href = photo.mobile && matchMedia("(max-width: 720px)").matches ? photo.mobile : photo.src;
         document.head.append(hint);
         const root = document.documentElement;
@@ -121,11 +122,11 @@
         }, { once: true });
       }
       image.loading = "eager";
-      image.fetchPriority = "high";
+      image.fetchPriority = photoPriority;
       const hint = document.createElement("link");
       hint.rel = "preload";
       hint.as = "image";
-      hint.fetchPriority = "high";
+      hint.fetchPriority = photoPriority;
       if (image.srcset) hint.imageSrcset = image.srcset;
       if (image.sizes) hint.imageSizes = image.sizes;
       hint.href = image.getAttribute("src");

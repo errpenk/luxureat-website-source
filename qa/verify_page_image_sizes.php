@@ -109,6 +109,17 @@ if (substr_count($blog_hint, 'fetchpriority="auto"') !== 2 ||
     str_replace('fetchpriority="auto"', 'fetchpriority="high"', $blog_hint) !== $background_hint) throw new RuntimeException('Blog backgrounds keep the same candidates at normal priority.');
 echo "PASS responsive first background, with no deferred image hint.\n";
 
+function luxureat_product_phone_hero($id, $url) { return 'https://example.test/derived.webp'; }
+$GLOBALS['luxureat_product_listing'] = true;
+$product_bg = luxureat_cms_responsive_images(json_encode($backgrounds));
+list($style, $data) = explode('</style>', $product_bg);
+$hint = luxureat_first_view_image_preload($data);
+if (!str_contains($style, 'derived.webp') || !str_contains($style, '.lux-hero-backup ') || !str_contains($style, 'large-768.webp') ||
+    substr_count($hint, ' data-lux-product-hero') !== 1 || !str_contains($hint, 'media="(max-width:767px)" href="https://example.test/derived.webp"') ||
+    !str_contains($hint, 'media="not all and (max-width:767px)" href="https://example.test/wp-content/uploads/large.webp"'))
+    throw new RuntimeException('Use one responsive phone preload with failover and preserve desktop.');
+unset($GLOBALS['luxureat_product_listing']);
+
 preg_match('/function luxureat_page_image_hint\(\) \{.*?\n\}/s', $php, $hint_function);
 eval($hint_function[0]);
 $phone_source = array('_tag'=>'SOURCE', 'media'=>'(max-width: 440px)', 'srcset'=>'https://example.test/phone.webp');

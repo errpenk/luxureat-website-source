@@ -1,6 +1,8 @@
 <?php
 define('ABSPATH', __DIR__);
 function luxureat_early_page_assets($route) {}
+function luxureat_current_route() { return 'zh/product'; }
+function wp_print_inline_script_tag($script) { echo '<script>' . $script . '</script>'; }
 function get_template_directory_uri() { return 'https://example.test/theme'; }
 function esc_url($value) { return htmlspecialchars($value, ENT_QUOTES); }
 function esc_attr($value) { return htmlspecialchars($value, ENT_QUOTES); }

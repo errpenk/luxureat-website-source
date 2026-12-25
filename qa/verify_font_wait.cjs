@@ -15,6 +15,26 @@ for (const file of ['theme/integration.css', 'theme/assets/js/core.js']) {
 }
 console.log('PASS Chinese headings are visible independently of font readiness and script execution.');
 
+const listFonts = fs.readFileSync('theme/assets/js/product-fonts.js', 'utf8');
+for (const mode of ['phone', 'no phone hero']) {
+  const changes = [], sheet = {};
+  const content = {querySelector(selector) {assert.equal(selector, 'link[rel="stylesheet"]'); return sheet;}};
+  const elements = {
+    'template[data-lux-product-font-links]': {content, replaceWith(fragment) {assert.equal(fragment, mode === 'phone' ? sheet : content); changes.push('links');}},
+    'style[data-lux-product-font-faces]': {removeAttribute(name) {assert.equal(name, 'media'); changes.push('faces');}}
+  };
+  let release;
+  const window = {};
+  if (mode === 'phone') window.luxAfterProductHero = callback => { release = callback; };
+  vm.runInNewContext(listFonts, {window, document: {querySelector: selector => elements[selector]}});
+  if (mode === 'phone') {
+    assert.deepEqual(changes, []);
+    release();
+  }
+  assert.deepEqual(changes, ['faces', 'links']);
+}
+console.log('PASS phone product fonts follow hero release, desktop and missing hero stay immediate.');
+
 const css = fs.readFileSync('theme/integration.css', 'utf8');
 assert.match(css, /\.lux-nav-item:not\(:hover\):not\(:focus-within\) \.lux-nav-flyout\s*\{\s*--lux-page-heading:\s*serif;\s*\}/);
 const core = fs.readFileSync('theme/assets/js/core.js', 'utf8');

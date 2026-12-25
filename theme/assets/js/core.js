@@ -743,7 +743,9 @@ if ("IntersectionObserver" in window) {
       observer.observe(image);
     });
   };
-  luxAfterWelcomePhoto(() => observeImages(document));
+  const startLookahead = () => luxAfterWelcomePhoto(() => observeImages(document));
+  if (window.luxAfterProductHero) window.luxAfterProductHero(startLookahead);
+  else startLookahead();
   new MutationObserver(records => records.forEach(({addedNodes, removedNodes}) => {
     addedNodes.forEach(node => { if (node instanceof Element) observeImages(node); });
     removedNodes.forEach(node => {
