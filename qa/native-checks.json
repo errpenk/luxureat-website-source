@@ -25,6 +25,7 @@
     "verify_page_backgrounds",
     "verify_native_links_and_metadata",
     "verify_chinese_fonts",
+    "verify_font_cdn",
     "verify_english_fonts",
     "verify_inner_styles",
     "verify_category_archive",
