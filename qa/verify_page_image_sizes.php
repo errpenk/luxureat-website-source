@@ -142,8 +142,8 @@ try {
     $fixture = array('src'=>$base . 'mock.webp', 'srcset'=>$set, 'sizes'=>'50vw', 'loading'=>'eager');
     $view = luxureat_cdn_images(json_encode(array($fixture), JSON_UNESCAPED_SLASHES));
     $image = json_decode($view, true)[0];
-    $expected = LUXUREAT_IMAGE_CDN . $base . 'mock-300.jpg%3Fv%3D1700000001 300w, ' .
-        LUXUREAT_IMAGE_CDN . $base . 'mock.webp%3Fv%3D1700000000 768w';
+    $expected = $base . 'mock-300.jpg?v=1700000001 300w, ' .
+        $base . 'mock.webp?v=1700000000 768w';
     if ($image !== array_merge($fixture, array('srcset'=>$expected)) || !str_contains(luxureat_first_view_image_preload($view), $expected))
         throw new RuntimeException('The hint and image must share versioned responsive candidates and a native src.');
     foreach (array($expected, $base.'mock.webp?x=1 300w', $base.'../mock.webp 768w', $base.'mock.pdf 300w',
@@ -152,7 +152,7 @@ try {
     }
     touch($file, 1700000002);
     clearstatcache();
-    if (!str_contains(luxureat_image_candidates($set), 'mock.webp%3Fv%3D1700000002')) throw new RuntimeException('Replacement media must get a new URL.');
+    if (!str_contains(luxureat_image_candidates($set), 'mock.webp?v=1700000002')) throw new RuntimeException('Replacement media must get a new URL.');
     $_GET['luxureat_migration_preview'] = 1;
     if (luxureat_image_candidates($set) !== $set) throw new RuntimeException('Preview should remain local.');
     unset($_GET['luxureat_migration_preview']);

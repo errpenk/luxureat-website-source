@@ -80,4 +80,8 @@ Future source changes should be made in `errpenk/luxureat-website-source`. The g
 
 ## Page cache
 
-WP Super Cache is enabled in Simple mode for anonymous visitors; logged-in visitors bypass the cache. LiteSpeed page caching is unavailable on this host. After publishing, open a WordPress admin page to run the theme build-version check and clear old page caches; verify the public HTML contains the new stylesheet version.
+WP Super Cache uses Simple mode for anonymous visitors. Logged-in visitors bypass the cache, and LiteSpeed page caching is unavailable on this host.
+
+After a theme push, the publish workflow makes a public, uncached GET to let WordPress run the normal theme version check. Once the new homepage is visible, it visits the English and Chinese home, product, blog and recipe listings in sequence. It checks the runtime version, resource URLs and WP Super Cache marker, then compares a second anonymous response for the Chinese homepage and product listing. It never follows redirects or submits forms. It leaves expiration and editorial invalidation to WordPress.
+
+The warm-up step is best effort. If it reports a problem, check deployment and public availability separately. To repeat it from an up-to-date build, run `python3 tools/warm_public_pages.py` from the repository root.

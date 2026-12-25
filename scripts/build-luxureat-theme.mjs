@@ -14,8 +14,8 @@ fs.rmSync(themeOutput, {recursive:true,force:true});
 fs.cpSync(themeSource,themeOutput,{recursive:true});
 await buildHomeAssets(themeOutput);
 
-// Each ranged face has its own byte hash in fonts.css. Only enable the
-// uploaded release while both the sheet and the referenced bytes match.
+// Each ranged face has its own byte hash in fonts.css. Append a backup
+// only while both the sheet and the referenced bytes match the release.
 // A rebuild of the subsets can always ship with just the WordPress copies.
 const chinese = path.join(themeOutput, 'assets/fonts/chinese');
 const rangeSheet = path.join(chinese, 'fonts.css');
@@ -27,7 +27,7 @@ if (createHash('sha256').update(ranges).digest('hex').slice(0, 12) === rangeStyl
       const file = fs.readFileSync(path.join(chinese, stem + '.woff2'));
       if (createHash('sha256').update(file).digest('hex').slice(0, 10) !== version) return local;
       const cdn = 'https://res.cloudinary.com/nxrm8igf/raw/upload/lux-web-' + stem + '-' + rangeStylesheet + '.woff2';
-      return 'url("' + cdn + '") format("woff2"),' + local;
+      return local + ',url("' + cdn + '") format("woff2")';
     });
   fs.writeFileSync(rangeSheet, fonts);
 }

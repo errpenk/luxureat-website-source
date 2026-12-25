@@ -108,7 +108,7 @@ export async function buildHomeAssets(dir) {
   // Classic scripts share globals and use currentScript for dynamic imports.
   // Compact local variables only, without reordering or combining scripts.
   for (const name of ['core', 'journal', 'products', 'academy', 'gallery', 'reader-share',
-                      'product-compare', 'content-links', 'home-interactions', 'search', 'chat', 'welcome']) {
+                      'product-compare', 'content-links', 'home-interactions', 'search', 'chat', 'welcome', 'image-fallback']) {
     const file = 'assets/js/' + name + '.js';
     const output = await minify(read(file), {compress:false, mangle:{toplevel:false}, format:{comments:'some'}});
     write(file, output.code);

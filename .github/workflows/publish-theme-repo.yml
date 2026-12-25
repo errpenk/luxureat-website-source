@@ -9,6 +9,8 @@ on:
       - 'scripts/build-luxureat-theme.mjs'
       - 'scripts/home-assets.mjs'
       - 'tools/verify-theme.mjs'
+      - 'tools/warm_public_pages.py'
+      - 'tools/test_warm_public_pages.py'
       - 'qa/**'
       - 'package.json'
       - 'package-lock.json'
@@ -48,6 +50,7 @@ jobs:
         run: |
           find theme -name '*.php' -print0 | xargs -0 -n 1 php -l
           python3 qa/run-native-checks.py
+          python3 -B tools/test_warm_public_pages.py
 
       - name: Add GitHub deploy key
         env:
@@ -73,6 +76,7 @@ jobs:
             "$GITHUB_WORKSPACE/.publish/theme/"
 
       - name: Commit and push theme repository
+        id: mirror
         run: |
           cd "$GITHUB_WORKSPACE/.publish/theme"
           git config user.name "github-actions[bot]"
@@ -83,6 +87,13 @@ jobs:
             git add -A
             git commit -m "Publish theme from ${GITHUB_SHA}"
             git push origin main
+            echo "published=true" >> "$GITHUB_OUTPUT"
           fi
         env:
           GIT_SSH_COMMAND: ssh -i ~/.ssh/theme_repo_key
+
+      - name: Warm and verify anonymous WordPress pages after deployment
+        if: github.repository == 'errpenk/luxureat-website-source' && github.ref == 'refs/heads/main' && steps.mirror.outputs.published == 'true'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: python3 tools/warm_public_pages.py

@@ -192,26 +192,66 @@ for (const mode of ['complete','error','timeout','cached','en','save','phone','r
  assert.equal(classes.size,0);assert(!timeout);
 }
 console.log('PASS photo head start always restores the reader font stack on load, failure or timeout.');
-
 {
  const prefix = 'https://example.test/fetch/';
  const fallback = fs.readFileSync('theme/assets/js/image-fallback.js','utf8').replace('__LUXUREAT_CDN__',prefix);
- let retry;
- class HTMLImageElement {}
- vm.runInNewContext(fallback, {HTMLImageElement, document:{addEventListener(type, fn, capture) {
-  assert.equal(type,'error'); assert.equal(capture,true); retry=fn;
- }}});
- const src = 'https://example.test/original.jpg';
- const set = prefix + src + '%3Fv%3D11 320w, ' + prefix + src + '%3Fv%3D12 768w';
- const img = Object.assign(new HTMLImageElement(), {src, currentSrc:src, srcset:set, sizes:'75vw'});
- retry({target:img});
- assert.equal(img.srcset,set);
- retry({target:{currentSrc:prefix+src,srcset:set}});
- img.currentSrc = prefix + src + '%3Fv%3D11';
- retry({target:img});
- retry({target:img});
- assert.equal(img.srcset,src+' 320w, '+src+' 768w');
- assert.equal(img.src,src);
- assert.equal(img.sizes,'75vw');
- console.log('PASS CDN errors restore native responsive sources once without changing original links.');
+ const base = 'https://luxureat.cn/wp-content/uploads/2025/03/';
+ const selected = base + 'sample-300.jpg?v=11';
+ const set = selected + ' 300w, ' + base + 'sample.jpg?v=12 768w';
+ const cdn = prefix + base + 'sample-300.jpg%3Fv%3D11';
+ class HTMLImageElement {
+   constructor() { Object.assign(this,{src:base+'sample.jpg',currentSrc:selected,srcset:set,sizes:'75vw'}); }
+   removeAttribute(key) { assert.equal(key,'srcset'); this.srcset=''; }
+ }
+ function visit(sessionStorage) {
+   const timers = new Set(), events = {};
+   vm.runInNewContext(fallback, {HTMLImageElement,sessionStorage,
+     document:{addEventListener(type, fn, capture) { assert.equal(capture,true);events[type]=target=>fn({target}); }},
+     setTimeout(fn,ms){assert(ms>0 && ms<=2500);timers.add(fn);return fn;},
+     clearTimeout(fn){timers.delete(fn);}
+   });
+   return {timers,...events};
+ }
+ for (const reason of ['error','timeout','disabled-storage']) {
+   const storage = reason==='disabled-storage' ? undefined : {
+     getItem(k){return this[k];},setItem(k,v){this[k]=v;}
+   };
+   const page = visit(storage);
+   page.error({currentSrc:selected,srcset:set});
+   for (const bad of [base+'sample.jpg', 'https://example.test/other.jpg?v=11',base+'other.jpg?v=22',base+'a.jpg?v=11&secret=1']) {
+     const img = new HTMLImageElement();
+     img.currentSrc = bad;
+     page.error(img);
+     assert.equal(img.srcset,set);
+   }
+   const img = new HTMLImageElement();
+   page.load(img);
+   assert.equal(img.srcset,set);
+   page.error(img);
+   assert.equal(img.srcset,cdn);
+   assert.equal(page.timers.size,1);
+   page.load(img);
+   assert.equal(page.timers.size,0);
+   assert.equal(img.srcset,cdn);
+   const other = new HTMLImageElement();
+   page.error(other);
+   other.srcset = 'updated.jpg 400w';
+   [...page.timers][0]();
+   assert.equal(other.srcset,'updated.jpg 400w');
+   const last = new HTMLImageElement();
+   page.error(last);
+   assert.equal(last.srcset,cdn);
+   if (reason==='timeout') [...page.timers][0]();
+   else page.error(last);
+   assert.equal(page.timers.size,0);
+   assert.equal(last.srcset,'');
+   assert.equal(last.src,base+'sample.jpg');
+   assert.equal(last.sizes,'75vw');
+   page.error(last);
+   assert.equal(last.srcset,'');
+   const next = new HTMLImageElement();
+   (storage ? visit(storage) : page).error(next);
+   assert.equal(next.srcset,'');
+ }
+ console.log('PASS origin first, bounded image retries, reused elements and session fallback.');
 }
