@@ -61,7 +61,12 @@ html[lang] body .lux-compare-table :is(th, td, strong, p) { font: 400 16px/1.7 v
 .lux-compare-dialog .lux-compare-remove { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border: 1px solid #b9bfbc; border-radius: 50%; background: #f0eeeb; }
 html[lang] body .lux-compare-table thead strong { display: block; font-size: 19px !important; line-height: 1.35 !important; }
 html[lang] body .lux-compare-table small { display: block; margin-top: 8px; color: #626963; font: 400 12px/1.5 var(--lux-zh-body, var(--lux-en-body, serif)) !important; }
+@media (min-width: 641px) {
+  body:has([data-product-page-reader]) .lux-tawk-placeholder { display: none; }
+}
 @media (max-width: 640px) {
+  /* Standalone products use the full-screen reader at 100000. */
+  :where(body:has(.lux-product-detail.lux-reader:not([hidden]))) .lux-compare-tray { z-index: 100030; }
   /* Share the bottom row with the two 56px floating controls. */
   body:has(.lux-compare-tray:not([hidden])) {
     --lux-compare-edge: clamp(18px, 3vw, 40px);

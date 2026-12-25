@@ -1107,7 +1107,7 @@ function luxureat_static_assets() {
         if ($native['cms_kind'] === 'product') {
             // Permalinks render their own product. The full index belongs to the catalogue.
             $catalog['products']['dependencies'] = array('reader-share');
-            array_push($assets_by_path[$path], 'buy-soon', 'reader-share', 'products');
+            array_push($assets_by_path[$path], 'buy-soon', 'reader-share', 'products', 'chat');
         }
     }
     $detail_assets = array(

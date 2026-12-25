@@ -183,6 +183,10 @@
     } else if (event.target.closest("[data-lux-chat-open]")) open();
   });
 
+  // Standalone product pages use the phone launcher only, without
+  // changing desktop greeting state. The chat provider loads on click.
+  if (document.querySelector("[data-product-page-reader]")) return;
+
   const greetingKey = "luxureat_chat_greeting_shown";
   const navigationType = performance.getEntriesByType?.("navigation")[0]?.type;
   let enteredFromSite = false;
