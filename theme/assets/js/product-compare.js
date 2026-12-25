@@ -36,7 +36,11 @@
   const tray = document.createElement('aside');
   tray.className = 'lux-compare-tray';
   tray.setAttribute('aria-label', text('已选对比产品', 'Selected products for comparison'));
-  tray.innerHTML = `<span data-compare-count aria-live="polite"></span><button type="button" data-compare-open>${text('查看', 'View')}</button><button type="button" data-compare-clear>${text('清空', 'Clear')}</button><span class="lux-compare-status" role="status" data-compare-status></span>`;
+  const count = text(
+    '<span class="lux-compare-label">已选 </span><span data-compare-total></span><span class="lux-compare-description"> 款产品</span>',
+    '<span data-compare-total></span><span class="lux-compare-description"> Products</span><span class="lux-compare-label"> Selected</span>'
+  );
+  tray.innerHTML = `<span data-compare-count aria-live="polite" aria-atomic="true">${count}</span><button type="button" data-compare-open>${text('查看', 'View')}</button><button type="button" data-compare-clear>${text('清空', 'Clear')}</button><span class="lux-compare-status" role="status" data-compare-status></span>`;
   const dialog = document.createElement('dialog');
   dialog.className = 'lux-compare-dialog';
   dialog.setAttribute('aria-label', text('产品信息对比', 'Product Comparison'));
@@ -48,7 +52,7 @@
   window.luxInitReaderShare(dialog, results, lang, {getUrl: comparisonUrl, getTitle: () => text('产品信息对比', 'Product Comparison') + ' · LuxurEat'});
   const sync = (persist = true) => {
     tray.hidden = selected.length === 0;
-    tray.querySelector('[data-compare-count]').textContent = text(`已选 ${selected.length} / 3 款产品`, `${selected.length} / 3 Products Selected`);
+    tray.querySelector('[data-compare-total]').textContent = `${selected.length} / 3`;
     document.querySelectorAll('[data-product-compare]').forEach(button => {
       const active = selected.includes(button.dataset.productCompare);
       button.setAttribute('aria-pressed', String(active));

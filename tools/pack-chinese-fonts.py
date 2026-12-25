@@ -6,6 +6,10 @@ Each maps menu-heading and {top,shared,rest}-{heading,body} to arrays of Unicode
 No WordPress text, HTML or URL goes in the theme. Unknown glyphs still use
 the original shards. Run after rebuilding the base first-view fonts.
 
+With --first-paint, pass a directory of saved public Chinese HTML pages
+instead. PHP extracts the same unordered glyph sets as the live template.
+No full desktop fonts, URLs or content exports are required in the theme.
+
 With --guide-only, provide guide.json with four code point arrays called
 start-heading, start-body, order-heading and order-body. Collect h2/h3 text
 separately from body text, covering all recommendations and contact controls.
@@ -13,6 +17,7 @@ separately from body text, covering all recommendations and contact controls.
 import argparse
 import hashlib
 import json
+import subprocess
 from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -41,7 +46,8 @@ def build(role, codes, name, manifest):
     with TemporaryDirectory() as tmp:
         parts = []
         for path in sorted(root.glob(role + '-[0-9][0-9][0-9].woff2')):
-            wanted = codes.intersection(source(path).getBestCmap())
+            # Dedicated punctuation files can overlap the historical shards.
+            wanted = codes.intersection(source(path).getBestCmap()) - sources.keys()
             if not wanted:
                 continue
             sources.update(dict.fromkeys(wanted, source(path)))
@@ -69,12 +75,59 @@ def build(role, codes, name, manifest):
     print(name, len(sources), target.stat().st_size, flush=True)
 
 
+def first_paint(pages):
+    directory = root / 'paint'
+    directory.mkdir(exist_ok=True)
+    # Share the production text normalization, character limits and UI glyphs.
+    php = r"""
+    define('ABSPATH', __DIR__);
+    function wp_strip_all_tags($s) { return trim(strip_tags($s)); }
+    require $argv[1];
+    foreach (glob($argv[2] . '/*.html') as $path) {
+        $html = file_get_contents($path);
+        if (!preg_match('~<html\b[^>]*lang="zh~i', $html)) continue;
+        $view = preg_split('~<body\b[^>]*>~i', $html, 2)[1] ?? '';
+        if (!preg_match('~<h1\b~i', $view)) continue;
+        $text = luxureat_chinese_font_text($view);
+        foreach (array('heading', 'body') as $role) {
+            $chars = luxureat_first_paint_glyphs($text, $role);
+            if ($chars) echo $role . ' ' . implode('', $chars) . "\n";
+        }
+    }
+    """
+    lines = subprocess.check_output(['php', '-r', php, root.parents[2] / 'chinese-fonts.php', pages], text=True)
+    manifest = {'sizes': {}, 'coverage': {}, 'versions': {}}
+    for line in sorted(set(lines.splitlines())):
+        role, chars = line.split(' ', 1)
+        file = role[0] + '-' + hashlib.sha256(chars.encode()).hexdigest() + '.woff2'
+        path = directory / file
+        codes = set(map(ord, chars))
+        if path.is_file() and set(TTFont(path).getBestCmap()) == codes:
+            continue
+        if not codes.issubset(available(role)):
+            print('Use ranged fallback for unsupported code points:', file)
+            continue
+        build(role, codes, 'paint/' + file, manifest)
+        if path.stat().st_size > 22000:
+            print('Use ranged fallback for large set:', file)
+            path.unlink()
+
+
+@lru_cache(None)
+def available(role):
+    return set().union(*(source(p).getBestCmap() for p in root.glob(role + '-[0-9][0-9][0-9].woff2')))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inventories', type=Path)
-    parser.add_argument('--guide-only', action='store_true',
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--first-paint', action='store_true', help='Build exact heading and intro sets from public HTML.')
+    modes.add_argument('--guide-only', action='store_true',
                         help='Build only the start and order glyphs in guide.json.')
     args = parser.parse_args()
+    if args.first_paint:
+        return first_paint(args.inventories)
     file = root / 'manifest.json'
     manifest = json.loads(file.read_text())
     if args.guide_only:

@@ -54,6 +54,40 @@ $GLOBALS['available'] = false;
 ob_start(); luxureat_chinese_font_head('blog'); $private = ob_get_clean();
 if (str_contains($private, 'data-lux-heading-glyphs') || str_contains($private, 'heading-118.woff2?v=') || str_contains($private, 'body-096.woff2?v=')) throw new RuntimeException('Nonpublic article text must not enter the font head.');
 if (!str_contains(file_get_contents(__DIR__ . '/../theme/pages/zh/our-vision.php'), "luxureat_chinese_font_head('our-vision')")) throw new RuntimeException('Vision must use its own first-view font subset.');
+if (function_exists('mb_ord')) {
+    if (!str_contains($covered, 'data:font/woff2;base64,') || !str_contains($covered, 'media="(min-width: 1280px)"')) {
+        throw new RuntimeException('Covered titles must arrive with the page. Only the desktop menu preloads the larger heading face.');
+    }
+    $path = sys_get_temp_dir() . '/lux-paint-' . bin2hex(random_bytes(6)) . '/';
+    mkdir($path . 'paint', 0700, true);
+    $view = '<h1>甲<em>乙</em>甲</h1><p>丁&amp;丙</p><p>次段</p>';
+    $current = luxureat_chinese_font_text($view);
+    $new = luxureat_chinese_font_text('<h1>甲乙丙</h1><p>丁丙辛</p>');
+    if ($current['body'] !== '丁&丙' || implode('', luxureat_first_paint_glyphs($current, 'heading')) !== '乙甲') {
+        throw new RuntimeException('Use the rendered title and only the introductory paragraph.');
+    }
+    try {
+        foreach (array('heading', 'body') as $role) {
+            $chars = luxureat_first_paint_glyphs($current, $role);
+            $file = $path . 'paint/' . $role[0] . '-' . hash('sha256', implode('', $chars)) . '.woff2';
+            file_put_contents($file, 'wOF2test');
+            $face = luxureat_first_paint_face($path, $current, $role);
+            if (!str_contains($face, base64_encode('wOF2test')) || !str_contains($face, 'font-display:swap') ||
+                luxureat_first_paint_face($path, $new, $role) !== '') throw new RuntimeException('Inline only exact matches.');
+            file_put_contents($file, 'wOF2' . str_repeat('x', 22000));
+            clearstatcache(true, $file);
+            if (luxureat_first_paint_face($path, $current, $role) !== '') throw new RuntimeException('Respect inline size limits.');
+        }
+    } finally {
+        foreach (glob($path . 'paint/*') as $file) unlink($file);
+        rmdir($path . 'paint'); rmdir($path);
+    }
+}
+foreach (glob(get_template_directory() . '/layouts/zh/*.php') as $template) {
+    if (!preg_match('~luxureat_chinese_font_head\([^;]+, true, \$lux_detail\);~', file_get_contents($template))) {
+        throw new RuntimeException('Use the authorized detail view for font selection.');
+    }
+}
 echo "PASS bounded first-view fonts, actual coverage, edited/cleared/public/private WordPress text, safe glyph metadata and ranged delivery.\n";
 
 foreach (array('zh', 'en') as $lang) {

@@ -45,6 +45,36 @@ async function load({response=record,ok=true,error}={}) {
   selection.change('en-d');assert.equal(selection.selected.length,3);assert(selection.status.textContent.includes('Remove One First'));
   selection.change('en-a');selection.change('en-d');assert.deepEqual([...selection.selected],['en-b','en-c','en-d']);selection.change('__proto__');assert.equal(selection.selected.length,3);
   for(const file of ['theme/assets/js/products.js','theme/product-detail.php'])assert(fs.readFileSync(file,'utf8').includes('data-product-compare='));
+  // The narrow layout hides long labels visually. Its live region still
+  // announces the complete selection and the same actions work in both locales.
+  for (const lang of ['zh','en']) {
+    const total = {}, tray = {
+      setAttribute() {},
+      querySelector(selector) {
+        if (selector === '[data-compare-total]') return total;
+        assert.equal(selector, '[data-compare-clear]');
+        return {addEventListener: (type, clear) => { tray.clear = clear; }};
+      }
+    };
+    const fixture = {
+      text: (zh, en) => lang === 'zh' ? zh : en,
+      document: {createElement: () => tray, querySelectorAll: () => []},
+      status: {}, dialog: {open:false}, picker: {}, products:null,
+      selected: ['a'], storageKey: 'fixture', localStorage: {setItem() {}}
+    };
+    vm.runInNewContext(extract('  const tray =', '  const dialog =') +
+      extract('  const sync =', '  const loadIndex =') +
+      extract("  tray.querySelector('[data-compare-clear]').addEventListener", "  picker.addEventListener('change'") +
+      'sync();this.sync=sync;', fixture);
+    assert(!tray.hidden && tray.innerHTML.includes('data-compare-open') && tray.innerHTML.includes('data-compare-clear'));
+    assert.equal(total.textContent, '1 / 3');
+    fixture.selected.push('b','c');
+    fixture.sync();
+    const label = tray.innerHTML.split('<button')[0].replace('data-compare-total></span>', '>'+total.textContent+'</span>').replace(/<[^>]+>/g, '');
+    assert.equal(label, lang === 'zh' ? '已选 3 / 3 款产品' : '3 / 3 Products Selected');
+    tray.clear();
+    assert(tray.hidden && total.textContent === '0 / 3');
+  }
   assert(source.includes("if (event.key === 'Escape') event.stopPropagation()"));
   const gestures={}, classes=new Set(), captured=new Set();
   const scroller={scrollLeft:80,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)},addEventListener:(name,fn)=>{gestures[name]=fn;},setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id)};

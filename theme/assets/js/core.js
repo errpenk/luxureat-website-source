@@ -618,6 +618,42 @@ if ("IntersectionObserver" in window) {
   luxLazyImages.forEach(loadLuxImage);
 }
 
+// Keep offscreen product text readable with the page fonts. Full Chinese
+// shards can wait until closer than the image observers' long lookahead.
+const initLuxProductFonts = () => {
+  if (!document.documentElement.lang.startsWith("zh") || typeof IntersectionObserver !== "function") return;
+  const seen = new WeakSet();
+  const watchProductFonts = (root, selector) => {
+    const blocks = [...(root || document).querySelectorAll(selector)].filter(block => !seen.has(block));
+    if (!blocks.length) return;
+    const restore = block => block.classList.remove("lux-defer-product-fonts");
+    const observer = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        restore(target);
+      }
+    }, {root, rootMargin: "300px 0px"});
+    setTimeout(() => {
+      observer.disconnect();
+      blocks.forEach(restore);
+    }, 10000);
+    for (const block of blocks) {
+      seen.add(block);
+      block.classList.add("lux-defer-product-fonts");
+      observer.observe(block);
+    }
+  };
+  const prepareProductFonts = () => {
+    watchProductFonts(null, ".lux-product-card-description");
+    document.querySelectorAll(".lux-product-body").forEach(panel =>
+      watchProductFonts(panel, ".lux-product-specs, .lux-product-story, .lux-product-summary-block"));
+  };
+  prepareProductFonts();
+  window.addEventListener("lux:product-rendered", prepareProductFonts);
+};
+initLuxProductFonts();
+
 // A fresh Chinese dialog can request dozens of additional glyph files at
 // once. Keep the page fonts in use and give the first photos a short head
 // start before allowing the long-tail font fallbacks to compete with them.

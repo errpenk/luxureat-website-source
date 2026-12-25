@@ -62,9 +62,33 @@ html[lang] body .lux-compare-table :is(th, td, strong, p) { font: 400 16px/1.7 v
 html[lang] body .lux-compare-table thead strong { display: block; font-size: 19px !important; line-height: 1.35 !important; }
 html[lang] body .lux-compare-table small { display: block; margin-top: 8px; color: #626963; font: 400 12px/1.5 var(--lux-zh-body, var(--lux-en-body, serif)) !important; }
 @media (max-width: 640px) {
-  .lux-compare-tray { bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 24px); width: calc(100% - 24px); box-sizing: border-box; gap: 8px 12px; padding: 10px 12px; }
-  .lux-compare-tray [data-compare-count] { font-size: 13px; }
-  .lux-compare-tray button { padding: 8px 12px; }
+  /* Share the bottom row with the two 56px floating controls. */
+  body:has(.lux-compare-tray:not([hidden])) {
+    --lux-compare-edge: clamp(18px, 3vw, 40px);
+    --lux-compare-side: max(var(--lux-compare-edge), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    --lux-compare-bottom: max(var(--lux-compare-edge), env(safe-area-inset-bottom, 0px));
+  }
+  body:has(.lux-compare-tray:not([hidden])) .lux-tawk-placeholder { left: var(--lux-compare-side); bottom: var(--lux-compare-bottom); }
+  body:has(.lux-compare-tray:not([hidden])) .lux-back-to-top { right: var(--lux-compare-side); bottom: var(--lux-compare-bottom); }
+  /* A selection warning can wrap to three lines on a 320px screen. */
+  body:has(.lux-compare-status:not(:empty)) { --lux-compare-warning: calc(3 * 1.5 * 13px + 6px); }
+  body:has(.lux-compare-tray:not([hidden])) :is(.lux-cookie-banner, .lux-chat-status) { bottom: calc(var(--lux-compare-bottom) + 68px + var(--lux-compare-warning, 0px)); }
+  .lux-compare-tray {
+    bottom: var(--lux-compare-bottom, 18px); transform: translateX(-50%);
+    box-sizing: border-box; max-width: 288px; width: calc(100% - 2 * (var(--lux-compare-side, 18px) + 64px));
+    display: grid; grid-template-columns: auto repeat(2, minmax(44px, 1fr));
+    gap: 6px; padding: 5px 6px; container-type: inline-size;
+  }
+  .lux-compare-tray [data-compare-count] { white-space: nowrap; font-size: 13px; }
+  .lux-compare-tray button { min-height: 44px; padding: 4px 2px; }
+  /* Leave the full count in the live region even on narrow screens. */
+  .lux-compare-description, .lux-compare-label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  @container (min-width: 180px) {
+    .lux-compare-label { position: static; clip-path: none; }
+  }
+  .lux-compare-status { grid-column: 1 / -1; order: -1; font-size: 13px; }
   .lux-compare-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; }
   .lux-compare-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 16px; }
   .lux-compare-share { grid-column: 1; grid-row: 1; }

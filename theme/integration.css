@@ -544,6 +544,11 @@ html.dark body.lux-academy-page {
   color: #9df5ec;
 }
 @media (min-width: 1280px) {
+  /* A closed flyout still participates in layout. Request its extra
+     Chinese glyphs only when the menu opens by pointer or keyboard. */
+  html[lang^="zh"] .lux-nav-item:not(:hover):not(:focus-within) .lux-nav-flyout {
+    --lux-page-heading: serif;
+  }
   .lux-nav-item::after {
     content: "";
     position: absolute;
@@ -15466,11 +15471,14 @@ html:has(.lux-collection-film[popover]) { overflow: hidden; }
   .lux-film-controls button { width: 36px; height: 36px; pointer-events: auto; }
 }
 
-html[lang^="zh"] .lux-reader-body > .lux-waiting-for-photos {
+html[lang^="zh"] .lux-reader-body > .lux-waiting-for-photos,
+html[lang^="zh"] .lux-defer-product-fonts {
   --lux-page-heading: "KingHwa Page Critical", "KingHwa Current View", "KingHwa Page Extra", "Spectral", serif;
   --lux-zh-headline: var(--lux-page-heading);
   --lux-zh-body: "ZhiSong Page Critical", "ZhiSong Current View", "ZhiSong Page Extra", "Spectral", serif;
 }
+/* Table cells and FAQ entries inherit the computed body font. */
+html[lang^="zh"] .lux-defer-product-fonts { font-family: var(--lux-zh-body); }
 
 /* Monochrome media on dark panels retain the uploaded artwork's alpha. */
 .lux-cert-brand-row img,

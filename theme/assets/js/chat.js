@@ -91,10 +91,10 @@
         }
       };
       if (frame.parentElement?.id === "min-widget") {
-        set("left", edge);
+        set("left", `var(--lux-compare-side, ${edge})`);
         set("right", "auto");
         set("top", "auto");
-        set("bottom", edge);
+        set("bottom", `var(--lux-compare-bottom, ${edge})`);
         set("transform", "scale(.9333333333)");
         set("transform-origin", "left bottom");
       } else if (frame.parentElement?.id === "message-preview") {
