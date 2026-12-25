@@ -1257,7 +1257,9 @@ function luxureat_static_assets() {
         $version = luxureat_asset_version($source);
         if (in_array($path, array('zh/product', 'en/product', 'zh/blog', 'en/blog'), true) && in_array($handle, array('core', 'content-links', 'reader-share', 'products', 'academy'), true)) {
             $url = $theme_uri . '/' . $script['src'] . '?ver=' . $version;
-            $wide_only = !empty($GLOBALS['luxureat_product_listing']) && in_array($handle, array('content-links', 'reader-share'), true);
+            // The catalog is below the phone hero. Keep its deferred script
+            // in the original order, but only preload it for wider layouts.
+            $wide_only = !empty($GLOBALS['luxureat_product_listing']) && $handle !== 'core';
             add_action('wp_head', function () use ($url, $wide_only) {
                 $media = $wide_only ? ' media="(min-width:768px)"' : '';
                 echo '<link rel="preload" as="script"' . $media . ' href="' . esc_url($url) . '">';

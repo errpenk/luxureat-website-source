@@ -64,3 +64,35 @@ first.restoreSelection();
 assert.equal(first.buy.dataset.step, "bulk");
 assert.equal(first.selected("repeat"), "3");
 console.log("PASS same-tab purchase choices, reordered products, unavailable destinations and disabled storage.");
+
+const warming = source.slice(source.indexOf("  function prepareMarks()"), source.indexOf("  function choices("))
+  + source.slice(source.indexOf('  const photo = find(".visual img")'), source.indexOf("  let returnToTrigger"));
+for (const mode of ["phone", "early tap", "desktop", "dismissed", "save data", "deep link"]) {
+  const logo = {}, partner = {}, photo = {}, listeners = {}, waiting = [];
+  const requests = [];
+  for (const node of [logo, partner, photo]) {
+    node.hasAttribute = key => Object.hasOwn(node, "_" + key);
+    Object.defineProperty(node,"src",{set(value) {this._src=value; requests.push(value);}});
+  }
+  let welcome = true;
+  vm.runInNewContext(warming, {
+    guide:{logo:{src:"a"}, partner:{src:"b"}, photo:{src:"c"}}, en:true,
+    document:{querySelector: () => welcome},
+    navigator:{connection:{saveData:mode==="save data"}}, location:{hash:mode==="deep link" ? "#reader" : ""},
+    window:mode==="desktop" ? {} : {luxAfterProductHero: fn => waiting.push(fn)},
+    root:{querySelectorAll: selector => [selector===".lux" ? logo : partner]},
+    find: () => photo,
+    trigger:{addEventListener: (key, fn) => {listeners[key]=fn;}}
+  });
+  assert.deepEqual(requests, mode==="desktop" ? ["a","b","c"] : []);
+  if (mode==="early tap") {
+    listeners.pointerdown();
+    assert.deepEqual(requests, ["a","b","c"]);
+  }
+  if (mode==="dismissed") welcome=false;
+  waiting.forEach(fn => fn());
+  assert.deepEqual(requests, ["dismissed","save data","deep link"].includes(mode) ? ["a","b"] : ["a","b","c"]);
+  listeners.focus();
+  assert.deepEqual(requests, ["a","b","c"]);
+}
+console.log("PASS hidden guide photo, logos, early input, desktop, deep links, and data saver.");

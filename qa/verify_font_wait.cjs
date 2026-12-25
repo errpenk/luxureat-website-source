@@ -17,7 +17,7 @@ console.log('PASS Chinese headings are visible independently of font readiness a
 
 const listFonts = fs.readFileSync('theme/assets/js/product-fonts.js', 'utf8');
 for (const mode of ['phone', 'no phone hero']) {
-  const changes = [], sheet = {};
+  const changes = [], sheet = {media:'print', removeAttribute(name) {assert.equal(name, 'onload');}};
   const content = {querySelector(selector) {assert.equal(selector, 'link[rel="stylesheet"]'); return sheet;}};
   const elements = {
     'template[data-lux-product-font-links]': {content, replaceWith(fragment) {assert.equal(fragment, mode === 'phone' ? sheet : content); changes.push('links');}},
@@ -30,6 +30,7 @@ for (const mode of ['phone', 'no phone hero']) {
   if (mode === 'phone') {
     assert.deepEqual(changes, []);
     release();
+    assert.equal(sheet.media, 'all');
   }
   assert.deepEqual(changes, ['faces', 'links']);
 }

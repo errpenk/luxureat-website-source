@@ -111,12 +111,19 @@
     find("#caviar-title").append(" ", strong);
   }
   find("#intro").textContent = guide.intro;
-  for (const [selector, image] of [[".lux", guide.logo], [".caviar", guide.partner]]) {
-    root.querySelectorAll(selector).forEach(node => {
-      node.alt = image.alt;
-      node.src = image.src;
-    });
+  // The phone tab is a narrow handle. Both logos stay hidden until the
+  // guide opens or the phone rotates to a wide viewport.
+  function prepareMarks() {
+    for (const [selector, image] of [[".lux", guide.logo], [".caviar", guide.partner]]) {
+      root.querySelectorAll(selector).forEach(node => {
+        if (node.hasAttribute("src")) return;
+        node.alt = image.alt;
+        node.src = image.src;
+      });
+    }
   }
+  if (window.luxAfterProductHero) window.luxAfterProductHero(prepareMarks);
+  else prepareMarks();
 
   function choices(id, values) {
     const container = find("#" + id + " .choices");
@@ -356,6 +363,7 @@
   const photo = find(".visual img");
   function prepareGuide() {
     if (photo.hasAttribute("src")) return;
+    if (window.luxAfterProductHero) prepareMarks();
     photo.alt = guide.photo.alt;
     if (guide.photo.mobile) {
       const source = find(".visual source");
@@ -370,7 +378,13 @@
   }
   // Get a head start during the welcome, or on intent for a manual visit.
   // A deep link or an untouched tab shouldn't download a hidden photo.
-  if (!location.hash && document.querySelector("dialog.lux-welcome[open]") && !navigator.connection?.saveData) prepareGuide();
+  if (!location.hash && document.querySelector("dialog.lux-welcome[open]") && !navigator.connection?.saveData) {
+    if (window.luxAfterProductHero) {
+      window.luxAfterProductHero(() => {
+        if (!location.hash && document.querySelector("dialog.lux-welcome[open]")) prepareGuide();
+      });
+    } else prepareGuide();
+  }
   for (const type of ["pointerenter", "pointerdown", "focus"]) {
     trigger.addEventListener(type, prepareGuide, {once:true, passive:true});
   }
