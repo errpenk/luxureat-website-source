@@ -125,7 +125,24 @@ html.dark body.lux-academy-page {
   border-color: #006a64;
   color: #003734;
   background: #9df5ec;
-  transform: translateY(-1px);
+  @media (max-width: 900px) { transform: translateY(-1px); }
+}
+/* Use the longest desktop line counts plus line-box rounding room. Longer copy can grow. */
+@media (min-width: 901px) {
+  html[lang^="zh"] .lux-academy-intro p,
+  html[lang^="en"] .lux-academy-intro h2 {
+    min-block-size: calc(3lh + 1px);
+    align-content: end;
+  }
+}
+@media (901px <= width < 1000px) {
+  html[lang^="zh"] .lux-academy-intro h2 {
+    min-block-size: calc(2lh + 1px);
+    align-content: end;
+  }
+  html[lang^="en"] .lux-academy-intro {
+    grid-template-columns: minmax(0, 1fr) min(520px, 54vw);
+  }
 }
 .lux-academy-card-art,
 .lux-reader-cover-art {
