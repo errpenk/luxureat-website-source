@@ -281,12 +281,16 @@ function initCaviarAcademy() {
   const applyFilters = (topic) => {
     const query = search.value.trim().toLowerCase();
     matchingCards = cards.filter((card) => {
-      const matchesTopic = topic === "all" || card.dataset.academyTopic === topic;
-      return matchesTopic && (!query || card.dataset.academySearchText.includes(query));
+      if (query) return card.dataset.academySearchText.includes(query);
+      return topic === "all" || card.dataset.academyTopic === topic;
     });
     const visible = matchingCards.length;
     pagination.reset();
-    if (count) count.innerHTML = lang === "zh" ? `共显示 <strong>${visible}</strong> 篇文章` : `Showing <strong>${visible}</strong> articles`;
+    if (count) {
+      const prefix = lang === "zh" ? (query ? "全部系列共找到" : "共显示") : (query ? "All series ·" : "Showing");
+      const unit = lang === "zh" ? "篇文章" : (visible === 1 ? "article" : "articles");
+      count.innerHTML = `${prefix} <strong>${visible}</strong> ${unit}`;
+    }
     if (empty) {
       empty.textContent = copy.empty;
       empty.hidden = visible !== 0;
