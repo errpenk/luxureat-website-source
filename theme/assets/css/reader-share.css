@@ -106,11 +106,22 @@ html[lang^="zh"] body .lux-reader-body .lux-reader-layout .lux-reader-summary { 
   border-spacing: 0;
   background: #fffefa;
 }
+/* The reader wraps tables, but the standalone blog page renders the original WordPress markup. */
+:is(.lux-reader-body .lux-academy-reader, .lux-article-page[data-text-kind="blog"]) :is(th, td) {
+  font-size: 14px;
+  line-height: 1.6;
+}
+html[lang] body :is(.lux-reader-body .lux-academy-reader, .lux-article-page[data-text-kind="blog"]) :is(th, td) :is(a, p, li, span) {
+  font: inherit !important;
+  letter-spacing: inherit !important;
+}
+html[lang] body :is(.lux-reader-body .lux-academy-reader, .lux-article-page[data-text-kind="blog"]) :is(th, td) a.lux-content-link .lux-content-link-arrow {
+  width: 1em !important;
+  height: 1em !important;
+}
 .lux-academy-reader .lux-reader-table-wrap :is(th, td) {
   min-width: 0;
   padding: 12px 8px;
-  font-size: 14px;
-  line-height: 1.6;
   text-align: center;
   vertical-align: middle;
   border-color: #cbd7d2;
@@ -129,7 +140,6 @@ html[lang^="zh"] body .lux-reader-body .lux-reader-layout .lux-reader-summary { 
 .lux-academy-reader .lux-reader-table-wrap th { padding-inline: 4px; background: #07534a; color: white; border-color: #51837b; }
 html[lang] body .lux-academy-reader .lux-reader-table-wrap th a.lux-content-link {
   color: inherit !important;
-  font: inherit !important;
   text-underline-offset: 4px !important;
 }
 html[lang] body .lux-academy-reader .lux-reader-table-wrap th a.lux-content-link:is(:hover, :focus-visible) { color: #f5dc9a !important; }
